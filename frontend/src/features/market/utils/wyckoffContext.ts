@@ -64,13 +64,31 @@ export function detectDistribution(p: {
 
   const volAvg50 = avg(volumes.slice(idx - 49, idx + 1));
 
-  // 1) Upthrust: poke qua đỉnh 40 phiên trước đó rồi đóng cửa quay lại bên dưới, đóng ở nửa dưới nến
+  // 1) Upthrust (UT / UTAD) & Churning vùng đỉnh:
+  //    - Upthrust thật sự: vượt đỉnh 40p trước rồi đóng cửa quay lại bên dưới (≤ 45% nến), bắt buộc kèm Vol ≥ 1.25x TB50,
+  //      và hủy cờ nếu giá hiện tại đã vượt lên trên đỉnh cây Upthrust đó.
+  //    - Churning (kéo xả đặc trưng VN): Vol ≥ 1.6x TB50 ở sát vùng đỉnh 40p nhưng thân hẹp (|chg| ≤ 0.8%) & đóng ≤ 40% nến.
   let upthrust = false;
   for (let i = idx - 29; i <= idx; i++) {
     const priorHigh = maxOf(highs.slice(i - 40, i));
+    const prevC = closes[i - 1];
+    const chg = prevC > 0 ? ((closes[i] - prevC) / prevC) * 100 : 0;
     const spread = highs[i] - lows[i];
     const closePos = spread > 0 ? (closes[i] - lows[i]) / spread : 0.5;
-    if (highs[i] > priorHigh && closes[i] < priorHigh && closePos <= 0.5) {
+    const heavyVol = volAvg50 > 0 && (volumes[i] || 0) >= volAvg50 * 1.25;
+    const notReclaimed = closes[idx] <= highs[i];
+
+    const isFalseBreak = highs[i] > priorHigh && closes[i] < priorHigh && closePos <= 0.45 && heavyVol && notReclaimed;
+    const isChurningTop =
+      i >= idx - 14 &&
+      closes[i] >= priorHigh * 0.97 &&
+      volAvg50 > 0 &&
+      (volumes[i] || 0) >= volAvg50 * 1.6 &&
+      Math.abs(chg) <= 0.8 &&
+      closePos <= 0.4 &&
+      notReclaimed;
+
+    if (isFalseBreak || isChurningTop) {
       upthrust = true;
       break;
     }
@@ -184,9 +202,8 @@ export function buildCycleContext(p: {
   // ── Stage 1: Tích lũy — đúng "đất" của các pha A→D ──
   if (stage.stage === 1) {
     const phase = (`ACCUM_${letter}` as CyclePhase);
-    // Chỉ Phase D/E (có xác nhận sức mạnh) mới là điểm vào. Spring (Phase C) KHÔNG tính là tín hiệu mua:
-    // dữ liệu lịch sử cho thấy mua thăm dò Spring có lợi suất kém hơn hẳn mua khi đã có SOS / vượt nền.
-    const bullish = (letter === 'D' || letter === 'E') && passed >= 5 && dist.score <= 2;
+    // Chỉ Phase D/E có điểm kích hoạt LPS/Breakout đạt chuẩn (không có phân phối) mới tính là điểm vào.
+    const bullish = (letter === 'D' || letter === 'E') && (buy === 'BUY_2_LPS' || buy === 'BUY_3_BREAKOUT_BU') && passed >= 5 && dist.score <= 1;
     return { ...base, cycle: 'ACCUMULATION', phase, bias: dist.score >= 3 ? 'BEARISH' : bullish ? 'BULLISH_TIMING' : 'NEUTRAL', coherent: true };
   }
 
@@ -197,14 +214,14 @@ export function buildCycleContext(p: {
   }
   if (letter === 'E') {
     if (buy === 'HOLD_MARKUP') return { ...base, cycle: 'MARKUP', phase: 'MARKUP_EXTENDED', bias: 'NEUTRAL', coherent: true };
-    return { ...base, cycle: 'MARKUP', phase: 'MARKUP', bias: buy === 'BUY_3_BREAKOUT_BU' ? 'BULLISH_TIMING' : 'NEUTRAL', coherent: true };
+    return { ...base, cycle: 'MARKUP', phase: 'MARKUP', bias: buy === 'BUY_3_BREAKOUT_BU' && dist.score <= 1 ? 'BULLISH_TIMING' : 'NEUTRAL', coherent: true };
   }
   if (letter === 'A') {
     // Giá đang gãy mạnh trong khi MA chưa kịp quay: báo hiệu Stage 2 đang hỏng
     return { ...base, cycle: 'MARKUP', phase: 'MARKUP_FAILING', bias: 'BEARISH', coherent: false };
   }
   const phase = (`REACCUM_${letter}` as CyclePhase);
-  // Spring trong Stage 2 (REACCUM_C) là nhóm có lợi suất tệ nhất trong dữ liệu lịch sử → chỉ coi LPS/SOS (REACCUM_D) là điểm vào
-  const bullish = letter === 'D' && buy === 'BUY_2_LPS';
+  // Chỉ coi LPS sau khi hấp thụ hàng T+2 quanh MA20 (BUY_2_LPS trong REACCUM_D) là điểm vào chuẩn
+  const bullish = letter === 'D' && buy === 'BUY_2_LPS' && dist.score <= 1;
   return { ...base, cycle: 'MARKUP', phase, bias: bullish ? 'BULLISH_TIMING' : 'NEUTRAL', coherent: true };
 }

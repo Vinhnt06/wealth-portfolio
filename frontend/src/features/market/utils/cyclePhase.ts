@@ -324,3 +324,179 @@ export function nextReleaseDate(kind: 'gdp' | 'cpi', nowMs = Date.now()): string
   }
   return `06/${String(m).padStart(2, '0')}/${y}`;
 }
+
+/** Số ngày còn lại đến mốc 'dd/mm/yyyy' theo giờ Việt Nam (UTC+7) */
+export function daysUntilDdMmYyyy(ddmmyyyy: string, nowMs = Date.now()): number {
+  const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(ddmmyyyy);
+  if (!m) return 0;
+  const targetUtc = Date.UTC(Number(m[3]), Number(m[2]) - 1, Number(m[1]));
+  const vn = new Date(nowMs + 7 * 3600_000);
+  const todayVnUtc = Date.UTC(vn.getUTCFullYear(), vn.getUTCMonth(), vn.getUTCDate());
+  return Math.max(0, Math.ceil((targetUtc - todayVnUtc) / 86_400_000));
+}
+
+const OFFICIAL_FOMC_VN_DATES = [
+  '2026-12-10',
+  '2027-01-28',
+  '2027-03-18',
+  '2027-05-06',
+  '2027-06-17',
+  '2027-07-29',
+  '2027-09-16',
+  '2027-10-28',
+  '2027-12-09',
+] as const;
+
+/** Ngày công bố quyết định lãi suất FOMC kế tiếp theo lịch chính thức của Fed (quy đổi ngày VN) */
+export function nextFomcDecisionDate(nowMs = Date.now()): { dateText: string; daysLeft: number } | null {
+  const vn = new Date(nowMs + 7 * 3600_000);
+  const todayIso = vn.toISOString().slice(0, 10);
+  const todayUtc = Date.UTC(vn.getUTCFullYear(), vn.getUTCMonth(), vn.getUTCDate());
+  const next = OFFICIAL_FOMC_VN_DATES.find((d) => d >= todayIso);
+  if (!next) return null;
+  const [y, mo, day] = next.split('-').map(Number);
+  const targetUtc = Date.UTC(y, mo - 1, day);
+  return {
+    dateText: `${String(day).padStart(2, '0')}/${String(mo).padStart(2, '0')}/${y}`,
+    daysLeft: Math.max(0, Math.ceil((targetUtc - todayUtc) / 86_400_000)),
+  };
+}
+
+export interface ConditionGauge {
+  current: number;
+  target: number;
+  delta: number;
+  progressPct: number;
+  currentText: string;
+  targetText: string;
+  deltaText: string;
+  direction: 'up' | 'down';
+}
+
+const FACTOR_SPANS: Record<Exclude<ShiftFactor, 'fed'>, number> = {
+  gdp: 3.0,
+  cpi: 1.5,
+  bond: 0.8,
+  short: 2.0,
+  fx: 2.0,
+  dxy: 6.0,
+};
+
+/** Tính thước đo khoảng cách từ giá trị thực tế hiện tại đến ngưỡng chuyển pha gần nhất */
+export function computeConditionGauge(c: ShiftCondition, inputs: CycleInputs): ConditionGauge | null {
+  if (c.factor === 'fed') return null;
+
+  const valueMap: Record<Exclude<ShiftFactor, 'fed'>, number | null> = {
+    gdp: inputs.gdp,
+    cpi: inputs.cpi,
+    bond: inputs.longRate,
+    short: inputs.shortRate,
+    fx: inputs.usdVnd1MPct,
+    dxy: inputs.dxy,
+  };
+
+  const rawCurrent = valueMap[c.factor];
+  if (rawCurrent === null || !Number.isFinite(rawCurrent)) return null;
+
+  const current = r2(rawCurrent);
+  let target: number;
+  let direction: 'up' | 'down';
+
+  if (c.min !== null && c.max === null) {
+    target = r2(c.min);
+    direction = 'up';
+  } else if (c.max !== null && c.min === null) {
+    target = r2(c.max);
+    direction = 'down';
+  } else if (c.min !== null && c.max !== null) {
+    const distMin = Math.abs(c.min - current);
+    const distMax = Math.abs(c.max - current);
+    target = r2(distMin <= distMax ? c.min : c.max);
+    direction = target >= current ? 'up' : 'down';
+  } else {
+    return null;
+  }
+
+  const delta = r2(target - current);
+  const span = FACTOR_SPANS[c.factor];
+  const progressPct = Math.round(Math.max(14, Math.min(96, (1 - Math.min(1, Math.abs(delta) / span)) * 100)));
+
+  const unit = c.factor === 'dxy' ? '' : '%';
+  const fmt = (v: number) => v.toLocaleString('vi-VN', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+  const deltaUnit = c.factor === 'dxy' ? ' điểm' : '%';
+  const signedDelta = `${delta >= 0 ? '+' : ''}${fmt(delta)}${deltaUnit}`;
+
+  return {
+    current,
+    target,
+    delta,
+    progressPct,
+    currentText: `${fmt(current)}${unit}`,
+    targetText: `${direction === 'up' ? '≥' : '≤'} ${fmt(target)}${unit}`,
+    deltaText: signedDelta,
+    direction,
+  };
+}
+
+export interface OverallShiftProgress {
+  current: CyclePhaseKey;
+  currentScore: number;
+  target: CyclePhaseKey;
+  targetScore: number;
+  gap: number;
+  progressPct: number;
+  statusLabel: string;
+  nextMilestoneText: string;
+}
+
+const MAX_SCORE_GAP = 25;
+
+/** Tính 1 thanh tiến trình tổng hợp từ pha hiện tại sang pha kế tiếp đang tiệm cận */
+export function computeOverallShiftProgress(
+  inputs: CycleInputs,
+  context: ShiftContext,
+  nowMs = Date.now(),
+): OverallShiftProgress {
+  const scores = scorePhases(inputs);
+  const analysis = analyzeShifts(inputs, context);
+  const current = analysis.current;
+  const currentScore = analysis.currentScore;
+
+  const clockwiseNext = PHASE_ORDER[(PHASE_ORDER.indexOf(current) + 1) % PHASE_ORDER.length];
+  const target: CyclePhaseKey =
+    scores[clockwiseNext].composite >= analysis.runnerUpScore - 2 ? clockwiseNext : analysis.runnerUp;
+  const targetScore = scores[target].composite;
+  const gap = Math.max(0, currentScore - targetScore);
+
+  const progressPct = Math.round(
+    Math.max(8, Math.min(96, (1 - Math.min(gap, MAX_SCORE_GAP) / MAX_SCORE_GAP) * 100)),
+  );
+
+  const statusLabel =
+    gap <= 3
+      ? 'Sát ngưỡng đổi pha (Giao thoa)'
+      : gap <= 8
+        ? 'Đang tiến gần pha kế tiếp'
+        : gap <= 16
+          ? 'Đang ở giữa pha hiện tại'
+          : 'Đầu pha · Xu hướng vững';
+
+  const cpiDateFull = nextReleaseDate('cpi', nowMs);
+  const cpiDays = daysUntilDdMmYyyy(cpiDateFull, nowMs);
+  const fomc = nextFomcDecisionDate(nowMs);
+  const cpiShort = cpiDateFull.slice(0, 5);
+  const fomcPart = fomc ? ` · Fed ${fomc.dateText.slice(0, 5)}` : '';
+  const nextMilestoneText = `CPI ~${cpiShort} (${cpiDays} ngày)${fomcPart}`;
+
+  return {
+    current,
+    currentScore,
+    target,
+    targetScore,
+    gap,
+    progressPct,
+    statusLabel,
+    nextMilestoneText,
+  };
+}
+

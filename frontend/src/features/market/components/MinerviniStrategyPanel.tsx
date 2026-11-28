@@ -391,7 +391,7 @@ export const MinerviniStrategyPanel: React.FC<MinerviniStrategyPanelProps> = ({ 
                       </span>
                     </div>
                     <div className="text-[10px] text-zinc-400 font-mono">
-                      Xếp hạng toàn thị trường (95 mã thanh khoản cao nhất)
+                      Xếp hạng toàn thị trường ({leaderboard.length || 150} mã đủ chuẩn thanh khoản &amp; vốn hóa)
                     </div>
                   </div>
                 </div>
@@ -582,7 +582,7 @@ export const MinerviniStrategyPanel: React.FC<MinerviniStrategyPanelProps> = ({ 
                 <span>Quy chuẩn tính toán RS Rating IBD Minervini:</span>
               </div>
               <p className="leading-relaxed text-zinc-400 pl-4 font-mono">
-                RS = 40% Q1 (3 tháng) + 20% Q2 (6 tháng) + 20% Q3 (9 tháng) + 20% Q4 (12 tháng). Phân vị Percentile (1-99) đối sánh trên 95 cổ phiếu thanh khoản cao nhất VN-Index. Tự động lưu và cập nhật mỗi ngày lúc 15:15.
+                RS = 40% Q1 (3 tháng) + 20% Q2 (6 tháng) + 20% Q3 (9 tháng) + 20% Q4 (12 tháng). Phân vị Percentile (1-99) đối sánh trên {leaderboard.length || 150} cổ phiếu đủ chuẩn thanh khoản &amp; vốn hóa VN-Index. Tự động lưu và cập nhật mỗi ngày lúc 15:15.
               </p>
             </div>
           </div>

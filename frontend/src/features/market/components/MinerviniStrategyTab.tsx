@@ -23,7 +23,7 @@ import {
   QUALITY_FLAG_TEXT,
   fmtGrowth,
 } from '../i18n/decision';
-import { EXIT_RULE_TEXT, exitStopPrice } from '../utils/exitPlan';
+import { EXIT_RULE_TEXT, exitStopPrice, roundVnTickK } from '../utils/exitPlan';
 import { MARKET_STATE_TEXT } from '../utils/marketState';
 import {
   TREND_LABEL_EN,
@@ -276,6 +276,14 @@ const MinerviniCard: React.FC<{ data: MinerviniAnalysisResult }> = ({ data }) =>
           <span className="text-[10.5px] text-zinc-500">{tr('Mua khi đủ 8/8 và đang ở Stage 2', 'Buy only at 8/8 and in Stage 2')}</span>
         </div>
         <p className="mt-2 text-[12px] leading-snug text-zinc-300">{sentence}</p>
+        {passed === 7 && stage === 2 && failed.length === 1 && failed[0].id === 6 && (
+          <p className="mt-1.5 rounded-md border border-amber-400/20 bg-amber-500/[0.06] px-2.5 py-1.5 text-[11px] leading-snug text-amber-200/90">
+            {tr(
+              'Watchlist đầu sóng: đã đạt 7/8 tiêu chí, chỉ thiếu mức tăng +30% từ đáy 52 tuần (thường gặp ở cổ phiếu lớn mới bật nền). Theo dõi thêm trước khi vượt ngưỡng C6.',
+              'Early-wave watchlist: passes 7/8, missing only +30% off 52W low (typical for large caps starting a base). Track until C6 clears.'
+            )}
+          </p>
+        )}
 
         {/* Stage nào? Đi theo thứ tự 1 → 2 → 3 → 4 */}
         <div className="mt-3 grid grid-cols-4 gap-1" aria-label={tr('Các Stage', 'The Stages')}>
@@ -367,12 +375,46 @@ const WyckoffShortCard: React.FC<{ data: MinerviniAnalysisResult }> = ({ data })
             </div>
           ))}
         </div>
-        <div className="mt-2.5 text-[11px] text-zinc-500">{phaseTag}</div>
-        <p className="mt-0.5 text-[12px] leading-snug text-zinc-300">
+        <div className="mt-2.5 flex flex-wrap items-center gap-1.5 text-[11px] text-zinc-500">
+          <span>{phaseTag}</span>
+          <span className="rounded bg-zinc-900 px-1.5 py-0.5 text-[10px] font-mono text-zinc-300 ring-1 ring-white/[0.06]">
+            {tr(`Nền ${w.baseWindow ?? 45} phiên`, `${w.baseWindow ?? 45}d base`)}
+          </span>
+          {typeof w.atr14Pct === 'number' && w.atr14Pct > 0 && (
+            <span className="rounded bg-zinc-900 px-1.5 py-0.5 text-[10px] font-mono text-zinc-400 tabular-nums ring-1 ring-white/[0.06]">
+              ATR {w.atr14Pct}%
+            </span>
+          )}
+        </div>
+        <p className="mt-1 text-[12px] leading-snug text-zinc-300">
           {ctx.earlyBasing
             ? tr('Vẫn đang giảm giá nhưng nền bắt đầu hình thành — chỉ theo dõi, chưa mua.', 'Still falling, but a base is starting to form — watch only, do not buy yet.')
             : `${SHORT_PHASE[ctx.phase][language]}.`}
         </p>
+        {ctx.coherent && w.actionAdvice && (
+          <div className="mt-2.5 rounded-xl border border-white/[0.06] bg-zinc-950/60 p-2.5 text-[11px] space-y-1">
+            <div className="text-zinc-200 leading-snug">
+              <span className="font-semibold text-emerald-300">{tr('Chiến lược:', 'Action:')}</span>{' '}
+              {w.actionAdvice}
+            </div>
+            {(w.buyZonePrice || w.stopLossPrice) && (
+              <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-[10.5px] text-zinc-400 tabular-nums">
+                {w.buyZonePrice && (
+                  <span>
+                    {tr('Vùng canh:', 'Watch:')}{' '}
+                    <span className="text-zinc-200">{translateValue(w.buyZonePrice, language)}</span>
+                  </span>
+                )}
+                {w.stopLossPrice && (
+                  <span>
+                    {tr('Cắt lỗ cấu trúc:', 'Stop:')}{' '}
+                    <span className="text-rose-300/90">{translateValue(w.stopLossPrice, language)}</span>
+                  </span>
+                )}
+              </div>
+            )}
+          </div>
+        )}
         {warn && (
           <p className="mt-2 text-[11px] text-rose-300/80">
             {tr(`Dấu hiệu xả hàng: ${ctx.distribution.score}/5`, `Distribution signs: ${ctx.distribution.score}/5`)}
@@ -383,7 +425,10 @@ const WyckoffShortCard: React.FC<{ data: MinerviniAnalysisResult }> = ({ data })
         <Collapse label={tr('Xem 8 tín hiệu', 'See the 8 signals')}>
           <p className="px-4 pt-3 pb-1 text-[10.5px] leading-relaxed text-zinc-500">
             {ctx.coherent
-              ? tr('Tám tín hiệu đo cấu trúc tích lũy trong 40 phiên gần nhất.', 'Eight signals measuring the accumulation structure over the last 40 sessions.')
+              ? tr(
+                  `Tám tín hiệu đo cấu trúc tích lũy nền ${w.baseWindow ?? 45} phiên (chuẩn hóa ATR & nhịp T+2 TTCK VN).`,
+                  `Eight signals measuring the ${w.baseWindow ?? 45}-session accumulation structure (VN ATR & T+2 calibrated).`
+                )
               : tr(
                   `Tám tín hiệu này đo theo mẫu tích lũy, chỉ có giá trị ở Stage 1–2. Cổ phiếu đang ở Stage ${data.stage} nên chỉ để tham khảo, không dùng để mua.`,
                   `These eight signals measure an accumulation pattern and only apply in Stage 1–2. This stock is in Stage ${data.stage}, so they are for reference only — not a reason to buy.`
@@ -442,6 +487,15 @@ const SummaryCard: React.FC<{ data: MinerviniAnalysisResult }> = ({ data }) => {
 
         <p className="mt-3 text-[12px] font-medium leading-snug text-zinc-100">{SHORT_HEADLINE[d.headline]?.[lang] ?? d.headline}</p>
 
+        {d.evidence?.current && d.evidence.current.n >= 50 && (
+          <p className="mt-1.5 text-[10.5px] leading-snug text-zinc-500 tabular-nums">
+            {tr(
+              `Kiểm chứng lịch sử TTCK VN (${d.evidence.current.n.toLocaleString('vi-VN')} mẫu): TB +20p ${d.evidence.current.f20.mean > 0 ? '+' : ''}${d.evidence.current.f20.mean}% · +60p ${d.evidence.current.f60.mean > 0 ? '+' : ''}${d.evidence.current.f60.mean}% · sụt trung vị ${d.evidence.current.dd20.median}%`,
+              `VN historical check (${d.evidence.current.n.toLocaleString('en-US')} samples): avg +20d ${d.evidence.current.f20.mean > 0 ? '+' : ''}${d.evidence.current.f20.mean}% · +60d ${d.evidence.current.f60.mean > 0 ? '+' : ''}${d.evidence.current.f60.mean}% · median dd ${d.evidence.current.dd20.median}%`
+            )}
+          </p>
+        )}
+
         {d.newBuyer.action !== 'BUY' && need.length > 0 && (
           <div className="mt-2.5">
             <div className="text-[10px] text-zinc-500">{tr('Cần để mua', 'Needed to buy')}</div>
@@ -456,7 +510,7 @@ const SummaryCard: React.FC<{ data: MinerviniAnalysisResult }> = ({ data }) => {
           <span className="text-rose-400/70">↓ </span>
           {tr('Cách bán', 'How to sell')}: {EXIT_RULE_TEXT.short[lang]}
           {typeof data.price === 'number' && data.price > 0 && d.newBuyer.action === 'BUY' && (
-            <> {tr('Mua ở giá hiện tại thì cắt lỗ tại', 'Buying now, the stop is')} {exitStopPrice(data.price).toFixed(2)}.</>
+            <> {tr('Mua ở giá hiện tại thì cắt lỗ tại', 'Buying now, the stop is')} {roundVnTickK(exitStopPrice(data.price), data.exchange, 'down').toFixed(2)}.</>
           )}
         </p>
       </div>

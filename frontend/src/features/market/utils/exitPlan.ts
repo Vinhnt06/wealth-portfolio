@@ -56,3 +56,33 @@ export const EXIT_RULE_TEXT = {
 
 /** Giá cắt lỗ theo quy tắc, cùng đơn vị với giá vào */
 export const exitStopPrice = (entry: number): number => entry * (1 - EXIT_STOP_PCT / 100);
+
+/** Bước giá niêm yết sàn VN (VND): HOSE <10k = 10đ, 10k–<50k = 50đ, ≥50k = 100đ; HNX/UPCoM = 100đ */
+export const tickSizeVnd = (priceVnd: number, exchange?: string): number => {
+  const ex = (exchange || 'HOSE').toUpperCase();
+  if (ex !== 'HOSE') return 100;
+  return priceVnd < 10000 ? 10 : priceVnd < 50000 ? 50 : 100;
+};
+
+/** Làm tròn giá VND theo đúng bước giá niêm yết (down = cắt lỗ bảo toàn, up = mục tiêu/pivot, nearest = chuẩn) */
+export const roundVnTickVnd = (
+  priceVnd: number,
+  exchange?: string,
+  mode: 'down' | 'up' | 'nearest' = 'nearest',
+): number => {
+  if (!Number.isFinite(priceVnd) || priceVnd <= 0) return 0;
+  const t = tickSizeVnd(priceVnd, exchange);
+  const q = priceVnd / t;
+  return (mode === 'down' ? Math.floor(q) : mode === 'up' ? Math.ceil(q) : Math.round(q)) * t;
+};
+
+/** Làm tròn giá đơn vị nghìn VND (kđ, vd 16.35 = 16,350đ) theo bước giá sàn VN */
+export const roundVnTickK = (
+  priceK: number,
+  exchange?: string,
+  mode: 'down' | 'up' | 'nearest' = 'nearest',
+): number => {
+  if (!Number.isFinite(priceK) || priceK <= 0) return 0;
+  const roundedVnd = roundVnTickVnd(priceK * 1000, exchange, mode);
+  return Number((roundedVnd / 1000).toFixed(2));
+};

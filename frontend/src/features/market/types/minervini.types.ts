@@ -40,6 +40,9 @@ export interface WyckoffDiagnosis {
   completedPhases?: string[]; // Danh sách các Phase đã hoàn thành tuần tự
   nextMilestone?: string;     // Mục tiêu / Cột mốc tiếp theo để chuyển sang Phase sau
   phaseProgressPct?: number;  // % tiến trình hoàn thành chu kỳ tích lũy (0 - 100%)
+  baseWindow?: number;
+  atr14Pct?: number;
+  t2SosHeld?: boolean;
   criteria: WyckoffCriterion[];
 }
 
@@ -187,7 +190,13 @@ export interface AIRecommendation {
     | 'THEO DÕI NỀN GIÁ'
     | 'HẠ TỶ TRỌNG / QUẢN TRỊ RỦI RO'
     | 'KHÔNG KHUYẾN NGHỊ MUA'
-    | 'VI PHẠM TREND TEMPLATE (CẤM MUA)';
+    | 'VI PHẠM TREND TEMPLATE (CẤM MUA)'
+    | 'CHỜ THỊ TRƯỜNG CHUNG (VN-INDEX)'
+    | 'CHỜ TÍN HIỆU WYCKOFF'
+    | 'THEO DÕI (ĐẠT 7/8 - THIẾU C6)'
+    | 'GIỮ / THEO DÕI T+2'
+    | 'BÁN / CẮT LỖ (-7%)'
+    | 'ĐỨNG NGOÀI (THỊ TRƯỜNG YẾU)';
   actionType: 'BUY_PILOT' | 'BUY_ADD' | 'WAIT_PULLBACK' | 'NO_BUY_EXTENDED' | 'WATCH' | 'SELL_TRIM' | 'NO_BUY_TREND_FAIL';
   actionColor: 'emerald' | 'amber' | 'rose' | 'cyan';
   headline: string;

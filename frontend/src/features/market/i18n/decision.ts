@@ -22,8 +22,8 @@ export const ALIGNMENT_TEXT: Record<Alignment, { title: T; desc: T }> = {
   TIMING_PENDING: {
     title: { vi: 'Xu hướng tốt, chưa tới điểm vào', en: 'Trend is good, entry not here yet' },
     desc: {
-      vi: 'Stage 2 đã đủ chuẩn nhưng Wyckoff chưa cho điểm vào. Đây là chuyện thời điểm, không phải mâu thuẫn: chờ pivot hoặc LPS.',
-      en: 'Stage 2 qualifies but Wyckoff has not given an entry yet. This is a timing matter, not a contradiction: wait for a pivot or an LPS.',
+      vi: 'Stage 2 đã đủ chuẩn nhưng Wyckoff chưa cho điểm vào chuẩn T+2. Đây là chuyện thời điểm, không phải mâu thuẫn: chờ test cạn cung quanh MA20 hoặc vượt pivot.',
+      en: 'Stage 2 qualifies but Wyckoff has not given a T+2-confirmed entry yet. This is a timing matter, not a contradiction: wait for a low-volume test near MA20 or a pivot breakout.',
     },
   },
   WYCKOFF_LEADS: {
@@ -89,8 +89,8 @@ export const REASON_TEXT: Record<string, T> = {
   WYCKOFF_READY_EARLY: { vi: 'Wyckoff đã sẵn sàng (Phase D/E) trước khi Stage xác nhận.', en: 'Wyckoff is ready (Phase D/E) before Stage confirms.' },
   STAGE_OK: { vi: 'Stage 2 đủ 8/8 Trend Template: được phép có vị thế mua.', en: 'Stage 2 with 8/8: a long position is permitted.' },
   EXTENDED_NO_CHASE: { vi: 'Giá đã chạy xa khỏi nền: mua đuổi có sụt giảm tối đa lớn hơn.', en: 'Price has run far from the base: chasing carries a deeper maximum drawdown.' },
-  WYCKOFF_TIMING_OK: { vi: 'Wyckoff ở Phase D/E, không có dấu hiệu phân phối: đúng thời điểm.', en: 'Wyckoff is in Phase D/E with no distribution: timing is right.' },
-  WYCKOFF_TIMING_PENDING: { vi: 'Wyckoff chưa tới Phase D/E (đang xây nền hoặc chờ SOS).', en: 'Wyckoff has not reached Phase D/E (still building or waiting for an SOS).' },
+  WYCKOFF_TIMING_OK: { vi: 'Wyckoff đã qua kiểm định T+2 (LPS quanh MA20 hoặc Breakout/BU chuẩn), không có dấu hiệu phân phối.', en: 'Wyckoff passed T+2 supply absorption (LPS near MA20 or clean Breakout/BU) with no distribution.' },
+  WYCKOFF_TIMING_PENDING: { vi: 'Wyckoff chưa tới điểm vào chuẩn T+2 (đang xây nền hoặc chờ test cạn cung quanh MA20).', en: 'Wyckoff has not reached a confirmed T+2 entry (still basing or waiting for low-volume test near MA20).' },
   STAGE4_EXIT: { vi: 'Stage 4: cấu trúc xu hướng đã gãy — bán.', en: 'Stage 4: the trend structure is broken — sell.' },
   STAGE3_WITH_DISTRIBUTION: { vi: 'Stage 3 kèm dấu hiệu phân phối rõ — bán.', en: 'Stage 3 with clear distribution — sell.' },
   STAGE3_REDUCE: { vi: 'Stage 3: xu hướng chững lại — bán.', en: 'Stage 3: the trend is stalling — sell.' },
@@ -151,7 +151,7 @@ export function triggerText(tr: Trigger, lang: Lang, labelOf: (id: number) => st
     }
     case 'RS_ABOVE_70': return vi ? `RS Rating lên ≥ 70 (hiện ${tr.value})` : `RS Rating rises to ≥ 70 (now ${tr.value})`;
     case 'PULLBACK_TO_MA20_50': return vi ? `Chờ nhịp chỉnh về vùng MA20–MA50 (MA50 ≈ ${fmtK(tr.value)}) rồi mới xét lại` : `Wait for a pullback toward the MA20–MA50 zone (MA50 ≈ ${fmtK(tr.value)}) before reconsidering`;
-    case 'BREAK_PIVOT_WITH_VOLUME': return vi ? `Vượt pivot ${fmtK(tr.value)} (${pctS(tr.pct)}) với khối lượng ≥ ${tr.extra}× trung bình, hoặc LPS giữ vững MA20/MA50` : `Break the pivot ${fmtK(tr.value)} (${pctS(tr.pct)}) on volume ≥ ${tr.extra}× average, or an LPS that holds the MA20/MA50`;
+    case 'BREAK_PIVOT_WITH_VOLUME': return vi ? `Chờ test T+2 quanh MA20 hoặc vượt pivot ${fmtK(tr.value)} (${pctS(tr.pct)}) kèm Vol ≥ ${tr.extra}× TB` : `Wait for a T+2 test near MA20 or break the pivot ${fmtK(tr.value)} (${pctS(tr.pct)}) on Vol ≥ ${tr.extra}× avg`;
     case 'DISTRIBUTION_CLEARS': return vi ? `${tr.extra} phiên liên tiếp không có thêm nến SOW / Upthrust` : `${tr.extra} sessions in a row without new SOW / upthrust bars`;
     case 'MARKET_RECOVERS': return vi ? 'Thị trường thoát trạng thái Bất lợi (VN-Index lấy lại MA200 hoặc biến động hạ nhiệt)' : 'The market leaves the Unfavorable state (VN-Index regains its MA200 or volatility cools)';
     case 'CLOSE_BELOW_MA20': return vi ? `Đóng cửa dưới MA20 (${fmtK(tr.value)}, ${pctS(tr.pct)}) — mức chặn lãi gần nhất` : `Close below the MA20 (${fmtK(tr.value)}, ${pctS(tr.pct)}) — nearest trailing level`;

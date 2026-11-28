@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { lookupEmpirical } from '../../../../../features/market/utils/setupEmpirical';
-import { EXIT_STOP_PCT, exitStopPrice } from '../../../../../features/market/utils/exitPlan';
+import { EXIT_STOP_PCT, exitStopPrice, roundVnTickVnd } from '../../../../../features/market/utils/exitPlan';
 
 export const runtime = 'nodejs';
 export const preferredRegion = 'sin1';
@@ -54,17 +54,33 @@ export async function GET(request: Request) {
       });
     }
 
+    const exchange = (stockData.exchange as string) || 'HOSE';
+
     // Baseline Win Rate for a classic Minervini growth trader
-    let baseWinRate = 45; // 45% default
+    const baseWinRate = 45; // 45% default
     const factors: WinRateFactor[] = [];
 
     // ── 1. GENERAL MARKET REGIME (25% Weight) ──
     // Minervini Rule: "3 out of 4 stocks follow the market trend."
+    // Ưu tiên đồng bộ trực tiếp với marketState từ engine chiến lược chung; chỉ fallback sang MA nếu thiếu marketState.
     let marketScore = 50;
     let marketDelta = 0;
     let marketDetails = 'Thị trường vận động trung tính';
 
-    if (marketData) {
+    const msState = stockData.marketState?.state as 'FAVORABLE' | 'NEUTRAL' | 'UNFAVORABLE' | undefined;
+    if (msState === 'FAVORABLE') {
+      marketScore = 90;
+      marketDelta = +8;
+      marketDetails = 'VN-Index ở trạng thái Thuận lợi (Uptrend đồng thuận · giữ tỷ trọng chuẩn)';
+    } else if (msState === 'NEUTRAL') {
+      marketScore = 60;
+      marketDelta = +2;
+      marketDetails = 'VN-Index Trung tính (chọn lọc mã dẫn sóng, giữ kỷ luật T+2.5)';
+    } else if (msState === 'UNFAVORABLE') {
+      marketScore = 22;
+      marketDelta = -8;
+      marketDetails = 'VN-Index Bất lợi (rủi ro cao · chỉ theo dõi, hạn chế giải ngân mới)';
+    } else if (marketData) {
       const vnClose = marketData.price;
       const vnSMA20 = marketData.sma20;
       const vnSMA50 = marketData.sma50;
@@ -118,10 +134,23 @@ export async function GET(request: Request) {
         ? 'Tín hiệu theo dõi — chưa đủ Trend Template'
         : (wyckoff.buyPointLabel || '').replace(/^[^\p{L}\p{N}]+/u, '');
 
+      const hasActiveBuyTrigger =
+        !wyckoffBlocked &&
+        (wyckoff.buyPointCode === 'BUY_2_LPS' || wyckoff.buyPointCode === 'BUY_3_BREAKOUT_BU');
+
       if (phase === 'Phase D' || phase === 'Phase E') {
-        wyckoffScore = 95;
-        wyckoffDelta = +8;
-        wyckoffDetails = `${wyckoff.phaseName} • Đạt ${wyckoffPassed}/8 tiêu chí Wyckoff & VSA (${buyPoint})`;
+        if (hasActiveBuyTrigger) {
+          wyckoffScore = 95;
+          wyckoffDelta = +8;
+          wyckoffDetails = `${wyckoff.phaseName} • Đạt ${wyckoffPassed}/8 tiêu chí Wyckoff & VSA (${buyPoint})`;
+        } else {
+          wyckoffScore = 78;
+          wyckoffDelta = +4;
+          wyckoffDetails =
+            wyckoff.buyPointCode === 'HOLD_MARKUP'
+              ? `${wyckoff.phaseName} • Đang chạy xa nền — giữ vị thế, không mua đuổi`
+              : `${wyckoff.phaseName} • Đạt ${wyckoffPassed}/8 tiêu chí (Chờ nhịp test cung T+2 / BU cạn cung)`;
+        }
       } else if (phase === 'Phase C') {
         wyckoffScore = 80;
         wyckoffDelta = +5;
@@ -361,8 +390,8 @@ export async function GET(request: Request) {
 
     // Mức cắt lỗ đề xuất theo quy tắc bán đã kiểm chứng (utils/exitPlan.ts). Phần cấu trúc ở trên chỉ còn dùng để cảnh báo.
     optimalStopLossPct = EXIT_STOP_PCT;
-    optimalStopPrice = currentPrice > 0 ? Math.round(exitStopPrice(currentPrice)) : 0;
-    optimalStopLossReason = `Cắt lỗ −${EXIT_STOP_PCT}% theo quy tắc bán của ứng dụng`;
+    optimalStopPrice = currentPrice > 0 ? roundVnTickVnd(exitStopPrice(currentPrice), exchange, 'down') : 0;
+    optimalStopLossReason = `Cắt lỗ −${EXIT_STOP_PCT}% theo quy tắc bán của ứng dụng (làm tròn bước giá ${exchange})`;
 
     // 52-week high: kháng cự phía trên gần nhất
     const high52W = Math.round((stockData.high52W || 0) * priceUnit);
@@ -382,7 +411,7 @@ export async function GET(request: Request) {
     const optimalTargetGainPct = Number(
       (cappedByResistance ? Math.max(1, distToHigh52WPct as number) : idealTargetPct).toFixed(1)
     );
-    const optimalTargetPrice = currentPrice > 0 ? Math.round(currentPrice * (1 + optimalTargetGainPct / 100)) : 0;
+    const optimalTargetPrice = currentPrice > 0 ? roundVnTickVnd(currentPrice * (1 + optimalTargetGainPct / 100), exchange, 'up') : 0;
     const optimalTargetReason = cappedByResistance
       ? `Bị chặn bởi đỉnh 52 tuần (+${optimalTargetGainPct}%) — R:R ${(optimalTargetGainPct / optimalStopLossPct).toFixed(1)}:1, kháng cự gần hơn mục tiêu lý tưởng`
       : `Mục tiêu R:R ${(optimalTargetGainPct / optimalStopLossPct).toFixed(1)}:1 (+${optimalTargetGainPct}%) — giới hạn ≤ 3R. Đây là mục tiêu theo kế hoạch R, không phải dự báo giá`;
@@ -434,11 +463,11 @@ export async function GET(request: Request) {
       | { newBuyer: { action: string; size: string }; headline: string; alignment: string; triggersUp?: Array<{ code: string; value?: number }> }
       | undefined;
     const pivotTrigger = decisionInfo?.triggersUp?.find((t) => t.code === 'BREAK_PIVOT_WITH_VOLUME');
-    const pivotPrice = pivotTrigger?.value ? Math.round(pivotTrigger.value * priceUnit) : 0;
+    const pivotPrice = pivotTrigger?.value ? roundVnTickVnd(pivotTrigger.value * priceUnit, exchange, 'up') : 0;
     const entryAtPivot = decisionInfo?.newBuyer?.action === 'WAIT' && pivotPrice > currentPrice && currentPrice > 0;
     const entryPrice = entryAtPivot ? pivotPrice : currentPrice;
-    const stopPriceFromEntry = entryAtPivot ? Math.round(entryPrice * (1 - optimalStopLossPct / 100)) : optimalStopPrice;
-    const targetPriceFromEntry = entryAtPivot ? Math.round(entryPrice * (1 + optimalTargetGainPct / 100)) : optimalTargetPrice;
+    const stopPriceFromEntry = entryAtPivot ? roundVnTickVnd(entryPrice * (1 - optimalStopLossPct / 100), exchange, 'down') : optimalStopPrice;
+    const targetPriceFromEntry = entryAtPivot ? roundVnTickVnd(entryPrice * (1 + optimalTargetGainPct / 100), exchange, 'up') : optimalTargetPrice;
     // Chưa phải điểm mua (TRÁNH): mức cắt lỗ chỉ để tham khảo, không phải kế hoạch giao dịch
     const stopReasonFinal =
       decisionInfo?.newBuyer?.action === 'AVOID'
@@ -496,11 +525,11 @@ export async function GET(request: Request) {
       },
       factors,
     });
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error('Error computing auto win rate:', err);
     return NextResponse.json({
       success: false,
-      error: err.message || 'Lỗi tính toán tỷ lệ thắng tự động',
+      error: err instanceof Error ? err.message : 'Lỗi tính toán tỷ lệ thắng tự động',
     });
   }
 }

@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { EXIT_RULE_TEXT, exitStopPrice } from '../../../../../features/market/utils/exitPlan';
+import { EXIT_RULE_TEXT, exitStopPrice, isSellSignal, roundVnTickK } from '../../../../../features/market/utils/exitPlan';
 import { analyzeWyckoff } from '../../../../../features/market/utils/wyckoffEngine';
 import { classifyStage, STAGE_NAME_VI, STAGE_NAME_CONFIRMED_VI } from '../../../../../features/market/utils/stageEngine';
 import { detectDistribution, buildCycleContext } from '../../../../../features/market/utils/wyckoffContext';
@@ -22,7 +22,6 @@ import {
   CapitalAllocationPlan,
   CapitalTranche,
   HeatCriterion,
-  BottomFishingAdvice,
 } from '../../../../../features/market/types/minervini.types';
 
 import { isMarketIndex, getMarketIndexMeta, VN_MARKET_INDEXES } from '../../../../../features/market/constants/marketIndexes';
@@ -39,7 +38,7 @@ export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
 const STOCK_MAP = new Map<string, { name: string; exchange: string; sector: string }>();
-(stockDatabase as any[]).forEach((item) => {
+(stockDatabase as Array<{ symbol: string; name: string; exchange: string; sector?: string }>).forEach((item) => {
   STOCK_MAP.set(item.symbol.toUpperCase(), {
     name: item.name,
     exchange: item.exchange,
@@ -229,7 +228,14 @@ export async function GET(request: Request) {
         try {
           const parsed = JSON.parse(fs.readFileSync(p, 'utf8'));
           if (Array.isArray(parsed.data) && parsed.data.length > 0) {
-            const matched = parsed.data.find((it: any) => it.symbol?.toUpperCase() === symbol);
+            const scanRows = parsed.data as Array<{
+              symbol?: string;
+              rsRating?: number;
+              rsRank?: number;
+              rsUniverseTotal?: number;
+              rawRsScore?: number;
+            }>;
+            const matched = scanRows.find((it) => it.symbol?.toUpperCase() === symbol);
             if (matched && typeof matched.rsRating === 'number' && typeof matched.rsRank === 'number') {
               rsRating = matched.rsRating;
               rsRank = matched.rsRank;
@@ -237,9 +243,9 @@ export async function GET(request: Request) {
               resolvedFromScan = true;
               break;
             }
-            const universeScores = parsed.data
-              .map((it: any) => it.rawRsScore)
-              .filter((v: any): v is number => typeof v === 'number');
+            const universeScores = scanRows
+              .map((it) => it.rawRsScore)
+              .filter((v): v is number => typeof v === 'number');
             if (universeScores.length > 0) {
               const pctRes = computePercentileRsAgainstUniverse(rawRsScore, universeScores);
               rsRating = pctRes.rsRating;
@@ -406,6 +412,7 @@ export async function GET(request: Request) {
       sma150,
       sma200,
       distFrom52WHighPct,
+      exchange: stockInfo.exchange,
     });
     const { wyckoffCriteria, wyckoffPassedCount, wyckoffPhase, phaseIndex, wyckoffPhaseName, buyPointCode, buyPointLabel, buyPointDetail, wyckoffBuyZone, wyckoffStopLoss, completedPhases, nextMilestone, phaseProgressPct } = wy;
     let { actionAdvice, isBuyPhase } = wy;
@@ -440,7 +447,7 @@ export async function GET(request: Request) {
       ma50: sma50,
       ma150: sma150,
       ma200: sma200,
-      pivot: wy.diagnostics.last20High,
+      pivot: wy.diagnostics.pivotPrice,
       baseLow: wy.diagnostics.priorBaseLow,
       distFromSMA20Pct: wy.diagnostics.posInBasePct,
       marketUp,
@@ -554,32 +561,39 @@ export async function GET(request: Request) {
     );
     const breakoutVolTrigger = Math.round(sma20Vol * 1.3);
 
-    // ── 3. Heat & Extended Analysis Checklist ──
+    // ── 3. Heat & Extended Analysis Checklist (co giãn theo ATR% của từng mã VN) ──
     let heatScore = 15;
     let isOverextended = false;
     let climaxWarning = false;
 
-    // Check 1: Khoảng cách MA20 (Ngưỡng Minervini: > 7% là bắt đầu quá đà, > 10% là cấm mua đuổi)
+    const atrScale = atrPct > 0 ? Math.max(0.85, Math.min(1.6, atrPct / 2.5)) : 1;
+    const ma20SafeLimit = Number((5.0 * atrScale).toFixed(1));
+    const ma20HotLimit = Number((8.0 * atrScale).toFixed(1));
+    const ma20ClimaxLimit = Number((10.0 * atrScale).toFixed(1));
+    const ma50SafeLimit = Number((14.0 * atrScale).toFixed(1));
+    const ma50HotLimit = Number((20.0 * atrScale).toFixed(1));
+
+    // Check 1: Khoảng cách MA20 (Ngưỡng chuẩn Minervini nới theo độ biến động ATR)
     let ma20Status: 'SAFE' | 'WARNING' | 'DANGER' = 'SAFE';
-    if (distFromSMA20Pct > 8.0) {
+    if (distFromSMA20Pct > ma20HotLimit) {
       ma20Status = 'DANGER';
       heatScore += 35;
       isOverextended = true;
-    } else if (distFromSMA20Pct > 5.0) {
+    } else if (distFromSMA20Pct > ma20SafeLimit) {
       ma20Status = 'WARNING';
       heatScore += 18;
-    } else if (distFromSMA20Pct < -5.0) {
+    } else if (distFromSMA20Pct < -ma20SafeLimit) {
       // Đang rơi sâu dưới MA20
       ma20Status = 'WARNING';
     }
 
-    // Check 2: Khoảng cách MA50 (> 20% là quá nóng)
+    // Check 2: Khoảng cách MA50
     let ma50Status: 'SAFE' | 'WARNING' | 'DANGER' = 'SAFE';
-    if (distFromSMA50Pct > 20.0) {
+    if (distFromSMA50Pct > ma50HotLimit) {
       ma50Status = 'DANGER';
       heatScore += 30;
       isOverextended = true;
-    } else if (distFromSMA50Pct > 14.0) {
+    } else if (distFromSMA50Pct > ma50SafeLimit) {
       ma50Status = 'WARNING';
       heatScore += 12;
     }
@@ -609,7 +623,7 @@ export async function GET(request: Request) {
       heatScore += 10;
     }
 
-    if (distFromSMA20Pct > 10 && rsi14 > 70 && distFrom52WHighPct >= -5) {
+    if (distFromSMA20Pct > ma20ClimaxLimit && rsi14 > 70 && distFrom52WHighPct >= -5) {
       climaxWarning = true;
       isOverextended = true;
       heatScore = Math.max(85, heatScore);
@@ -622,7 +636,7 @@ export async function GET(request: Request) {
     if (isOverextended || heatScore >= 75) {
       heatLevel = heatScore >= 80 ? 'OVERHEATED' : 'HOT';
       heatLabel = heatScore >= 80 ? 'Cực kỳ quá nóng (Overheated) 🚨' : 'Tăng nóng / Extended ⚠️';
-    } else if (heatScore >= 40 || Math.abs(distFromSMA20Pct) > 4) {
+    } else if (heatScore >= 40 || Math.abs(distFromSMA20Pct) > ma20SafeLimit * 0.8) {
       heatLevel = 'WARM';
       heatLabel = 'Ấm vừa phải (Đang hạ nhiệt)';
     }
@@ -632,7 +646,7 @@ export async function GET(request: Request) {
         id: 'ma20_dist',
         label: 'Khoảng cách tới MA20',
         currentValue: `${distFromSMA20Pct > 0 ? '+' : ''}${distFromSMA20Pct}%`,
-        threshold: 'An toàn: ≤ +5.0% | Nóng: > +8.0%',
+        threshold: `An toàn: ≤ +${ma20SafeLimit}% | Nóng: > +${ma20HotLimit}% (theo ATR ${atrPct}%)`,
         status: ma20Status,
         note:
           ma20Status === 'DANGER'
@@ -645,7 +659,7 @@ export async function GET(request: Request) {
         id: 'ma50_dist',
         label: 'Khoảng cách tới MA50',
         currentValue: `${distFromSMA50Pct > 0 ? '+' : ''}${distFromSMA50Pct}%`,
-        threshold: 'An toàn: ≤ +15.0% | Nóng: > +20.0%',
+        threshold: `An toàn: ≤ +${ma50SafeLimit}% | Nóng: > +${ma50HotLimit}% (theo ATR ${atrPct}%)`,
         status: ma50Status,
         note:
           ma50Status === 'DANGER'
@@ -708,9 +722,10 @@ export async function GET(request: Request) {
     // ── 4. AI Recommendation & Action Classification ──
     // QUY TẮC BẮT BUỘC SỐ 1: BỘ LỌC XU HƯỚNG MARK MINERVINI (TREND TEMPLATE GATEKEEPER)
     const failedCriteria = criteria.filter((c) => !c.passed).map((c) => c.label);
+    const onlyMissingC6 = passedCount === 7 && criteria.some((c) => c.id === 6 && !c.passed) && stage === 2;
     const trendGatePassed = passedCount === 8 && currentPrice > sma200 && stage === 2;
 
-    let action: AIRecommendation['action'] = 'CHỜ KÉO NGƯỢC (PULLBACK)';
+    let action: AIRecommendation['action'] = 'CHỜ TÍN HIỆU WYCKOFF';
     let actionType: AIRecommendation['actionType'] = 'WAIT_PULLBACK';
     let actionColor: AIRecommendation['actionColor'] = 'amber';
     let shouldBuyNow = false;
@@ -718,94 +733,118 @@ export async function GET(request: Request) {
     let summary = '';
     let buySuitabilityScore = 50;
     let decisionVerdict: AIRecommendation['decisionVerdict'] = 'WAIT';
-    let decisionVerdictText = 'KHUYẾN NGHỊ: CHƯA NÊN MUA NGAY (CHỜ TEST MA20)';
+    let decisionVerdictText = 'KHUYẾN NGHỊ: CHƯA NÊN MUA NGAY';
     let trendGateMessage = '';
 
-    let bottomFishing: BottomFishingAdvice | undefined = undefined;
+    // Loại bỏ hoàn toàn gợi ý bắt đáy ("bắt dao rơi") trên cổ phiếu gãy trend để thống nhất kỷ luật Trend Template
+    const bottomFishing = undefined;
 
-    if (!trendGatePassed) {
-      // 🛑 CỔNG SỐ 1 KHÔNG QUA: Không đạt chuẩn Mark Minervini
-      // Thiết lập dứt khoát: KHÔNG KHUYẾN NGHỊ MUA, KHÔNG DÀI DÒNG
+    if (decision.newBuyer.action === 'BUY') {
+      const isFullSize = decision.newBuyer.size === 'FULL';
+      trendGateMessage = '✓ ĐỒNG THUẬN TREND TEMPLATE 8/8 + WYCKOFF + THỊ TRƯỜNG CHUNG';
+      action = isFullSize ? 'MUA GIA TĂNG (LẦN 2)' : 'MUA THĂM DÒ (LẦN 1)';
+      actionType = isFullSize ? 'BUY_ADD' : 'BUY_PILOT';
+      actionColor = 'emerald';
+      shouldBuyNow = true;
+      buySuitabilityScore = isFullSize ? 90 : 82;
+      decisionVerdict = 'BUY_NOW';
+      decisionVerdictText = isFullSize
+        ? 'KHUYẾN NGHỊ: ĐỦ ĐIỀU KIỆN MUA CHUẨN (MINERVINI + WYCKOFF)'
+        : 'KHUYẾN NGHỊ: MUA THĂM DÒ NỬA VỊ THẾ (KIỂM SOÁT RỦI RO T+2.5)';
+      headline = isFullSize
+        ? `Đủ chuẩn Stage 2 (8/8) & Wyckoff ${wyckoffPhaseName} — Kích hoạt giải ngân`
+        : `Đủ chuẩn Stage 2 (8/8) & Wyckoff ${wyckoffPhaseName} — Thăm dò tỷ trọng vừa phải`;
+      summary = isOverextended
+        ? `Tín hiệu tổng hợp cho phép giải ngân vị thế thăm dò, tuy nhiên giá đang hơi dãn khỏi MA20 (${distFromSMA20Pct}%). Chỉ mua đúng kỷ luật với lệnh cắt lỗ -7% sau T+2.5.`
+        : `Cổ phiếu thỏa mãn 8/8 Trend Template, dòng tiền Wyckoff thuận chiều và bối cảnh VN-Index ủng hộ. Có thể giải ngân theo kế hoạch kim tự tháp T+2.5 bên dưới.`;
+    } else if (decision.headline === 'WAIT_MARKET') {
+      trendGateMessage = '✓ CỔ PHIẾU ĐẠT CHUẨN 8/8 — ĐANG CHỜ VN-INDEX THOÁT BẤT LỢI';
+      action = 'CHỜ THỊ TRƯỜNG CHUNG (VN-INDEX)';
+      actionType = 'WAIT_PULLBACK';
+      actionColor = 'amber';
+      shouldBuyNow = false;
+      buySuitabilityScore = 45;
+      decisionVerdict = 'WAIT';
+      decisionVerdictText = 'KHUYẾN NGHỊ: CHỜ VN-INDEX XÁC NHẬN AN TOÀN';
+      headline = `Đạt 8/8 Trend Template nhưng thị trường chung đang Bất lợi`;
+      summary = `Cổ phiếu rất khỏe (RS ${rsRating}/99) nhưng quy tắc Minervini cho thấy phần lớn mã sẽ chịu áp lực khi VN-Index dưới MA50/MA200. Đưa vào watchlist, chưa giải ngân mới.`;
+    } else if (onlyMissingC6) {
+      trendGateMessage = `THEO DÕI ĐẦU SÓNG (7/8 TIÊU CHÍ — CHỈ THIẾU C6 +30% ĐÁY 52T)`;
+      action = 'THEO DÕI (ĐẠT 7/8 - THIẾU C6)';
+      actionType = 'WATCH';
+      actionColor = 'amber';
+      shouldBuyNow = false;
+      buySuitabilityScore = 52;
+      decisionVerdict = 'WAIT';
+      decisionVerdictText = 'THEO DÕI SỚM: ĐẠT 7/8 — CHỜ VƯỢT +30% TỪ ĐÁY 52 TUẦN';
+      headline = `Watchlist đầu sóng: Đạt 7/8 tiêu chí, mới cách đáy 52T +${distFrom52WLowPct}%`;
+      summary = `Cổ phiếu đã vào cấu trúc Stage 2 (RS ${rsRating}/99) nhưng biên độ hồi từ đáy 52 tuần chưa đạt mốc +30% (thường gặp ở cổ phiếu vốn hóa lớn giai đoạn đầu sóng). Theo dõi cho tới khi đạt đủ 8/8.`;
+    } else if (decision.newBuyer.action === 'WAIT') {
+      trendGateMessage = isOverextended
+        ? '⚠ ĐẠT STAGE 2 NHƯNG GIÁ QUÁ NÓNG — KHÔNG MUA ĐUỔI'
+        : '✓ ĐẠT CHUẨN XU HƯỚNG — CHỜ WYCKOFF XÁC NHẬN ĐIỂM VÀO';
+      action = isOverextended ? 'CẤM MUA ĐUỔI (QUÁ NÓNG)' : 'CHỜ TÍN HIỆU WYCKOFF';
+      actionType = isOverextended ? 'NO_BUY_EXTENDED' : 'WAIT_PULLBACK';
+      actionColor = isOverextended ? 'rose' : 'amber';
+      shouldBuyNow = false;
+      buySuitabilityScore = isOverextended ? 35 : 62;
+      decisionVerdict = 'WAIT';
+      decisionVerdictText = isOverextended
+        ? 'CẢNH BÁO: KHÔNG MUA ĐUỔI — CHỜ KÉO NGƯỢC CẠN CUNG'
+        : 'KHUYẾN NGHỊ: CHỜ WYCKOFF XÁC NHẬN ĐIỂM VÀO HOẶC KÉO NGƯỢC';
+      headline = isOverextended
+        ? `Đạt Stage 2 nhưng đang rướn nóng (Cách MA20 ${distFromSMA20Pct}% · MA50 ${distFromSMA50Pct}%)`
+        : `Stage 2 Tăng trưởng — Chờ điểm vào Wyckoff & kiểm định MA20 (${sma20})`;
+      summary = isOverextended
+        ? `Cổ phiếu đang cách xa vùng hỗ trợ động, dễ gặp rung lắc ngắn hạn khiến hàng T+2.5 chưa về đã chạm dừng lỗ. Kiên nhẫn chờ giá tích lũy lại hoặc kéo ngược về MA20.`
+        : `Cổ phiếu đạt Trend Template (RS ${rsRating}/99) nhưng pha Wyckoff (${wyckoffPhaseName}) chưa xác nhận điểm bứt phá an toàn. Theo dõi chặt hỗ trợ MA20 (${sma20}).`;
+    } else if (isSellSignal(decision.holder.action)) {
+      trendGateMessage = `VI PHẠM CẤU TRÚC XU HƯỚNG (${passedCount}/8 · ${wyckoffPhaseName})`;
+      action = 'BÁN / CẮT LỖ (-7%)';
+      actionType = 'SELL_TRIM';
+      actionColor = 'rose';
+      shouldBuyNow = false;
+      buySuitabilityScore = 15;
+      decisionVerdict = 'DO_NOT_BUY';
+      decisionVerdictText = 'KHÔNG MUA MỚI — ƯU TIÊN QUẢN TRỊ RỦI RO / THOÁT VỊ THẾ';
+      headline = `Gãy xu hướng hoặc xuất hiện dấu hiệu suy yếu (${passedCount}/8 tiêu chí)`;
+      summary = `Cấu trúc giá và xu hướng không còn bảo toàn (Stage ${stage}). Kỷ luật trên thị trường VN: tuyệt đối không mua mới, không bắt đáy và tuân thủ nguyên tắc dừng lỗ -7%.`;
+    } else {
+      const marketWeak = marketState?.state === 'UNFAVORABLE';
       trendGateMessage = `VI PHẠM BỘ LỌC XU HƯỚNG (${passedCount}/8 tiêu chí đạt)`;
-      action = 'KHÔNG KHUYẾN NGHỊ MUA';
+      action = marketWeak ? 'ĐỨNG NGOÀI (THỊ TRƯỜNG YẾU)' : 'VI PHẠM TREND TEMPLATE (CẤM MUA)';
       actionType = 'NO_BUY_TREND_FAIL';
       actionColor = 'rose';
       shouldBuyNow = false;
-      buySuitabilityScore = Math.min(20, Math.round((passedCount / 8) * 25));
+      buySuitabilityScore = Math.min(25, Math.round((passedCount / 8) * 28));
       decisionVerdict = 'DO_NOT_BUY';
-      decisionVerdictText = 'KHÔNG KHUYẾN NGHỊ MUA (KHÔNG ĐẠT MARK MINERVINI)';
-      headline = `Không đạt chuẩn Mark Minervini (${passedCount}/8 Tiêu chí) — KHÔNG MUA`;
-      summary = `Cổ phiếu không bảo toàn được xu hướng tăng trưởng (Chưa vào Stage 2 hoặc gãy trend). Theo kỷ luật Mark Minervini: Đứng ngoài quan sát, KHÔNG GIẢI NGÂN mua mới.`;
-
-      // Vùng hỗ trợ bắt đáy tham khảo (Dành cho nhà đầu tư mạo hiểm, CỰC KỲ RỦI RO)
-      const supportLevel = swingLow > 0 ? swingLow : low52W;
-      const bottomFishStopLoss = Number((supportLevel * 0.95).toFixed(1));
-      bottomFishing = {
-        isAvailable: true,
-        supportZone: `Vùng ${supportLevel} (Đáy hỗ trợ gần nhất)`,
-        supportPrice: supportLevel,
-        stopLossPrice: bottomFishStopLoss,
-        maxNavPct: 10,
-        riskLevel: 'CỰC KỲ RỦI RO (BẮT DAO RƠI)',
-        warning: `Cổ phiếu đang rơi ngược xu hướng chính. Nếu vẫn muốn bắt đáy mạo hiểm, chỉ giải ngân thăm dò tối đa 5% – 10% NAV tại vùng hỗ trợ và BẮT BUỘC cắt lỗ ngay nếu thủng mốc ${bottomFishStopLoss} (-5%).`,
-      };
-    } else {
-      // ✅ CỔNG SỐ 1 ĐÃ ĐẠT: Stage 2 Uptrend xác nhận -> Tiến hành xét Cổng số 2: Độ Nóng & Điểm Mua
-      trendGateMessage = '✓ ĐẠT CHUẨN XU HƯỚNG MARK MINERVINI (Stage 2 Uptrend confirmed)';
-
-      if (isOverextended) {
-        action = 'CẤM MUA ĐUỔI (QUÁ NÓNG)';
-        actionType = 'NO_BUY_EXTENDED';
-        actionColor = 'rose';
-        shouldBuyNow = false;
-        buySuitabilityScore = 30;
-        decisionVerdict = 'DO_NOT_BUY';
-        decisionVerdictText = 'CẢNH BÁO: TUYỆT ĐỐI KHÔNG MUA ĐUỔI (RỦI RO ĐỈNH NGẮN HẠN)';
-        headline = `Đạt Stage 2 nhưng QUÁ NÓNG — Extended (Cách MA20 ${distFromSMA20Pct}% · MA50 ${distFromSMA50Pct}%)`;
-        summary =
-          'Cổ phiếu thỏa mãn xu hướng tăng nhưng đã tăng dốc quá xa các mốc hỗ trợ và có rủi ro tạo đỉnh ngắn hạn hoặc rung lắc điều chỉnh 8% – 15%. Tuyệt đối không mua đuổi FOMO, hãy kiên nhẫn đợi nhịp kéo ngược (pullback) về MA20/MA50 cạn cung.';
-      } else if (distFromSMA20Pct <= 3.5 && distFromSMA20Pct >= -2.5 && macdStatus !== 'BEARISH') {
-        action = 'MUA THĂM DÒ (LẦN 1)';
-        actionType = 'BUY_PILOT';
-        actionColor = 'emerald';
-        shouldBuyNow = true;
-        buySuitabilityScore = 88;
-        decisionVerdict = 'BUY_NOW';
-        decisionVerdictText = 'KHUYẾN NGHỊ: NÊN MUA (VÙNG MUA THĂM DÒ ĐẠT CHUẨN)';
-        headline = 'Đủ chuẩn Stage 2 & Vùng mua an toàn quanh MA20';
-        summary =
-          'Cổ phiếu thỏa mãn toàn bộ tiêu chí xu hướng và độ nóng đã hạ nhiệt an toàn về gần hỗ trợ MA20. Đủ điều kiện kích hoạt lệnh giải ngân Thăm dò Lần 1 (30% tổng vốn vị thế).';
-      } else {
-        action = 'CHỜ KÉO NGƯỢC (PULLBACK)';
-        actionType = 'WAIT_PULLBACK';
-        actionColor = 'amber';
-        shouldBuyNow = false;
-        buySuitabilityScore = 65;
-        decisionVerdict = 'WAIT';
-        decisionVerdictText = 'KHUYẾN NGHỊ: TẠM THỜI CHƯA MUA (CHỜ PULLBACK VỀ MA20)';
-        headline = 'Stage 2 Tăng trưởng — Chờ nến kiểm định MA20 cạn cung';
-        summary = `Cổ phiếu giữ được xu hướng tăng tốt (RS ${rsRating}/99), nhưng xung lượng ngắn hạn đang trong nhịp thoái lui hạ nhiệt (MACD Hist ${macdHist}). Chờ giá test lại MA20 (${sma20}) giữ vững trần nền trước khi mở vị thế.`;
-      }
+      decisionVerdictText = 'KHÔNG KHUYẾN NGHỊ MUA (CHƯA ĐẠT MARK MINERVINI)';
+      headline = `Không đạt chuẩn Mark Minervini (${passedCount}/8 Tiêu chí) — Đứng ngoài`;
+      summary = `Cổ phiếu chưa đạt cấu trúc tăng trưởng Stage 2 hoàn chỉnh (${passedCount}/8). Theo kỷ luật Mark Minervini: chỉ giải ngân khi xu hướng và nền giá xác nhận đồng thuận, không mua đoán đáy.`;
     }
 
-    // ── 5. Capital Allocation Plan (Scale-in Tranches & Dynamic Stoploss) ──
-    // Cắt lỗ theo quy tắc bán đã kiểm chứng: cố định −7% từ giá mua (utils/exitPlan.ts)
-    const stopLossPrice = Number(exitStopPrice(currentPrice).toFixed(1));
-    const stopLossPct = Number((((stopLossPrice - currentPrice) / currentPrice) * 100).toFixed(1));
+    // ── 5. Capital Allocation Plan (Scale-in Tranches & Dynamic Stoploss chuẩn T+2.5 & bước giá VN) ──
+    const exchange = stockInfo.exchange;
+    const stopLossPrice = roundVnTickK(exitStopPrice(currentPrice), exchange, 'down');
+    const stopLossPct = Number((((stopLossPrice - currentPrice) / (currentPrice || 1)) * 100).toFixed(1));
 
-    // Mục tiêu giá 1 (+12% đến +15% hoặc vượt đỉnh pivot) & Mục tiêu 2 (+25%)
-    const pivotTriggerPrice = swingHigh > currentPrice ? swingHigh : Number((currentPrice * 1.03).toFixed(1));
-    const targetPrice1 = Number(
-      Math.max(currentPrice * 1.12, swingHigh > currentPrice ? swingHigh * 1.03 : currentPrice * 1.15).toFixed(1)
+    const pivotTriggerPrice = roundVnTickK(
+      swingHigh > currentPrice ? swingHigh : currentPrice * 1.03,
+      exchange,
+      'up',
     );
-    const targetPrice2 = Number((currentPrice * 1.25).toFixed(1));
+    const targetPrice1 = roundVnTickK(
+      Math.max(currentPrice * 1.12, swingHigh > currentPrice ? swingHigh * 1.03 : currentPrice * 1.15),
+      exchange,
+      'up',
+    );
+    const targetPrice2 = roundVnTickK(currentPrice * 1.25, exchange, 'up');
     const riskRewardRatio = Number(
-      ((targetPrice1 - currentPrice) / Math.max(0.1, currentPrice - stopLossPrice)).toFixed(1)
+      ((targetPrice1 - currentPrice) / Math.max(0.05, currentPrice - stopLossPrice)).toFixed(1),
     );
 
-    // Dynamic Range Tranche 1
-    const t1Low = Math.round(Math.min(currentPrice, sma20) * 0.995 * 10) / 10;
-    const t1High = Math.round(Math.max(currentPrice, sma20) * 1.005 * 10) / 10;
+    const t1Low = roundVnTickK(Math.min(currentPrice, sma20) * 0.995, exchange, 'down');
+    const t1High = roundVnTickK(Math.max(currentPrice, sma20) * 1.005, exchange, 'up');
     const t1RangeStr = trendGatePassed ? `Vùng ${t1Low} – ${t1High} (Quanh MA20)` : 'KHÔNG CÓ ĐIỂM MUA';
     const volMilStr = (breakoutVolTrigger / 1_000_000).toFixed(1);
 
@@ -817,8 +856,8 @@ export async function GET(request: Request) {
         targetPrice: t1RangeStr,
         priceRange: trendGatePassed ? `${t1Low} - ${t1High}` : undefined,
         condition: trendGatePassed
-          ? `Giải ngân 30% khi giá kéo ngược chạm hỗ trợ MA20 (${sma20}) hoặc nền giá, nến rút chân thanh khoản cạn kiệt.`
-          : `Lệnh bị khóa: Cổ phiếu chưa đạt chuẩn xu hướng Stage 2 (${passedCount}/8 tiêu chí). Mark Minervini nghiêm cấm mua khi trend không bảo toàn.`,
+          ? `Giải ngân 30% theo lô 100 cp khi giá kéo ngược chạm hỗ trợ MA20 (${sma20}) hoặc nền giá cạn cung (lưu ý T+2.5 cổ phiếu mới về tài khoản).`
+          : `Lệnh bị khóa: Cổ phiếu chưa đạt chuẩn xu hướng Stage 2 (${passedCount}/8 tiêu chí). Kỷ luật Minervini cấm mua khi trend chưa xác nhận.`,
         status: !trendGatePassed
           ? 'BLOCKED'
           : shouldBuyNow
@@ -832,7 +871,7 @@ export async function GET(request: Request) {
           ? 'KÍCH HOẠT VÙNG MUA'
           : actionType === 'NO_BUY_EXTENDED'
           ? 'TẠM KHÓA (QUÁ NÓNG)'
-          : 'CHỜ GIÁ VỀ HỖ TRỢ',
+          : 'CHỜ ĐIỂM VÀO ĐỒNG THUẬN',
       },
       {
         step: 2,
@@ -840,23 +879,23 @@ export async function GET(request: Request) {
         pct: 40,
         targetPrice: trendGatePassed ? `Vượt ${formatK(pivotTriggerPrice)} kèm Vol ≥ ${volMilStr}M cp` : 'KHÓA - CHƯA ĐẠT CHUẨN',
         condition: trendGatePassed
-          ? `Chỉ giải ngân 40% KHI VÀ CHỈ KHI Lần 1 đang CÓ LÃI (+2% ~ +4%), giá bứt phá vượt kháng cự ${formatK(pivotTriggerPrice)} với Volume bùng nổ.`
-          : 'Lệnh bị khóa: Chỉ mở khi Lần 1 được kích hoạt và đạt chuẩn siêu cổ phiếu Stage 2.',
+          ? `Chỉ gia tăng 40% KHI Lần 1 đã về tài khoản (sau T+2.5) và ĐANG CÓ LÃI (+2% ~ +4%), giá vượt kháng cự ${formatK(pivotTriggerPrice)} với Volume bùng nổ.`
+          : 'Lệnh bị khóa: Chỉ mở khi Lần 1 được kích hoạt và đạt chuẩn Stage 2 (8/8).',
         status: !trendGatePassed ? 'BLOCKED' : 'LOCKED',
-        statusLabel: !trendGatePassed ? 'KHÓA BỞI TREND TEMPLATE' : 'CHỜ ĐIỀU KIỆN LẦN 1',
+        statusLabel: !trendGatePassed ? 'KHÓA BỞI TREND TEMPLATE' : 'CHỜ HÀNG LẦN 1 VỀ T+2.5',
       },
       {
         step: 3,
         name: 'Lần 3: Hoàn tất Kim tự tháp (Full Position)',
         pct: 30,
         targetPrice: trendGatePassed
-          ? `Retest trần nền ${formatK(pivotTriggerPrice * 0.995)} – ${formatK(pivotTriggerPrice * 1.01)}`
+          ? `Retest trần nền ${formatK(roundVnTickK(pivotTriggerPrice * 0.995, exchange, 'down'))} – ${formatK(roundVnTickK(pivotTriggerPrice * 1.01, exchange, 'up'))}`
           : 'KHÓA - CHƯA ĐẠT CHUẨN',
         condition: trendGatePassed
-          ? `Giải ngân 30% cuối cùng khi giá kiểm định lại mốc ${formatK(pivotTriggerPrice)} thành công không bị gãy ngược, xác nhận xu hướng tăng phi mã.`
-          : 'Lệnh bị khóa: Chỉ mở khi Lần 1 & 2 đã có lãi và xác nhận mô hình VCP.',
+          ? `Giải ngân 30% cuối cùng sau khi các lô trước đã qua T+2.5 có lãi và giá kiểm định lại mốc ${formatK(pivotTriggerPrice)} giữ nền thành công.`
+          : 'Lệnh bị khóa: Chỉ mở khi Lần 1 & 2 đã qua T+2.5 có lãi và xác nhận VCP.',
         status: !trendGatePassed ? 'BLOCKED' : 'LOCKED',
-        statusLabel: !trendGatePassed ? 'KHÓA BỞI TREND TEMPLATE' : 'KHÓA (CHỜ RETEST)',
+        statusLabel: !trendGatePassed ? 'KHÓA BỞI TREND TEMPLATE' : 'KHÓA (CHỜ RETEST T+2.5)',
       },
     ];
 
@@ -874,10 +913,10 @@ export async function GET(request: Request) {
       pivotResistance: pivotTriggerPrice,
       swingLowSupport: swingLow,
       goldenRules: [
-        'NGUYÊN TẮC SỐ 1: BẮT BUỘC ĐẠT CHUẨN TREND TEMPLATE (Không bao giờ mua khi trend bị gãy hoặc chưa vào Stage 2).',
-        'Tuyệt đối KHÔNG bao giờ bình quân giá xuống (Never average down on losers).',
-        `Luôn đặt lệnh Dừng lỗ tự động ${stopLossPct}% (Mốc ${stopLossPrice}) ngay sau khi khớp lệnh để bảo vệ vốn.`,
-        'Chỉ gia tăng tỷ trọng (Lần 2, 3) khi các vị thế trước ĐANG CÓ LÃI.',
+        'NGUYÊN TẮC SỐ 1: CHỈ GIẢI NGÂN KHI ĐỒNG THUẬN 8/8 TREND TEMPLATE + WYCKOFF + VN-INDEX AN TOÀN.',
+        'Sàn VN thanh toán T+2.5 (chiều T+2 mới bán được): Không mua đuổi quá xa hỗ trợ và chỉ đi lệnh bội số 100 cp.',
+        `Đặt mốc Dừng lỗ kỷ luật ${stopLossPct}% (${stopLossPrice}, làm tròn bước giá ${exchange}); tuyệt đối không bình quân giá xuống.`,
+        'Chỉ gia tăng tỷ trọng (Lần 2, 3) khi lô trước ĐÃ VỀ TÀI KHOẢN và đang có lãi.',
         EXIT_RULE_TEXT.takeProfit.vi,
       ],
     };
@@ -963,6 +1002,9 @@ export async function GET(request: Request) {
         completedPhases,
         nextMilestone,
         phaseProgressPct,
+        baseWindow: wy.diagnostics.baseWindow,
+        atr14Pct: wy.diagnostics.atr14Pct,
+        t2SosHeld: wy.diagnostics.t2SosHeld,
         criteria: wyckoffCriteria,
       },
       aiRecommendation,
@@ -972,12 +1014,13 @@ export async function GET(request: Request) {
       success: true,
       data: result,
     });
-  } catch (err: any) {
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : 'Unknown error';
     return NextResponse.json(
       {
         success: false,
         symbol,
-        error: err.message,
+        error: message,
       },
       { status: 500 }
     );

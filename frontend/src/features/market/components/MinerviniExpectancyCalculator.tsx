@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useMemo, useEffect, useRef } from 'react';
-import { EXIT_BAD_LOSS_PCT, EXIT_RULE_TEXT, EXIT_STOP_PCT, badCaseSizing, exitStopPrice } from '../utils/exitPlan';
+import { EXIT_BAD_LOSS_PCT, EXIT_RULE_TEXT, EXIT_STOP_PCT, badCaseSizing, exitStopPrice, roundVnTickVnd } from '../utils/exitPlan';
 import { TYPICAL_HOLD_SESSIONS, carryCostPct } from '../utils/buyTiming';
 import {
   Target,
@@ -112,17 +112,8 @@ const CONCENTRATION_WARN_PCT = 25;
 // Kỳ vọng sau chi phí dưới ngưỡng này coi là "mỏng" (dễ bị xóa bởi sai số ước lượng)
 const THIN_EXPECTANCY_PCT = 0.5;
 
-/** Bước giá niêm yết: HOSE <10.000đ = 10đ, 10.000–<50.000đ = 50đ, ≥50.000đ = 100đ; HNX/UPCoM = 100đ */
-const tickSizeOf = (price: number, exchange?: string): number => {
-  const ex = (exchange || 'HOSE').toUpperCase();
-  if (ex !== 'HOSE') return 100;
-  return price < 10000 ? 10 : price < 50000 ? 50 : 100;
-};
-const roundTick = (price: number, exchange: string | undefined, mode: 'down' | 'up' | 'nearest'): number => {
-  const t = tickSizeOf(price, exchange);
-  const q = price / t;
-  return (mode === 'down' ? Math.floor(q) : mode === 'up' ? Math.ceil(q) : Math.round(q)) * t;
-};
+/** Dùng chung chuẩn làm tròn bước giá sàn VN từ exitPlan.ts */
+const roundTick = roundVnTickVnd;
 
 const POPULAR_SYMBOLS = ['HPG', 'SSI', 'VND', 'TCB', 'MWG', 'FPT', 'VHM', 'MBB', 'DGC', 'VCI'];
 

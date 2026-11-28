@@ -724,7 +724,7 @@ export const MarkMinerviniScreener: React.FC = () => {
                   </span>
                 </div>
                 <p className="text-xs text-zinc-400 font-sans">
-                  Sức mạnh ngành trung bình (Average RS) & Các mã dẫn sóng (Leaders) đạt chuẩn Minervini (Cập nhật trực tiếp SSI 10s/lần)
+                  Sức mạnh ngành trung bình (Average RS) & Các mã dẫn sóng (Leaders) đạt chuẩn Minervini (Cập nhật trực tiếp DNSE Entrade · Lọc thanh khoản tỷ VND)
                 </p>
               </div>
             </div>

@@ -17,6 +17,8 @@ import {
   CurrencyCircleDollar,
   Waveform,
   ShieldCheck,
+  CaretDown,
+  CaretUp,
 } from '@phosphor-icons/react';
 import { MinerviniScreenerItem } from '../types/minervini.types';
 import { SECTOR_MAPPING } from '../data/sectorMapping';
@@ -291,6 +293,7 @@ export const EconomicCycleWheel: React.FC<EconomicCycleWheelProps> = ({
 
   // Dynamic Portfolio Controls
   const [showPillarsBreakdown, setShowPillarsBreakdown] = useState<boolean>(false);
+  const [showDeepDive, setShowDeepDive] = useState<boolean>(false);
 
   // Global Sentiment & US 10Y Yield
   // Vĩ mô Việt Nam lấy TỰ ĐỘNG (/api/macro/vn): GDP, CPI, lãi suất điều hành, liên ngân hàng, TPCP 5/10 năm,
@@ -373,7 +376,7 @@ export const EconomicCycleWheel: React.FC<EconomicCycleWheelProps> = ({
     cpi: macroDatabase.cpi as MacroCpiRecord[],
     interestRate: macroDatabase.interestRate as MacroRateRecord[],
     exchangeRate: [] as MacroExchangeRecord[],
-    updatedAt: 'Kỳ Q3/2026 (GSO & SBV)',
+    updatedAt: String((macroDatabase.gdp?.[0] as MacroGdpRecord | undefined)?.period || 'GSO & SBV'),
   });
 
   const fetchMacroData = useCallback(async () => {
@@ -449,17 +452,10 @@ export const EconomicCycleWheel: React.FC<EconomicCycleWheelProps> = ({
     }
   }, []);
 
-  const fetchScreenerData = useCallback(async (isBackground = false) => {
-    if (!isBackground) {
-      setIsLoading(true);
-    } else {
-      setIsRefreshing(true);
-    }
+  const fetchScreenerOnly = useCallback(async (isBackground = false) => {
+    if (!isBackground) setIsLoading(true);
     try {
-      const [screenerRes] = await Promise.all([
-        fetch('/api/market/minervini/screener?stage2=false&minRS=1'),
-        fetchMacroData(),
-      ]);
+      const screenerRes = await fetch('/api/market/minervini/screener?stage2=false&minRS=1');
       const data = await screenerRes.json();
       if (data.success && Array.isArray(data.data)) {
         setInternalItems(data.data);
@@ -469,29 +465,40 @@ export const EconomicCycleWheel: React.FC<EconomicCycleWheelProps> = ({
       console.error('Error fetching screener items for cycle wheel:', err);
     } finally {
       setIsLoading(false);
+    }
+  }, []);
+
+  const handleManualRefresh = useCallback(async () => {
+    setIsRefreshing(true);
+    try {
+      await Promise.all([
+        fetchMacroData(),
+        !items || items.length === 0 ? fetchScreenerOnly(true) : Promise.resolve(),
+      ]);
+      setLastUpdated(new Date());
+    } finally {
       setIsRefreshing(false);
     }
-  }, [fetchMacroData]);
+  }, [fetchMacroData, fetchScreenerOnly, items]);
 
   useEffect(() => {
     setIsClient(true);
     setLastUpdated(new Date());
     fetchMacroData();
+    const macroInterval = setInterval(fetchMacroData, 5 * 60_000);
+    return () => clearInterval(macroInterval);
+  }, [fetchMacroData]);
 
+  useEffect(() => {
     if (items && items.length > 0) {
       setInternalItems(items);
       setIsLoading(false);
-    } else {
-      fetchScreenerData(false);
+      return;
     }
-
-    // Auto-update polling interval (Realtime every 30 seconds)
-    const interval = setInterval(() => {
-      fetchScreenerData(true);
-    }, 30000);
-
+    fetchScreenerOnly(false);
+    const interval = setInterval(() => fetchScreenerOnly(true), 30_000);
     return () => clearInterval(interval);
-  }, [items, fetchScreenerData, fetchMacroData]);
+  }, [items, fetchScreenerOnly]);
 
   // 1. Live Quantitative Sector RS & Stage 2 Computation (from real screener data)
   const sectorLiveStats = useMemo(() => {
@@ -539,11 +546,15 @@ export const EconomicCycleWheel: React.FC<EconomicCycleWheelProps> = ({
   }, [internalItems]);
 
   // 2. Quantitative Macro Fundamentals Extraction (Real Data)
+  const nf = (v: number) => (Number.isFinite(v) ? v : '—');
+  const fmtUpd = (v?: { updatedAt: string | null } | null) => (v?.updatedAt ? new Date(v.updatedAt).toLocaleDateString('vi-VN') : '—');
+
   const latestGdp = macroData.gdp?.[0] || macroDatabase.gdp[0];
   const gdpLive = vnLive?.gdpYoY ?? null;
   // Không có số giả: nguồn sống → số thật đã lưu (có nguồn, ngày) → NaN (hiển thị "—", trụ cột trung tính)
   const gdpGrowth = gdpLive ? gdpLive.value : latestGdp?.growthRate ?? Number.NaN;
   const gdpTarget = latestGdp?.target ?? Number.NaN;
+  const gdpPeriodText = String(latestGdp?.period || (gdpLive ? fmtUpd(gdpLive) : '—'));
 
   const latestCpi = macroData.cpi?.[0] || macroDatabase.cpi[0];
   const cpiLive = vnLive?.cpiYoY ?? null;
@@ -569,9 +580,6 @@ export const EconomicCycleWheel: React.FC<EconomicCycleWheelProps> = ({
   const r2 = (v: number) => Math.round(v * 100) / 100;
   const growthDir: -1 | 0 | 1 = gdpTrend === null ? 0 : r2(gdpTrend) >= 0.3 ? 1 : r2(gdpTrend) <= -0.3 ? -1 : 0;
   const inflDir: -1 | 0 | 1 = cpiTrend === null ? 0 : r2(cpiTrend) >= 0.2 ? 1 : r2(cpiTrend) <= -0.2 ? -1 : 0;
-
-  const nf = (v: number) => (Number.isFinite(v) ? v : '—');
-  const fmtUpd = (v?: { updatedAt: string | null } | null) => (v?.updatedAt ? new Date(v.updatedAt).toLocaleDateString('vi-VN') : '—');
 
   // Độ mới của số liệu: GDP/CPI do GSO công bố khoảng ngày 6 tháng sau kỳ
   const staleNotes = useMemo(() => {
@@ -613,15 +621,39 @@ export const EconomicCycleWheel: React.FC<EconomicCycleWheelProps> = ({
     (r: MacroRateRecord) => r.term === 'ON' || (typeof r.bank === 'string' && r.bank.includes('Qua đêm'))
   );
   const onRate = vnLive?.interbankRate?.value ?? parseFloat(onRateItem?.rate?.replace('%', '') || 'NaN');
-  // Lãi NGẮN HẠN cho đường cong & chênh VND−USD, ưu tiên: (1) QUA ĐÊM bình quân phiên gần nhất từ bản tin ngày VIRA
-  // (≤ 7 ngày; 19/11/2026: 4,70% so với 4,68% NHNN công bố), (2) liên NH 1 tuần bình quân tháng (VIRA, ≤ 2 tháng),
-  // (3) không có → trung tính. Không dùng TradingView VNINBR (6,41% cùng ngày, không phải kỳ hạn ngắn).
+  // Lãi NGẮN HẠN cho đường cong & chênh VND−USD, ưu tiên:
+  // (1) QUA ĐÊM bình quân phiên gần nhất từ bản tin ngày VIRA live (≤ 7 ngày)
+  // (2) Bản ghi VIRA gần nhất đã lưu trong macroDatabase.nhnnHistory (≤ 7 ngày — dùng cho cuối tuần/ngoài giờ)
+  // (3) Liên NH 1 tuần bình quân tháng (VIRA, ≤ 2 tháng)
+  // (4) Không có → trung tính. Không dùng TradingView VNINBR (không phải qua đêm).
   const daily = vnLive?.daily ?? null;
   const dailyFresh = (() => {
     const c = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(daily?.sessionDate ?? '');
     if (!c || !daily?.rates) return false;
     return (Date.now() - Date.UTC(Number(c[3]), Number(c[2]) - 1, Number(c[1]))) / 86_400_000 <= 7;
   })();
+  type SavedNhnnRow = {
+    date: string;
+    on: number | null;
+    w1: number | null;
+    w2: number | null;
+    m1: number | null;
+    omoNet: number | null;
+    omoRate: number | null;
+  };
+  const savedNhnnList = ((macroDatabase as { nhnnHistory?: SavedNhnnRow[] }).nhnnHistory ?? []).filter(
+    (r) => typeof r.date === 'string'
+  );
+  const lastSavedNhnn = savedNhnnList.length > 0 ? savedNhnnList[savedNhnnList.length - 1] : null;
+  const savedNhnnFresh = (() => {
+    if (!lastSavedNhnn?.date) return false;
+    const ms = Date.parse(`${lastSavedNhnn.date}T00:00:00Z`);
+    return Number.isFinite(ms) && (Date.now() - ms) / 86_400_000 <= 7;
+  })();
+  const savedNhnnDateText = lastSavedNhnn?.date
+    ? `${lastSavedNhnn.date.slice(8, 10)}/${lastSavedNhnn.date.slice(5, 7)}/${lastSavedNhnn.date.slice(0, 4)}`
+    : '—';
+
   const short1W = vnLive?.interbank1W ?? null;
   const short1WFresh = (() => {
     const c = /^(\d{2})\/(\d{4})$/.exec(short1W?.period ?? '');
@@ -629,11 +661,32 @@ export const EconomicCycleWheel: React.FC<EconomicCycleWheelProps> = ({
     const now = new Date();
     return (now.getFullYear() - Number(c[2])) * 12 + (now.getMonth() + 1 - Number(c[1])) <= 2;
   })();
-  const overnightRate = dailyFresh && daily?.rates ? daily.rates.on : short1W && short1WFresh ? short1W.value : NaN;
-  const shortTermLabel = dailyFresh ? 'qua đêm' : '1 tuần';
+
+  const hasLiveDailyOn = dailyFresh && Boolean(daily?.rates && Number.isFinite(daily.rates.on));
+  const hasSavedDailyOn = !hasLiveDailyOn && savedNhnnFresh && typeof lastSavedNhnn?.on === 'number';
+  const overnightRate = hasLiveDailyOn
+    ? (daily!.rates!.on as number)
+    : hasSavedDailyOn
+    ? (lastSavedNhnn!.on as number)
+    : short1W && short1WFresh
+    ? short1W.value
+    : NaN;
+  const shortTermLabel = hasLiveDailyOn || hasSavedDailyOn ? 'qua đêm' : '1 tuần';
+  const shortTermDate = hasLiveDailyOn
+    ? daily?.sessionDate ?? '—'
+    : hasSavedDailyOn
+    ? savedNhnnDateText
+    : short1W
+    ? `T${short1W.period}`
+    : '—';
+  const shortTermSource = hasLiveDailyOn
+    ? 'VIRA (trực tiếp)'
+    : hasSavedDailyOn
+    ? 'VIRA (bản tin gần nhất)'
+    : 'VIRA (BQ tháng)';
   // OMO: phiên mới nhất + tổng 10 phiên gần nhất (lịch sử từ bản tin ngày VIRA do cron ghi trong macroDatabase.json)
   const omoText = (() => {
-    const hist = ((macroDatabase as { nhnnHistory?: { date: string; omoNet: number | null }[] }).nhnnHistory ?? []).filter((r) => r.omoNet !== null);
+    const hist = savedNhnnList.filter((r) => r.omoNet !== null);
     const c = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(daily?.sessionDate ?? '');
     const live = c && daily?.omo ? { date: `${c[3]}-${c[2]}-${c[1]}`, omoNet: daily.omo.netVnd } : null;
     const rows = live ? [...hist.filter((r) => r.date !== live.date), live] : hist;
@@ -642,7 +695,7 @@ export const EconomicCycleWheel: React.FC<EconomicCycleWheelProps> = ({
     if (!last.length) return '—';
     const fmt = (v: number) => `${v >= 0 ? 'Bơm' : 'Hút'} ròng ${Math.abs(Math.round(v)).toLocaleString('vi-VN')} tỷ`;
     const sum = last.reduce((t, r) => t + (r.omoNet as number), 0);
-    const rate = daily?.omo?.rate;
+    const rate = daily?.omo?.rate ?? lastSavedNhnn?.omoRate ?? null;
     return `${fmt(last[last.length - 1].omoNet as number)}${rate != null ? ` · lãi ${nf(rate)}%` : ''} · ${last.length} phiên: ${fmt(sum).toLowerCase()}`;
   })();
   const bond5Y = vnLive?.bond5Y?.value ?? null;
@@ -658,7 +711,7 @@ export const EconomicCycleWheel: React.FC<EconomicCycleWheelProps> = ({
     ['GDP', gdpGrowth],
     ['CPI', cpiYoy],
     ['lãi suất điều hành', refRate],
-    ['liên ngân hàng', onRate],
+    ['liên ngân hàng', overnightRate],
     ['huy động 12T', depositRate],
   ]
     .filter(([, v]) => !Number.isFinite(v as number))
@@ -726,9 +779,10 @@ export const EconomicCycleWheel: React.FC<EconomicCycleWheelProps> = ({
       slopeBadge = 'bg-rose-500/15 text-rose-400 border-rose-500/30';
     }
 
+    const shortTermCode = hasLiveDailyOn || hasSavedDailyOn ? 'ON' : '1W';
     return {
       points: [
-        { term: dailyFresh ? 'ON' : '1W', label: `Liên NH ${shortTermLabel}`, rate: overnightRate },
+        { term: shortTermCode, label: `Liên NH ${shortTermLabel}`, rate: overnightRate },
         { term: 'HĐ12T', label: 'Huy động 12T', rate: depositRate },
         ...(bond5Y !== null ? [{ term: '5Y', label: 'TPCP 5 năm', rate: Number(bond5Y.toFixed(2)) }] : []),
         ...(bond10Y !== null ? [{ term: '10Y', label: 'TPCP 10 năm', rate: Number(bond10Y.toFixed(2)) }] : []),
@@ -740,7 +794,7 @@ export const EconomicCycleWheel: React.FC<EconomicCycleWheelProps> = ({
       slopeColor,
       slopeBadge,
     };
-  }, [overnightRate, shortTermLabel, depositRate, bond5Y, bond10Y, longRate, longLabel]);
+  }, [overnightRate, shortTermLabel, hasLiveDailyOn, hasSavedDailyOn, depositRate, bond5Y, bond10Y, longRate, longLabel]);
 
   // 4. Quantitative 5-Pillar Macroeconomic Engine (GDP 25%, CPI 20%, Rates 20%, FX 15%, Yield Curve 20%)
   // Biến số thế giới: Fed, chênh lệch lãi suất VND−USD liên ngân hàng, sức mạnh USD (DXY).
@@ -853,16 +907,9 @@ export const EconomicCycleWheel: React.FC<EconomicCycleWheelProps> = ({
     return { detectedActivePhaseKey: top, nearPhaseKey: near as CyclePhaseKey | null };
   }, [phaseScores]);
 
-  // Thị trường có xác nhận pha vĩ mô không: pha có xung lực ngành cao nhất có trùng pha vĩ mô?
-  const marketLeaderPhase = (Object.keys(phaseScores) as CyclePhaseKey[]).sort(
-    (a, b) => phaseScores[b].momentumScore - phaseScores[a].momentumScore
-  )[0];
-  const marketConfirms = marketLeaderPhase === detectedActivePhaseKey;
-
   const activePhaseKey = hoveredPhase || pinnedPhase || detectedActivePhaseKey;
   const activeCfg = CYCLE_PHASES[activePhaseKey];
   const detectedCfg = CYCLE_PHASES[detectedActivePhaseKey];
-  const topLeadingSectors = sectorLiveStats.slice(0, 5);
 
   const [showCycleGuide, setShowCycleGuide] = useState<boolean>(false);
   const [needleDisplayAngle, setNeedleDisplayAngle] = useState<number>(() => {
@@ -880,89 +927,168 @@ export const EconomicCycleWheel: React.FC<EconomicCycleWheelProps> = ({
     });
   }, [detectedActivePhaseKey]);
 
+  // 5 chỉ báo xác nhận lãi suất đảo chiều (VPBankS transmission chain, 100% real feeds)
+  const rateReversal = useMemo(() => {
+    const brentVal = Number.isFinite(globalMacro.brent) ? globalMacro.brent : null;
+    const brentPass = brentVal !== null && brentVal < 90;
+
+    const us10YVal = Number.isFinite(globalMacro.us10Y) ? globalMacro.us10Y : null;
+    const usInflVal = globalMacro.usCoreCpi ?? globalMacro.usCpi;
+    const usInflLabel = globalMacro.usCoreCpi !== null ? 'Core CPI Mỹ' : 'CPI Mỹ';
+    const usInflPass = usInflVal !== null && usInflVal < 2.8;
+    const us10YPass = us10YVal !== null && us10YVal < 4.5;
+    const usPassCount = (usInflPass ? 1 : 0) + (us10YPass ? 1 : 0);
+
+    const vnCpiVal = Number.isFinite(cpiYoy) ? cpiYoy : null;
+    const vnCpiPass = vnCpiVal !== null && vnCpiVal < 4.5;
+
+    const ib1M = (dailyFresh ? daily?.rates?.m1 : null) ?? (savedNhnnFresh ? lastSavedNhnn?.m1 ?? null : null);
+    const ib1W =
+      (dailyFresh ? daily?.rates?.w1 : null) ??
+      (savedNhnnFresh ? lastSavedNhnn?.w1 ?? null : null) ??
+      (short1WFresh ? short1W?.value ?? null : null);
+    const ibRate = ib1M ?? ib1W ?? (Number.isFinite(onRate) ? onRate : null);
+    const ibLabel = ib1M !== null ? 'Liên NH 1M (VIRA)' : ib1W !== null ? 'Liên NH 1W (VIRA)' : 'Liên NH (VNINBR)';
+    const ibPass = ibRate !== null && ibRate < 6.0;
+
+    const dep12MVal = Number.isFinite(depositRate) ? depositRate : null;
+    const depBanks = vnLive?.deposit12M?.banks ?? null;
+    const depReady = vnCpiPass && ibPass;
+
+    const totalPassed =
+      (brentPass ? 1 : 0) +
+      (usInflPass && us10YPass ? 1 : 0) +
+      (vnCpiPass ? 1 : 0) +
+      (ibPass ? 1 : 0) +
+      (depReady && dep12MVal !== null && dep12MVal <= 5.5 ? 1 : 0);
+
+    const signals = [
+      {
+        name: '1. Giá dầu Brent',
+        current: brentVal !== null ? `${brentVal.toFixed(2)} USD/thùng` : '—',
+        threshold: '< 90 USD/thùng (duy trì 2 tháng liên tiếp)',
+        status: brentVal === null ? 'WAIT' : brentPass ? 'PASS' : 'FAIL',
+        statusText: brentVal === null ? 'Chờ dữ liệu' : brentPass ? 'Đạt ngưỡng' : 'Chưa đạt',
+      },
+      {
+        name: `2. ${usInflLabel} & UST 10 năm`,
+        current: `${usInflVal !== null ? `${usInflVal.toFixed(2)}%` : '—'} · UST 10Y: ${us10YVal !== null ? `${us10YVal.toFixed(2)}%` : '—'}`,
+        threshold: 'Lạm phát lõi < 2,8% & UST 10 năm < 4,5%',
+        status: usPassCount === 2 ? 'PASS' : usPassCount === 1 ? 'PARTIAL' : 'FAIL',
+        statusText: usPassCount === 2 ? 'Đạt cả 2' : usPassCount === 1 ? 'Đạt 1/2' : 'Chưa đạt',
+      },
+      {
+        name: '3. CPI Việt Nam (YoY)',
+        current: vnCpiVal !== null ? `${vnCpiVal.toFixed(2)}%` : '—',
+        threshold: 'CPI < 4,5% (lạm phát cơ bản < 4,0% 3 tháng liên tiếp)',
+        status: vnCpiVal === null ? 'WAIT' : vnCpiPass ? 'PASS' : 'FAIL',
+        statusText: vnCpiVal === null ? 'Chờ dữ liệu' : vnCpiPass ? 'Đạt ngưỡng' : 'Chưa đạt',
+      },
+      {
+        name: `4. ${ibLabel}`,
+        current: ibRate !== null ? `${ibRate.toFixed(2)}%` : '—',
+        threshold: '< 6,0% ổn định qua mốc cuối quý (ngưỡng tham chiếu 3M–6M)',
+        status: ibRate === null ? 'WAIT' : ibPass ? 'PASS' : 'FAIL',
+        statusText: ibRate === null ? 'Chờ dữ liệu' : ibPass ? 'Đạt ngưỡng' : 'Chưa đạt',
+      },
+      {
+        name: '5. Huy động 12 tháng (Trung vị NH)',
+        current: dep12MVal !== null ? `${dep12MVal.toFixed(2)}%${depBanks ? ` (${depBanks} NH)` : ''}` : '—',
+        threshold: 'Giảm thêm khi CPI và Liên ngân hàng đã đạt ngưỡng',
+        status: dep12MVal === null ? 'WAIT' : depReady ? 'PASS' : 'FAIL',
+        statusText: dep12MVal === null ? 'Chờ dữ liệu' : depReady ? 'Đủ điều kiện giảm' : 'Chờ CPI & Liên NH',
+      },
+    ] as const;
+
+    return { totalPassed, signals };
+  }, [globalMacro, cpiYoy, dailyFresh, daily, savedNhnnFresh, lastSavedNhnn, short1WFresh, short1W, onRate, depositRate, vnLive]);
+
   return (
-    <div className="space-y-6">
-      {/* ── 0. Quyết định chính: khi nào được mua mới + tỷ trọng theo Lợi nhuận × Vốn ── */}
+    <div className="space-y-4">
+      {/* ── 0. Quyết định chính (thu gọn 1 thanh) + Tỷ trọng Lợi nhuận × Vốn ── */}
       <div className="space-y-2">
         <BuyTimingPanel />
         <CapitalContextPanel />
       </div>
-      {/* ── 1. Hero Header & Macro Research Synthesis ─────────────────────── */}
-      <div className="p-6 rounded-2xl bg-zinc-950/95 border border-zinc-800/80 backdrop-blur-xl shadow-2xl relative overflow-hidden">
-        <div className="absolute -right-24 -top-24 w-80 h-80 rounded-full bg-emerald-500/10 blur-3xl pointer-events-none" />
-        <div className="absolute -left-24 -bottom-24 w-80 h-80 rounded-full bg-cyan-500/10 blur-3xl pointer-events-none" />
 
-        <div className="relative z-10 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6 pb-6 border-b border-zinc-800/80">
-          <div>
-            <h2 className="text-xl sm:text-2xl font-bold text-zinc-100 tracking-tight">
-              Chu Kỳ Kinh Tế & Sức Mạnh Nhóm Ngành
-            </h2>
-            <p className="text-xs text-zinc-400 mt-1">
-              Luân chuyển chu kỳ và sức mạnh RS thực tế 20 nhóm ngành
-            </p>
+      {/* ── 1. Vòng Tròn Vĩ Mô & Ngưỡng Chuyển Pha (Gọn trong 1 màn hình) ── */}
+      <div className="p-4 sm:p-5 rounded-2xl bg-zinc-950/95 border border-zinc-800/80 relative overflow-hidden space-y-4">
+        {/* Slim Header */}
+        <div className="flex flex-wrap items-center justify-between gap-3 pb-3.5 border-b border-zinc-800/80">
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <Compass className="w-4 h-4 text-emerald-400 shrink-0" />
+              <h2 className="text-base sm:text-lg font-bold text-zinc-100 tracking-tight">
+                Vòng Tròn Vĩ Mô &amp; Ngưỡng Chuyển Pha
+              </h2>
+              <span
+                className="px-2 py-0.5 rounded text-[11px] font-mono font-bold border"
+                style={{
+                  color: detectedCfg.color,
+                  borderColor: `${detectedCfg.color}50`,
+                  backgroundColor: `${detectedCfg.color}15`,
+                }}
+              >
+                {detectedCfg.title} · {phaseScores[detectedActivePhaseKey].score}đ
+              </span>
+              {nearPhaseKey && (
+                <span className="font-mono text-amber-300 text-[10px] bg-amber-500/10 px-2 py-0.5 rounded border border-amber-500/20">
+                  Giao thoa với {CYCLE_PHASES[nearPhaseKey].title}
+                </span>
+              )}
+              {pinnedPhase && (
+                <button
+                  onClick={() => setPinnedPhase(null)}
+                  className="px-2 py-0.5 rounded text-[10px] font-mono bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 cursor-pointer"
+                >
+                  Bỏ ghim ✕
+                </button>
+              )}
+            </div>
+
+            {/* Single-line real macro numbers strip (unified VIRA overnight rate) */}
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] font-mono text-zinc-400 tabular-nums">
+              <span>GDP +{nf(gdpGrowth)}% ({gdpPeriodText})</span>
+              <span className="text-zinc-700">•</span>
+              <span>CPI {nf(cpiYoy)}%</span>
+              <span className="text-zinc-700">•</span>
+              <span>TPCP 10N {bond10Y !== null ? `${bond10Y.toFixed(2)}%` : '—'}</span>
+              <span className="text-zinc-700">•</span>
+              <span>Liên NH {shortTermLabel} {nf(overnightRate)}%</span>
+              <span className="text-zinc-700">•</span>
+              <span>USD {usdSell > 0 ? `${usdSell.toLocaleString('vi-VN')}đ` : '—'}</span>
+              <span className="text-zinc-700">•</span>
+              <span>Fed {fed ? `${fed.effr}%` : '—'}</span>
+            </div>
+
+            {(staleNotes.length > 0 || missingInputs.length > 0) && (
+              <div className="flex flex-wrap items-center gap-3 text-[10px] font-mono">
+                {staleNotes.length > 0 && <span className="text-amber-300/90">⚠ Số liệu cũ: {staleNotes.join(' · ')}</span>}
+                {missingInputs.length > 0 && <span className="text-rose-300/90">⚠ Thiếu: {missingInputs.join(', ')}</span>}
+              </div>
+            )}
           </div>
 
-          {/* Dynamic Macro Phase Detection Badge (70% Macro Anchor + 30% Sector RS Confirmation) */}
-          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 px-4 py-2.5 rounded-xl bg-zinc-900/70 border border-zinc-800/80 text-xs shrink-0 shadow-lg">
-            <div className="w-9 h-9 rounded-lg bg-zinc-900 border border-zinc-800 flex items-center justify-center text-emerald-400 shrink-0">
-              <Compass className="w-5 h-5" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className="font-bold text-emerald-400 text-sm tracking-tight">
-                  {detectedCfg.title}
-                </span>
-                <span className="text-zinc-600 font-light select-none">|</span>
-                <span className="font-mono text-emerald-400 font-bold text-xs bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20">
-                  RS {phaseScores[detectedActivePhaseKey].avgRs}
-                </span>
-                <span className="text-zinc-600 font-light select-none">|</span>
-                <span className="font-mono text-zinc-300 font-semibold text-xs">
-                  {phaseScores[detectedActivePhaseKey].score} điểm
-                </span>
-                <span
-                  className={`font-mono text-[10px] px-2 py-0.5 rounded border ${
-                    marketConfirms ? 'text-emerald-300 bg-emerald-500/10 border-emerald-500/20' : 'text-zinc-300 bg-zinc-800/60 border-zinc-700'
-                  }`}
-                  title="So pha vĩ mô với nhóm ngành đang có xung lực giá mạnh nhất"
-                >
-                  {marketConfirms ? 'Thị trường xác nhận' : `Thị trường đang nghiêng về ${CYCLE_PHASES[marketLeaderPhase].title.toLowerCase()}`}
-                </span>
-                {nearPhaseKey && (
-                  <span className="font-mono text-amber-300 text-[10px] bg-amber-500/10 px-2 py-0.5 rounded border border-amber-500/20">
-                    Giao thoa với {CYCLE_PHASES[nearPhaseKey].title} ({phaseScores[nearPhaseKey].score} điểm)
-                  </span>
-                )}
-              </div>
-              <p className="text-[10px] text-amber-200/90 mt-1">
-                Pha chu kỳ chỉ mô tả nền kinh tế, không phải tín hiệu mua. Mua hay chờ xem khung “Khi nào được mua mới” ở trên.
-              </p>
-              <div className="flex items-center gap-2 text-[10px] text-zinc-400 font-mono mt-1 flex-wrap">
-                <span>GDP +{nf(gdpGrowth)}%</span>
-                <span className="text-zinc-600">•</span>
-                <span>CPI {nf(cpiYoy)}%</span>
-                <span className="text-zinc-600">•</span>
-                <span>Điều hành {nf(refRate)}% · Liên NH {nf(onRate)}%</span>
-                <span className="text-zinc-600">•</span>
-                <span>USD {usdSell > 0 ? `${usdSell.toLocaleString('vi-VN')}đ` : 'Đang tải...'}</span>
-              </div>
-              {staleNotes.length > 0 && (
-                <div className="text-[10px] text-amber-300/90 mt-1">⚠ Số liệu cũ: {staleNotes.join(' · ')}</div>
-              )}
-              {missingInputs.length > 0 && (
-                <div className="text-[10px] text-rose-300/90 mt-1">⚠ Thiếu số liệu: {missingInputs.join(', ')} — trụ cột tương ứng tính trung tính</div>
-              )}
-            </div>
-
-            {pinnedPhase && (
-              <button
-                onClick={() => setPinnedPhase(null)}
-                className="ml-auto px-2.5 py-1 rounded-lg text-[11px] font-medium bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border border-zinc-700 transition-colors cursor-pointer"
-                title="Bỏ ghim và quay về pha thực tế"
-              >
-                Bỏ ghim
-              </button>
-            )}
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              onClick={() => setShowCycleGuide(!showCycleGuide)}
+              className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-mono transition-colors cursor-pointer ${
+                showCycleGuide
+                  ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+                  : 'bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-zinc-200 border border-zinc-800'
+              }`}
+            >
+              <Info className="w-3.5 h-3.5 text-emerald-400" />
+              <span>Cơ chế chấm điểm</span>
+            </button>
+            <button
+              onClick={handleManualRefresh}
+              disabled={isRefreshing || isLoading}
+              className="p-1.5 rounded-lg bg-zinc-900 border border-zinc-800 text-zinc-400 hover:text-emerald-400 hover:border-emerald-500/40 transition-colors cursor-pointer disabled:opacity-50"
+              title="Làm mới dữ liệu vĩ mô"
+            >
+              <ArrowsClockwise className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin text-emerald-400' : ''}`} />
+            </button>
           </div>
         </div>
 
@@ -1035,45 +1161,18 @@ export const EconomicCycleWheel: React.FC<EconomicCycleWheelProps> = ({
           )}
         </AnimatePresence>
 
-        {/* ── 2. Interactive Precision Cycle Wheel & Analysis Hub ───────────── */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 pt-4 items-start">
-          {/* Wheel Dial Pedestal (4 Cols - Compact, Fitted & Left-anchored) */}
-          <div className="lg:col-span-4 flex flex-col gap-3.5 p-4 sm:p-5 rounded-2xl bg-zinc-950/90 border border-zinc-800/80 shadow-xl backdrop-blur-xl lg:sticky lg:top-24">
-            {/* Header Hint & Realtime Status */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-zinc-800/80 mb-1 gap-2">
-              <div className="flex items-center gap-2 flex-wrap">
+        {/* ── 2. Interactive Precision Cycle Wheel & Shift Hub (Balanced 2-Column Layout) ───────────── */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          {/* Left Column (5 Cols): Compass Wheel + 2x2 Interactive Phase Score Pills */}
+          <div className="lg:col-span-5 flex flex-col gap-3.5 p-4 rounded-2xl bg-zinc-950/90 border border-zinc-800/80 lg:sticky lg:top-24">
+            <div className="flex items-center justify-between pb-2.5 border-b border-zinc-800/80 gap-2">
+              <div className="flex items-center gap-2">
                 <Sparkle className="w-4 h-4 text-emerald-400" />
                 <span className="text-xs font-mono font-bold text-zinc-200">LA BÀN 4 PHA KINH TẾ</span>
-                <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-[9px] font-mono text-emerald-400">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                  <span>Thời gian thực (30s)</span>
-                </div>
-                <button
-                  onClick={() => setShowCycleGuide(!showCycleGuide)}
-                  className={`flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-mono transition-all cursor-pointer ${
-                    showCycleGuide
-                      ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
-                      : 'bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-zinc-200 border border-zinc-800'
-                  }`}
-                  title="Giải thích quy luật và vì sao chu kỳ có lúc đi ngược"
-                >
-                  <Info className="w-3 h-3 text-emerald-400" />
-                  <span>Vì sao có lúc đi ngược?</span>
-                </button>
               </div>
-              <div className="flex items-center gap-2">
-                <span suppressHydrationWarning className="text-[10px] font-mono text-zinc-400">
-                  {isClient && lastUpdated ? lastUpdated.toLocaleTimeString('vi-VN') : '--:--:--'}
-                </span>
-                <button
-                  onClick={() => fetchScreenerData(true)}
-                  disabled={isRefreshing || isLoading}
-                  className="p-1 rounded-lg bg-zinc-900 border border-zinc-800 text-zinc-400 hover:text-emerald-400 hover:border-emerald-500/40 transition-all cursor-pointer disabled:opacity-50"
-                  title="Cập nhật dữ liệu ngay lập tức"
-                >
-                  <ArrowsClockwise className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin text-emerald-400' : ''}`} />
-                </button>
-              </div>
+              <span suppressHydrationWarning className="text-[10px] font-mono text-zinc-400 tabular-nums">
+                {isClient && lastUpdated ? `Cập nhật ${lastUpdated.toLocaleTimeString('vi-VN')}` : '—'}
+              </span>
             </div>
 
             {/* Circular Dial Interactive Graphic (Fit dimension, no vertical dead space) */}
@@ -1274,8 +1373,11 @@ export const EconomicCycleWheel: React.FC<EconomicCycleWheelProps> = ({
                 );
               })}
             </div>
+          </div>
 
-            {/* ── Khi nào chuyển pha ── */}
+          {/* Right Column (7 Cols): Unified 3-Part Actionable Summary */}
+          <div className="lg:col-span-7 rounded-2xl bg-zinc-950/90 border border-zinc-800/80 p-4 sm:p-5 flex flex-col justify-between gap-4">
+            {/* 1. Thanh tiến trình chung */}
             <CycleShiftPanel
               inputs={cycleInputs}
               context={shiftContext}
@@ -1285,628 +1387,413 @@ export const EconomicCycleWheel: React.FC<EconomicCycleWheelProps> = ({
                 late: CYCLE_PHASES.late.title,
                 recession: CYCLE_PHASES.recession.title,
               }}
+              colors={{
+                recovery: CYCLE_PHASES.recovery.color,
+                expansion: CYCLE_PHASES.expansion.color,
+                late: CYCLE_PHASES.late.color,
+                recession: CYCLE_PHASES.recession.color,
+              }}
             />
 
-            {/* ── Real Macroeconomic Quantitative Indicators (6 Trụ Cột Vĩ Mô & Thanh Khoản Thực Tế) ── */}
-            <div className="p-3.5 rounded-xl bg-zinc-900/60 border border-zinc-800/80 space-y-3 text-xs font-mono shadow-md">
-              <div className="flex items-center justify-between pb-1.5 border-b border-zinc-800/80">
-                <div className="flex items-center gap-1.5 text-emerald-400 font-bold text-[11px]">
-                  <Globe className="w-3.5 h-3.5" />
-                  <span>CHỈ SỐ VĨ MÔ & ĐƯỜNG CONG LỢI SUẤT</span>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <span className="text-[9px] text-zinc-400 font-mono">
-                    Q3/2026
-                  </span>
-                  <button
-                    onClick={() => setShowPillarsBreakdown(!showPillarsBreakdown)}
-                    className="px-1.5 py-0.5 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-[9px] font-sans transition-colors cursor-pointer"
-                    title="Xem điểm số chi tiết từng trụ cột"
-                  >
-                    {showPillarsBreakdown ? 'Thu gọn' : 'Chi tiết 5 trụ cột'}
-                  </button>
-                </div>
-              </div>
-
-              {/* 6 Macro Pillars Grid */}
-              <div className="grid grid-cols-2 gap-2 text-[10px]">
-                {/* Pillar 1: GDP */}
-                <div className="p-2 rounded-lg bg-zinc-950/70 border border-zinc-800/70">
-                  <div className="flex items-center justify-between text-zinc-400">
-                    <span className="flex items-center gap-1">
-                      <ChartLineUp className="w-3 h-3 text-emerald-400" />
-                      <span>Tăng trưởng GDP</span>
-                    </span>
-                    <span className="text-emerald-400 font-bold">+{nf(gdpGrowth)}%</span>
-                  </div>
-                  <div className="text-[9px] text-zinc-400 mt-1 flex justify-between">
-                    <span>Mục tiêu: {nf(gdpTarget)}%</span>
-                    <span className="text-zinc-300 font-sans">
-                      {gdpTrend === null ? '—' : growthDir === 1 ? `Tăng tốc (+${gdpTrend}đ)` : growthDir === -1 ? `Giảm tốc (${gdpTrend}đ)` : 'Đi ngang'}
-                    </span>
-                  </div>
-                </div>
-
-                {/* Pillar 2: CPI */}
-                <div className="p-2 rounded-lg bg-zinc-950/70 border border-zinc-800/70">
-                  <div className="flex items-center justify-between text-zinc-400">
-                    <span className="flex items-center gap-1">
-                      <Scales className="w-3 h-3 text-amber-400" />
-                      <span>Lạm phát CPI</span>
-                    </span>
-                    <span className="text-zinc-200 font-bold">{nf(cpiYoy)}%</span>
-                  </div>
-                  <div className="text-[9px] text-zinc-400 mt-1 flex justify-between">
-                    <span>Trần: &lt;{nf(cpiTarget)}%</span>
-                    <span className="text-zinc-300 font-sans">
-                      {cpiTrend === null ? '—' : `${inflDir === 1 ? 'Đang tăng' : inflDir === -1 ? 'Đang giảm' : 'Đi ngang'} (${cpiTrend >= 0 ? '+' : ''}${cpiTrend}đ/${cpiTrendMonths}T)`}
-                    </span>
-                  </div>
-                </div>
-
-                {/* Pillar 3: Interest Rates */}
-                <div className="p-2 rounded-lg bg-zinc-950/70 border border-zinc-800/70">
-                  <div className="flex items-center justify-between text-zinc-400">
-                    <span className="flex items-center gap-1">
-                      <Bank className="w-3 h-3 text-cyan-400" />
-                      <span>Lãi suất điều hành</span>
-                    </span>
-                    <span className="text-cyan-400 font-bold">{nf(refRate)}%</span>
-                  </div>
-                  <div className="text-[9px] text-zinc-400 mt-1 flex justify-between">
-                    <span>HĐ 12T: {nf(depositRate)}% • Liên NH: {nf(onRate)}%</span>
-                    <span className="text-cyan-400/90 font-sans">{capitalDir === 'UP' ? 'Vốn nới lỏng' : capitalDir === 'DOWN' ? 'Vốn thắt chặt' : 'Vốn đi ngang'}</span>
-                  </div>
-                </div>
-
-                {/* Pillar 4: USD/VND Exchange Rate */}
-                <div className="p-2 rounded-lg bg-zinc-950/70 border border-zinc-800/70">
-                  <div className="flex items-center justify-between text-zinc-400">
-                    <span className="flex items-center gap-1">
-                      <CurrencyCircleDollar className="w-3 h-3 text-emerald-400" />
-                      <span>Tỷ giá USD/VND</span>
-                    </span>
-                    <span className="text-zinc-200 font-bold">{usdSell > 0 ? usdSell.toLocaleString('vi-VN') : '--'}</span>
-                  </div>
-                  <div className="text-[9px] text-zinc-400 mt-1 flex justify-between">
-                    <span>1 tháng: {usdVnd1MPct === null ? '—' : `${usdVnd1MPct >= 0 ? '+' : ''}${usdVnd1MPct}%`}</span>
-                    <span className="text-zinc-300 font-sans">{usdVnd1MPct === null ? 'Chưa có dữ liệu' : fxStressed ? 'Áp lực' : 'Ổn định'}</span>
-                  </div>
-                </div>
-
-                {/* Pillar 5: Yield Curve Term Spread (Độ dốc đường cong lợi suất) */}
-                <div className="p-2 rounded-lg bg-zinc-950/70 border border-zinc-800/70">
-                  <div className="flex items-center justify-between text-zinc-400">
-                    <span className="flex items-center gap-1">
-                      <Waveform className="w-3 h-3 text-emerald-400" />
-                      <span>Kỳ hạn VN</span>
-                    </span>
-                    <span className={`font-bold ${!Number.isFinite(yieldCurveData.spread) ? 'text-zinc-400' : yieldCurveData.spread >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
-                      {Number.isFinite(yieldCurveData.spread) ? `${yieldCurveData.spread >= 0 ? '+' : ''}${yieldCurveData.spread}%` : '—'}
-                    </span>
-                  </div>
-                  <div className="text-[9px] text-zinc-400 mt-1 flex justify-between">
-                    <span>{longLabel === 'TPCP 10 năm' ? 'TPCP 10N − liên NH' : '12T − liên NH'}</span>
-                    <span className="text-zinc-300 font-sans">{yieldCurveData.slopeLabel.split(' (')[0]}</span>
-                  </div>
-                </div>
-
-                {/* Pillar 6: Fed & thế giới */}
-                <div className="p-2 rounded-lg bg-zinc-950/70 border border-zinc-800/70">
-                  <div className="flex items-center justify-between text-zinc-400">
-                    <span className="flex items-center gap-1">
-                      <ShieldCheck className="w-3 h-3 text-cyan-400" />
-                      <span>Fed &amp; thế giới</span>
-                    </span>
-                    <span className="text-cyan-400 font-bold">{fed ? `Fed ${fed.effr}%` : '—'}</span>
-                  </div>
-                  <div className="text-[9px] text-zinc-400 mt-1 flex justify-between gap-2">
-                    <span>VND−USD: {vndUsdGap === null ? '—' : `${vndUsdGap >= 0 ? '+' : ''}${vndUsdGap}%`} · DXY {nf(globalMacro.dxy)}</span>
-                    <span className="text-zinc-300 font-sans">
-                      {fedStance === 'tightening' ? 'Fed thắt chặt' : fedStance === 'easing' ? 'Fed nới lỏng' : fedStance === 'hold' ? 'Fed giữ nguyên' : 'Chưa có dữ liệu'}
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              {/* ── Interactive Yield Curve Term Structure Visualizer ── */}
-              <div className="p-2.5 rounded-lg bg-zinc-950/90 border border-zinc-800/80 space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-bold text-zinc-300 flex items-center gap-1">
-                    <Waveform className="w-3.5 h-3.5 text-emerald-400" />
-                    KỲ HẠN LÃI SUẤT TRONG NƯỚC
-                  </span>
-                  <span className={`text-[9px] px-1.5 py-0.5 rounded font-mono font-bold ${yieldCurveData.slopeBadge}`}>
-                    {yieldCurveData.slopeLabel}
-                  </span>
-                </div>
-
-                {/* Curve SVG Diagram */}
-                <div className="relative pt-2 pb-1">
-                  <div className="flex items-end justify-between gap-2 h-14 px-1">
-                    {yieldCurveData.points.map((pt, idx) => {
-                      const maxR = 6.0;
-                      const minR = 2.0;
-                      const hPct = Math.max(20, Math.min(100, Math.round(((pt.rate - minR) / (maxR - minR)) * 100)));
-                      const is10Y = pt.term === '10Y';
-                      return (
-                        <div key={pt.term} className="flex-1 flex flex-col items-center gap-1">
-                          <span className="text-[9px] font-mono font-bold text-zinc-200">
-                            {pt.rate}%
-                          </span>
-                          <div className="w-full bg-zinc-900 rounded-t h-8 flex items-end justify-center p-0.5">
-                            <div
-                              style={{ height: `${hPct}%` }}
-                              className={`w-full rounded-t transition-all duration-700 ${
-                                is10Y ? 'bg-emerald-400' : 'bg-cyan-500/70'
-                              }`}
-                            />
-                          </div>
-                          <span className="text-[9px] font-mono text-zinc-400 font-bold">
-                            {pt.term}
-                          </span>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-                <div className="text-[9px] text-zinc-400 leading-tight pt-1 border-t border-zinc-800/60 font-sans">
-                  {yieldCurveData.slopeDesc}
-                </div>
-              </div>
-
-              {/* ── Collapsible 5-Pillar Score Breakdown Table ── */}
-              <AnimatePresence>
-                {showPillarsBreakdown && (
-                  <motion.div
-                    initial={{ opacity: 0, height: 0 }}
-                    animate={{ opacity: 1, height: 'auto' }}
-                    exit={{ opacity: 0, height: 0 }}
-                    className="p-2.5 rounded-lg bg-zinc-950 border border-zinc-800 space-y-2 text-[9px] font-mono overflow-hidden"
-                  >
-                    <div className="flex items-center justify-between pb-1 border-b border-zinc-800 text-zinc-400 font-bold">
-                      <span>TRỤ CỘT ĐỊNH LƯỢNG</span>
-                      <span>PHỤC HỒI | MỞ RỘNG | CUỐI | SUY THOÁI</span>
-                    </div>
-                    <div className="space-y-1 text-zinc-300">
-                      <div className="flex justify-between">
-                        <span className="text-zinc-400">1. Xu hướng GDP (10%):</span>
-                        <span>{macroPillarScores.recovery.gdp} | <strong className="text-emerald-400">{macroPillarScores.expansion.gdp}</strong> | {macroPillarScores.late.gdp} | {macroPillarScores.recession.gdp}</span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-zinc-400">2. Xu hướng CPI (15%):</span>
-                        <span>{macroPillarScores.recovery.cpi} | <strong className="text-emerald-400">{macroPillarScores.expansion.cpi}</strong> | {macroPillarScores.late.cpi} | {macroPillarScores.recession.cpi}</span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-zinc-400">3. Chiều vốn: nới / thắt (25%):</span>
-                        <span>{macroPillarScores.recovery.rate} | <strong className="text-emerald-400">{macroPillarScores.expansion.rate}</strong> | {macroPillarScores.late.rate} | {macroPillarScores.recession.rate}</span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-zinc-400">4. Tỷ giá USD/VND 1T (12%):</span>
-                        <span>{macroPillarScores.recovery.fx} | <strong className="text-emerald-400">{macroPillarScores.expansion.fx}</strong> | {macroPillarScores.late.fx} | {macroPillarScores.recession.fx}</span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-zinc-400">5. Đường cong VN (20%):</span>
-                        <span>{macroPillarScores.recovery.yield} | <strong className="text-emerald-400">{macroPillarScores.expansion.yield}</strong> | {macroPillarScores.late.yield} | {macroPillarScores.recession.yield}</span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-zinc-400">6. Fed &amp; thế giới (18%):</span>
-                        <span>{macroPillarScores.recovery.global} | <strong className="text-emerald-400">{macroPillarScores.expansion.global}</strong> | {macroPillarScores.late.global} | {macroPillarScores.recession.global}</span>
-                      </div>
-                      <div className="flex justify-between pt-1 border-t border-zinc-800 font-bold text-zinc-200">
-                        <span className="text-emerald-400">ĐIỂM PHA (100% vĩ mô):</span>
-                        <span>{macroPillarScores.recovery.composite} | <strong className="text-emerald-400">{macroPillarScores.expansion.composite}</strong> | {macroPillarScores.late.composite} | {macroPillarScores.recession.composite}</span>
-                      </div>
-                      <div className="flex justify-between text-zinc-300">
-                        <span className="text-cyan-400">Xung lực ngành (đối chiếu):</span>
-                        <span>{phaseScores.recovery.momentumScore} | <strong className="text-cyan-400">{phaseScores.expansion.momentumScore}</strong> | {phaseScores.late.momentumScore} | {phaseScores.recession.momentumScore}</span>
-                      </div>
-                    </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-
-              <div className="text-[9px] text-zinc-400 leading-tight pt-1 border-t border-zinc-800/60 font-sans">
-                Pha chu kỳ do 6 trụ cột vĩ mô quyết định (GSO, NHNN, tỷ giá, đường cong lợi suất VN, Fed &amp; thế giới), số liệu lấy tự động; xung lực giá ngành chỉ dùng để đối chiếu.
-              </div>
-
-              {/* ── Dữ liệu đầu vào: giá trị, ngày cập nhật, nguồn ── */}
-              <div className="p-2.5 rounded-lg bg-zinc-950/90 border border-zinc-800/80 space-y-1 text-[9px] font-mono">
-                <div className="text-[10px] font-bold text-zinc-300 pb-1 border-b border-zinc-800">DỮ LIỆU ĐẦU VÀO</div>
-                {[
-                  ['GDP (so cùng kỳ)', `${nf(gdpGrowth)}%${gdpTrend !== null ? ` (${gdpTrend >= 0 ? '+' : ''}${gdpTrend}đ vs quý trước)` : ''}`, gdpLive ? fmtUpd(gdpLive) : String(latestGdp?.period ?? '—'), gdpLive ? 'GSO qua TradingView (tự động)' : 'Lưu sẵn'],
-                  ['CPI (so cùng kỳ)', `${nf(cpiYoy)}%${cpiTrend !== null ? ` (${cpiTrend >= 0 ? '+' : ''}${cpiTrend}đ/${cpiTrendMonths}T)` : ''}`, cpiLive ? fmtUpd(cpiLive) : String(latestCpi?.period ?? '—'), cpiLive ? 'GSO qua TradingView (tự động)' : 'Lưu sẵn'],
-                  ['Lãi suất điều hành NHNN', `${nf(refRate)}%`, vnLive?.policyRate ? fmtUpd(vnLive.policyRate) : '—', vnLive?.policyRate ? 'NHNN qua TradingView' : 'Lưu sẵn'],
-                  ['Lãi suất liên ngân hàng', `${nf(onRate)}%`, vnLive?.interbankRate ? fmtUpd(vnLive.interbankRate) : '—', vnLive?.interbankRate ? 'TradingView VNINBR (không phải qua đêm)' : 'Lưu sẵn'],
-                  ['Liên NH qua đêm (BQ phiên)', daily?.rates ? `${nf(daily.rates.on)}%${dailyFresh ? '' : ' (cũ, không dùng)'}` : '—', daily?.sessionDate ?? '—', 'VIRA (thực tế)'],
-                  ['NHNN thị trường mở (OMO)', omoText, daily?.sessionDate ?? '—', 'VIRA (thực tế)'],
-                  ['Liên NH 1 tuần (BQ tháng)', short1W ? `${nf(short1W.value)}%${short1WFresh ? '' : ' (cũ, không dùng)'}` : '—', short1W ? `T${short1W.period}` : '—', 'VIRA (thực tế)'],
-                  ['Huy động 12T (trung vị)', `${nf(depositRate)}%${vnLive?.deposit12M ? ` · ${vnLive.deposit12M.banks} NH` : ''}`, vnLive?.deposit12M?.updatedAt ?? '—', vnLive?.deposit12M ? vnLive.deposit12M.source.split(',')[0] : 'Lưu sẵn'],
-                  ['TPCP VN 5 / 10 năm', bond10Y !== null ? `${bond5Y?.toFixed(2) ?? '—'}% / ${bond10Y.toFixed(2)}%` : '—', vnLive?.bond10Y ? fmtUpd(vnLive.bond10Y) : '—', 'TradingView'],
-                  ['USD/VND', `${usdSell > 0 ? usdSell.toLocaleString('vi-VN') : '—'}${usdVnd1MPct !== null ? ` (${usdVnd1MPct >= 0 ? '+' : ''}${usdVnd1MPct}%/1T)` : ''}`, 'Trực tiếp', 'Liên ngân hàng'],
-                  ['Fed funds (EFFR)', fed ? `${fed.effr}% · khung ${fed.targetLow}–${fed.targetHigh}%` : '—', fed?.effrDate ?? '—', 'NY Fed'],
-                  ['Fed đổi lãi suất 6T', fed ? (fed.moves.length ? fed.moves.map((m) => `${m.date}: ${m.from}→${m.to}%`).join(', ') : 'Giữ nguyên') : '—', fed?.effrDate ?? '—', 'FOMC'],
-                  ['Kỳ vọng Fed (futures)', fed?.futuresImplied != null ? `${fed.futuresImplied}%${fedFuturesGap !== null ? ` (${fedFuturesGap >= 0 ? '+' : ''}${fedFuturesGap}đ vs EFFR)` : ''}` : '—', 'Trực tiếp', 'CME ZQ (Yahoo)'],
-                  ['Chênh VND − USD', vndUsdGap === null ? '—' : `${vndUsdGap >= 0 ? '+' : ''}${vndUsdGap}%`, 'Tính', `Liên NH ${shortTermLabel} − EFFR`],
-                  ['DXY / US10Y / VIX', `${nf(globalMacro.dxy)} / ${nf(globalMacro.us10Y)}% / ${nf(globalMacro.vix)}`, 'Trực tiếp', 'Yahoo Finance'],
-                ].map(([label, value, period, src]) => (
-                  <div key={label} className="flex justify-between gap-2">
-                    <span className="text-zinc-400 shrink-0">{label}</span>
-                    <span className="text-right text-zinc-200">
-                      {value} <span className="text-zinc-500">· {period} · {src}</span>
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-
-          {/* ── Detailed Research Card & Phase Strategy (8 Cols - Expanded & Left-fitted) ──────────── */}
-          <div className="lg:col-span-8 flex flex-col gap-4">
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={activePhaseKey}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -10 }}
-                transition={{ duration: 0.2 }}
-                className={`p-5 rounded-2xl border ${activeCfg.bgLight} ${activeCfg.borderLight} backdrop-blur-md shadow-xl`}
-              >
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-zinc-800/80 mb-3 gap-2">
-                  <div>
-                    <div className="flex items-center gap-2 mb-1">
-                      <span className="text-[10px] uppercase tracking-wider text-zinc-400 font-medium">
-                        Phân tích chu kỳ
-                      </span>
-                      <span className="text-zinc-600 font-light select-none">|</span>
-                      <span className="text-[10px] text-zinc-400 font-medium">
-                        {hoveredPhase === activePhaseKey
-                          ? 'Đang xem trước'
-                          : pinnedPhase === activePhaseKey
-                          ? 'Đang ghim'
-                          : 'Pha dẫn dắt hiện tại'}
-                      </span>
-                    </div>
-                    <h3 className="text-lg font-bold tracking-tight" style={{ color: activeCfg.color }}>
-                      {activeCfg.title}
-                      <span className="text-xs text-zinc-400 font-normal ml-2 tracking-normal">
-                        ({activeCfg.subTitle})
-                      </span>
-                    </h3>
-                  </div>
-                </div>
-
-                {/* 4 Macro Pillars - Real Indicators Row */}
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 py-2.5 px-3 rounded-xl bg-zinc-950/60 border border-zinc-800/70 mb-3.5 text-xs">
-                  <div>
-                    <div className="flex items-center gap-1 text-[10px] text-zinc-400 font-medium">
-                      <ChartLineUp className="w-3.5 h-3.5 text-emerald-400" />
-                      <span>Tăng trưởng GDP</span>
-                    </div>
-                    <span className="text-zinc-200 font-medium block truncate mt-0.5">{activeCfg.growthStatus}</span>
-                    <span className="text-[9px] font-mono text-emerald-400 block mt-0.5">+{nf(gdpGrowth)}% (Q3/2026)</span>
-                  </div>
-                  <div className="border-l border-zinc-800/80 pl-2.5">
-                    <div className="flex items-center gap-1 text-[10px] text-zinc-400 font-medium">
-                      <Scales className="w-3.5 h-3.5 text-amber-400" />
-                      <span>Lạm phát CPI</span>
-                    </div>
-                    <span className="text-zinc-200 font-medium block truncate mt-0.5">{activeCfg.inflationStatus}</span>
-                    <span className="text-[9px] font-mono text-zinc-300 block mt-0.5">{nf(cpiYoy)}% YoY ({cpiYoy >= cpiTarget ? `vượt trần ${nf(cpiTarget)}%` : `dưới trần ${nf(cpiTarget)}%`})</span>
-                  </div>
-                  <div className="border-l border-zinc-800/80 pl-2.5">
-                    <div className="flex items-center gap-1 text-[10px] text-zinc-400 font-medium">
-                      <Bank className="w-3.5 h-3.5 text-cyan-400" />
-                      <span>Lãi suất SBV</span>
-                    </div>
-                    <span className="text-zinc-200 font-medium block truncate mt-0.5">{activeCfg.interestRateStatus}</span>
-                    <span className="text-[9px] font-mono text-cyan-400 block mt-0.5">Điều hành {nf(refRate)}% | Liên NH {nf(onRate)}%</span>
-                  </div>
-                  <div className="border-l border-zinc-800/80 pl-2.5">
-                    <div className="flex items-center gap-1 text-[10px] text-zinc-400 font-medium">
-                      <CurrencyCircleDollar className="w-3.5 h-3.5 text-emerald-400" />
-                      <span>Tỷ giá USD/VND</span>
-                    </div>
-                    <span className="text-zinc-200 font-medium block truncate mt-0.5">{activeCfg.exchangeRateStatus}</span>
-                    <span className="text-[9px] font-mono text-zinc-300 block mt-0.5">{usdSell > 0 ? `${usdSell.toLocaleString('vi-VN')} đ` : '--'}</span>
-                  </div>
-                </div>
-
-                {/* ── Symmetrical 2-Column Sector Rotation Matrix (Minimalist Typography & Clean RS) ── */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-3.5">
-                  {/* Left Column: Benefited Sectors */}
-                  <div className="p-3.5 rounded-xl bg-zinc-950/70 border border-zinc-800/80 flex flex-col justify-between">
-                    <div className="flex items-center justify-between pb-2 mb-2 border-b border-zinc-800/80">
-                      <div className="flex items-center gap-1.5 text-emerald-400 text-xs font-semibold">
-                        <TrendUp className="w-3.5 h-3.5" weight="bold" />
-                        <span>Hưởng lợi (Dẫn sóng)</span>
-                      </div>
-                      <span className="text-[10px] text-emerald-400 font-medium">
-                        Ưu tiên
-                      </span>
-                    </div>
-
-                    <div className="space-y-1">
-                      {activeCfg.primarySectors.map((sec) => {
-                        const matchStat = sectorLiveStats.find(
-                          (s) => s.sector.trim().toLowerCase() === sec.trim().toLowerCase()
-                        );
-                        const hasData = !!matchStat && matchStat.avgRs > 0;
-
-                        return (
-                          <button
-                            key={sec}
-                            onClick={() => onSelectSector && onSelectSector(sec)}
-                            className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg hover:bg-zinc-900/80 transition-colors text-xs group cursor-pointer"
-                          >
-                            <span className="text-zinc-300 group-hover:text-emerald-400 font-medium truncate">
-                              {sec}
-                            </span>
-                            <div className="flex items-center gap-2">
-                              <span className="font-mono font-medium text-emerald-400">
-                                {hasData ? `RS ${matchStat.avgRs}` : 'RS --'}
-                              </span>
-                            </div>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  {/* Right Column: Unfavorable Sectors */}
-                  <div className="p-3.5 rounded-xl bg-zinc-950/70 border border-zinc-800/80 flex flex-col justify-between">
-                    <div className="flex items-center justify-between pb-2 mb-2 border-b border-zinc-800/80">
-                      <div className="flex items-center gap-1.5 text-zinc-400 text-xs font-semibold">
-                        <TrendDown className="w-3.5 h-3.5" weight="bold" />
-                        <span>Bất lợi (Tụ hậu)</span>
-                      </div>
-                      <span className="text-[10px] text-zinc-500 font-medium">
-                        Nên tránh
-                      </span>
-                    </div>
-
-                    <div className="space-y-1">
-                      {activeCfg.unfavorableSectors.map((sec) => {
-                        const matchStat = sectorLiveStats.find(
-                          (s) => s.sector.trim().toLowerCase() === sec.trim().toLowerCase()
-                        );
-                        const hasData = !!matchStat && matchStat.avgRs > 0;
-
-                        return (
-                          <button
-                            key={sec}
-                            onClick={() => onSelectSector && onSelectSector(sec)}
-                            className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg hover:bg-zinc-900/80 transition-colors text-xs group cursor-pointer"
-                          >
-                            <span className="text-zinc-400 group-hover:text-zinc-200 font-medium truncate">
-                              {sec}
-                            </span>
-                            <div className="flex items-center gap-2">
-                              <span className="font-mono font-medium text-zinc-500">
-                                {hasData ? `RS ${matchStat.avgRs}` : 'RS --'}
-                              </span>
-                            </div>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                </div>
-
-
-                {/* Mark Minervini Playbook */}
-                <div className="p-3.5 rounded-xl bg-zinc-950/80 border border-zinc-800/80 text-xs font-mono">
-                  <div className="flex items-center gap-1.5 text-emerald-400 font-bold mb-1">
-                    <Flame className="w-4 h-4 shrink-0" weight="fill" />
-                    <span>MARK MINERVINI PLAYBOOK (QUY TẮC GIAO DỊCH THEO XU HƯỚNG):</span>
-                  </div>
-                  <p className="text-zinc-300 text-[11px] font-sans leading-relaxed pl-5">
-                    {activeCfg.minerviniStrategy}
-                  </p>
-                </div>
-              </motion.div>
-            </AnimatePresence>
-
-            {/* Top 5 RS Leader Sectors Ranking */}
-            <div className="p-5 rounded-2xl bg-zinc-950/90 border border-zinc-800/80 shadow-xl">
-              <div className="flex items-center justify-between pb-3 border-b border-zinc-800/80 mb-3">
+            {/* 2. Hành động cần làm */}
+            <div className="pt-4 border-t border-zinc-800/80 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <ChartLineUp className="w-4 h-4 text-emerald-400" />
-                  <h4 className="text-xs font-mono font-bold text-zinc-200 uppercase">
-                    BẢNG XẾP HẠNG SỨC MẠNH NGÀNH THỰC TẾ (XẾP HẠNG RS TRỰC TIẾP TỪ BỘ LỌC)
-                  </h4>
+                  <ChartLineUp className="w-4 h-4 text-emerald-400 shrink-0" />
+                  <h3 className="text-xs font-mono font-bold text-zinc-100 uppercase tracking-wide">
+                    Hành Động Cần Làm
+                  </h3>
                 </div>
-                <span className="text-[10px] font-mono text-zinc-400">
-                  Top 5 Ngành Dẫn Sóng
+                <span
+                  className="px-2 py-0.5 rounded text-[10px] font-mono font-bold border"
+                  style={{
+                    color: activeCfg.color,
+                    borderColor: `${activeCfg.color}50`,
+                    backgroundColor: `${activeCfg.color}14`,
+                  }}
+                >
+                  {activePhaseKey !== detectedActivePhaseKey
+                    ? `Đang xem thử: ${activeCfg.title}`
+                    : activeCfg.title}
                 </span>
               </div>
 
-              <div className="space-y-2.5">
-                {topLeadingSectors.map((sec, idx) => {
-                  const isTop1 = idx === 0;
+              <p className="text-xs sm:text-[13px] text-zinc-200 leading-relaxed">
+                {activeCfg.minerviniStrategy}
+              </p>
+
+              <div className="flex flex-wrap gap-2">
+                {activeCfg.priorityAssets.map((item) => {
+                  const isOverweight = item.status === 'overweight';
                   return (
                     <div
-                      key={sec.sector}
-                      onClick={() => onSelectSector && onSelectSector(sec.sector)}
-                      className="flex items-center justify-between p-2.5 rounded-xl bg-zinc-900/60 border border-zinc-800 hover:border-emerald-500/50 hover:bg-zinc-900 transition-all cursor-pointer group"
+                      key={item.asset}
+                      className={`inline-flex items-center gap-2 px-2.5 py-1.5 rounded-xl border text-[11px] font-mono tabular-nums ${
+                        isOverweight
+                          ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-200'
+                          : 'bg-zinc-900/70 border-zinc-800 text-zinc-400'
+                      }`}
                     >
-                      <div className="flex items-center gap-3">
-                        <span className={`w-5 h-5 rounded-full flex items-center justify-center font-mono font-bold text-[10px] ${
-                          isTop1 ? 'bg-emerald-500 text-zinc-950' : 'bg-zinc-800 text-zinc-400'
-                        }`}>
-                          {idx + 1}
-                        </span>
-                        <div>
-                          <span className="text-xs font-mono font-bold text-zinc-200 group-hover:text-emerald-400 transition-colors">
-                            {sec.sector}
-                          </span>
-                          <span className="text-[10px] font-mono text-zinc-400 block mt-0.5">
-                            {sec.count} mã theo dõi • {sec.stage2Count} mã Stage 2 ({sec.stage2Pct}%)
-                          </span>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center gap-3 font-mono">
-                        <div className="text-right">
-                          <span className="text-xs font-bold text-cyan-400 block">
-                            RS {sec.avgRs}
-                          </span>
-                          <span className={`text-[10px] ${sec.avgChange >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
-                            {sec.avgChange >= 0 ? '+' : ''}{sec.avgChange}%
-                          </span>
-                        </div>
-                        <div className="hidden sm:flex items-center gap-1">
-                          {sec.topLeaders.map((lead) => (
-                            <span key={lead} className="text-[9px] px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-300 font-bold border border-zinc-700/50">
-                              {lead}
-                            </span>
-                          ))}
-                        </div>
-                      </div>
+                      <span className="font-sans font-medium">{item.asset}</span>
+                      <span
+                        className={`font-bold ${
+                          isOverweight ? 'text-emerald-400' : 'text-zinc-500'
+                        }`}
+                      >
+                        {item.weight}
+                      </span>
                     </div>
                   );
                 })}
               </div>
             </div>
-          </div>
-        </div>
 
-        {/* ── 5 CHỈ BÁO XÁC NHẬN LÃI SUẤT ĐẢO CHIỀU (CHUỖI TRUYỀN DẪN VĨ MÔ) ── */}
-        {(() => {
-          const brentVal = Number.isFinite(globalMacro.brent) ? globalMacro.brent : null;
-          const brentPass = brentVal !== null && brentVal < 90;
-
-          const us10YVal = Number.isFinite(globalMacro.us10Y) ? globalMacro.us10Y : null;
-          const usInflVal = globalMacro.usCoreCpi ?? globalMacro.usCpi;
-          const usInflLabel = globalMacro.usCoreCpi !== null ? 'Core CPI Mỹ' : 'CPI Mỹ';
-          const usInflPass = usInflVal !== null && usInflVal < 2.8;
-          const us10YPass = us10YVal !== null && us10YVal < 4.5;
-          const usPassCount = (usInflPass ? 1 : 0) + (us10YPass ? 1 : 0);
-
-          const vnCpiVal = vnLive?.cpiYoY?.value ?? (macroData.cpi[macroData.cpi.length - 1]?.yoy ?? null);
-          const vnCpiPass = vnCpiVal !== null && vnCpiVal < 4.5;
-
-          const ib1M = vnLive?.daily?.rates?.m1 ?? null;
-          const ib1W = vnLive?.daily?.rates?.w1 ?? vnLive?.interbank1W?.value ?? null;
-          const ibRate = ib1M ?? ib1W ?? vnLive?.interbankRate?.value ?? null;
-          const ibLabel = ib1M !== null ? 'Liên NH 1M (VIRA)' : ib1W !== null ? 'Liên NH 1W (VIRA)' : 'Liên NH (VNINBR)';
-          const ibPass = ibRate !== null && ibRate < 6.0;
-
-          const dep12MVal = vnLive?.deposit12M?.value ?? null;
-          const depBanks = vnLive?.deposit12M?.banks ?? null;
-          const depReady = vnCpiPass && ibPass;
-
-          const totalPassed =
-            (brentPass ? 1 : 0) +
-            (usInflPass && us10YPass ? 1 : 0) +
-            (vnCpiPass ? 1 : 0) +
-            (ibPass ? 1 : 0) +
-            (depReady && dep12MVal !== null && dep12MVal <= 5.5 ? 1 : 0);
-
-          const signals = [
-            {
-              name: '1. Giá dầu Brent',
-              current: brentVal !== null ? `${brentVal.toFixed(2)} USD/thùng` : 'Đang cập nhật...',
-              threshold: '< 90 USD/thùng (duy trì 2 tháng liên tiếp)',
-              status: brentVal === null ? 'WAIT' : brentPass ? 'PASS' : 'FAIL',
-              statusText: brentVal === null ? 'Chờ dữ liệu' : brentPass ? 'Đạt ngưỡng' : 'Chưa đạt',
-            },
-            {
-              name: `2. ${usInflLabel} & UST 10 năm`,
-              current: `${usInflVal !== null ? `${usInflVal.toFixed(2)}%` : '--'} · UST 10Y: ${us10YVal !== null ? `${us10YVal.toFixed(2)}%` : '--'}`,
-              threshold: 'Lạm phát lõi < 2,8% & UST 10 năm < 4,5%',
-              status: usPassCount === 2 ? 'PASS' : usPassCount === 1 ? 'PARTIAL' : 'FAIL',
-              statusText: usPassCount === 2 ? 'Đạt cả 2' : usPassCount === 1 ? 'Đạt 1/2' : 'Chưa đạt',
-            },
-            {
-              name: '3. CPI Việt Nam (YoY)',
-              current: vnCpiVal !== null ? `${vnCpiVal.toFixed(2)}%` : 'Đang cập nhật...',
-              threshold: 'CPI < 4,5% (lạm phát cơ bản < 4,0% 3 tháng liên tiếp)',
-              status: vnCpiVal === null ? 'WAIT' : vnCpiPass ? 'PASS' : 'FAIL',
-              statusText: vnCpiVal === null ? 'Chờ dữ liệu' : vnCpiPass ? 'Đạt ngưỡng' : 'Chưa đạt',
-            },
-            {
-              name: `4. ${ibLabel}`,
-              current: ibRate !== null ? `${ibRate.toFixed(2)}%` : 'Đang cập nhật...',
-              threshold: '< 6,0% ổn định qua mốc cuối quý (ngưỡng tham chiếu 3M–6M)',
-              status: ibRate === null ? 'WAIT' : ibPass ? 'PASS' : 'FAIL',
-              statusText: ibRate === null ? 'Chờ dữ liệu' : ibPass ? 'Đạt ngưỡng' : 'Chưa đạt',
-            },
-            {
-              name: '5. Huy động 12 tháng (Trung vị NH)',
-              current: dep12MVal !== null ? `${dep12MVal.toFixed(2)}%${depBanks ? ` (${depBanks} NH)` : ''}` : 'Đang cập nhật...',
-              threshold: 'Giảm thêm khi CPI và Liên ngân hàng đã đạt ngưỡng',
-              status: dep12MVal === null ? 'WAIT' : depReady ? 'PASS' : 'FAIL',
-              statusText: dep12MVal === null ? 'Chờ dữ liệu' : depReady ? 'Đủ điều kiện giảm' : 'Chờ CPI & Liên NH',
-            },
-          ] as const;
-
-          return (
-            <div className="mt-6 rounded-2xl bg-zinc-950/90 border border-zinc-800/80 overflow-hidden">
-              <div className="px-5 py-3.5 border-b border-zinc-800/80 flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
-                    <h4 className="text-xs font-mono font-bold text-zinc-100 uppercase">
-                      Các Chỉ Báo Xác Nhận Lãi Suất Đảo Chiều (Chuỗi Truyền Dẫn Vĩ Mô)
-                    </h4>
-                  </div>
-                  <p className="text-[11px] text-zinc-400 mt-0.5">
-                    Giá năng lượng → Lạm phát → Chi phí vốn liên ngân hàng → Lãi suất huy động → Lãi suất cho vay (Ngưỡng tham khảo VPBankS · Dữ liệu sống 100%)
-                  </p>
+            {/* 3. Nhóm ngành theo pha (Hưởng lợi & Không hưởng lợi) */}
+            <div className="pt-4 border-t border-zinc-800/80 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <TrendUp className="w-4 h-4 text-emerald-400 shrink-0" weight="bold" />
+                  <h3 className="text-xs font-mono font-bold text-zinc-100 uppercase tracking-wide">
+                    Nhóm Ngành Theo Pha
+                  </h3>
                 </div>
-                <span
-                  className={`px-2.5 py-1 rounded-lg border font-mono text-[11px] font-bold tabular-nums ${
-                    totalPassed >= 4
-                      ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35'
-                      : totalPassed >= 2
-                      ? 'bg-amber-500/15 text-amber-300 border-amber-500/35'
-                      : 'bg-rose-500/15 text-rose-300 border-rose-500/35'
-                  }`}
-                >
-                  {totalPassed}/5 điều kiện đạt ngưỡng
+                <span className="text-[10px] font-mono text-zinc-400">
+                  Bấm ngành để lọc cổ phiếu
                 </span>
               </div>
 
-              <div className="overflow-x-auto">
-                <table className="w-full text-left font-mono text-xs">
-                  <thead className="bg-zinc-900/70 text-zinc-400 text-[10px] uppercase border-b border-zinc-800/80">
-                    <tr>
-                      <th className="py-2.5 px-4">Tín hiệu</th>
-                      <th className="py-2.5 px-4">Mức hiện tại (Realtime)</th>
-                      <th className="py-2.5 px-4">Ngưỡng xác nhận đảo chiều</th>
-                      <th className="py-2.5 px-4 text-right">Trạng thái</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-zinc-900">
-                    {signals.map((sig) => (
-                      <tr key={sig.name} className="hover:bg-zinc-900/40 transition-colors">
-                        <td className="py-2.5 px-4 font-bold text-zinc-200">{sig.name}</td>
-                        <td className="py-2.5 px-4 text-zinc-100 font-semibold tabular-nums">{sig.current}</td>
-                        <td className="py-2.5 px-4 text-zinc-400 font-sans text-[11px]">{sig.threshold}</td>
-                        <td className="py-2.5 px-4 text-right">
-                          <span
-                            className={`inline-block px-2 py-0.5 rounded text-[10px] font-bold border whitespace-nowrap ${
-                              sig.status === 'PASS'
-                                ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35'
-                                : sig.status === 'PARTIAL'
-                                ? 'bg-amber-500/15 text-amber-300 border-amber-500/35'
-                                : sig.status === 'WAIT'
-                                ? 'bg-zinc-800 text-zinc-400 border-zinc-700'
-                                : 'bg-rose-500/15 text-rose-300 border-rose-500/35'
-                            }`}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {(
+                  [
+                    {
+                      title: 'Hưởng lợi (Dẫn sóng)',
+                      sectors: activeCfg.primarySectors,
+                      icon: <TrendUp className="w-3.5 h-3.5 text-emerald-400" weight="bold" />,
+                      titleCls: 'text-emerald-400',
+                      chipCls: 'bg-zinc-900/80 hover:bg-zinc-900 border-zinc-800 hover:border-emerald-500/45 text-zinc-100',
+                      rsCls: 'text-emerald-400',
+                    },
+                    {
+                      title: 'Không hưởng lợi (Nên tránh)',
+                      sectors: activeCfg.unfavorableSectors,
+                      icon: <TrendDown className="w-3.5 h-3.5 text-rose-400" weight="bold" />,
+                      titleCls: 'text-rose-400',
+                      chipCls: 'bg-zinc-900/50 hover:bg-zinc-900 border-zinc-800/80 hover:border-rose-500/40 text-zinc-300',
+                      rsCls: 'text-rose-400/90',
+                    },
+                  ] as const
+                ).map((group) => (
+                  <div
+                    key={group.title}
+                    className="p-3 rounded-xl bg-zinc-900/45 border border-zinc-800/80 space-y-2"
+                  >
+                    <div className={`inline-flex items-center gap-1.5 text-[11px] font-mono font-bold ${group.titleCls}`}>
+                      {group.icon}
+                      <span>{group.title}</span>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {group.sectors.map((sec) => {
+                        const matchStat = sectorLiveStats.find(
+                          (s) => s.sector.trim().toLowerCase() === sec.trim().toLowerCase()
+                        );
+                        const hasData = !!matchStat && matchStat.avgRs > 0;
+                        return (
+                          <button
+                            key={sec}
+                            type="button"
+                            onClick={() => onSelectSector?.(sec)}
+                            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs transition-colors cursor-pointer ${group.chipCls}`}
                           >
-                            {sig.statusText}
-                          </span>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                            <span className="font-medium">{sec}</span>
+                            <span className={`font-mono text-[10px] font-bold tabular-nums ${group.rsCls}`}>
+                              {hasData ? `RS ${matchStat.avgRs}` : '--'}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
               </div>
             </div>
-          );
-        })()}
+          </div>
+        </div>
+
+        {/* ── 3. Collapsible Deep-Dive & Audit Drawer (Default Closed) ──────── */}
+        <div className="rounded-2xl border border-zinc-800/80 bg-zinc-950/80 overflow-hidden">
+          <button
+            type="button"
+            onClick={() => setShowDeepDive((prev) => !prev)}
+            className="w-full px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-left hover:bg-zinc-900/50 transition-colors cursor-pointer"
+          >
+            <div className="flex flex-wrap items-center gap-2 text-xs font-mono">
+              <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
+              <span className="font-bold text-zinc-200">
+                Chi tiết &amp; Kiểm toán số liệu:
+              </span>
+              <span className="px-2 py-0.5 rounded bg-zinc-900 border border-zinc-800 text-[11px] text-zinc-300 tabular-nums">
+                Đảo chiều lãi suất {rateReversal.totalPassed}/5
+              </span>
+              <span className="px-2 py-0.5 rounded bg-zinc-900 border border-zinc-800 text-[11px] text-zinc-300">
+                Đường cong VN: {yieldCurveData.slopeLabel.split(' (')[0]}
+              </span>
+              <span className="text-[11px] text-zinc-400">
+                · Điểm 6 trụ cột &amp; 15 nguồn dữ liệu thật
+              </span>
+            </div>
+            <span className="inline-flex items-center gap-1 text-[11px] font-mono text-zinc-400">
+              <span>{showDeepDive ? 'Thu gọn' : 'Mở xem chi tiết'}</span>
+              {showDeepDive ? <CaretUp className="w-3.5 h-3.5" /> : <CaretDown className="w-3.5 h-3.5" />}
+            </span>
+          </button>
+
+          {showDeepDive && (
+            <div className="border-t border-zinc-800/80 p-4 sm:p-5 space-y-5">
+              {/* 5 Chỉ báo xác nhận lãi suất đảo chiều */}
+              <div className="rounded-xl bg-zinc-950/90 border border-zinc-800/80 overflow-hidden">
+                <div className="px-4 py-3 border-b border-zinc-800/80 flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h4 className="text-xs font-mono font-bold text-zinc-100 uppercase">
+                      5 Chỉ Báo Xác Nhận Lãi Suất Đảo Chiều (Chuỗi Truyền Dẫn Vĩ Mô)
+                    </h4>
+                    <p className="text-[11px] text-zinc-400 mt-0.5">
+                      Giá năng lượng → Lạm phát → Liên ngân hàng → Huy động → Cho vay (Ngưỡng tham khảo VPBankS · 100% số liệu thật)
+                    </p>
+                  </div>
+                  <span
+                    className={`px-2.5 py-1 rounded-lg border font-mono text-[11px] font-bold tabular-nums ${
+                      rateReversal.totalPassed >= 4
+                        ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35'
+                        : rateReversal.totalPassed >= 2
+                        ? 'bg-amber-500/15 text-amber-300 border-amber-500/35'
+                        : 'bg-rose-500/15 text-rose-300 border-rose-500/35'
+                    }`}
+                  >
+                    {rateReversal.totalPassed}/5 điều kiện đạt ngưỡng
+                  </span>
+                </div>
+
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left font-mono text-xs">
+                    <thead className="bg-zinc-900/70 text-zinc-400 text-[10px] uppercase border-b border-zinc-800/80">
+                      <tr>
+                        <th className="py-2.5 px-4">Tín hiệu</th>
+                        <th className="py-2.5 px-4">Mức hiện tại</th>
+                        <th className="py-2.5 px-4">Ngưỡng xác nhận</th>
+                        <th className="py-2.5 px-4 text-right">Trạng thái</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-zinc-900">
+                      {rateReversal.signals.map((sig) => (
+                        <tr key={sig.name} className="hover:bg-zinc-900/40 transition-colors">
+                          <td className="py-2.5 px-4 font-bold text-zinc-200">{sig.name}</td>
+                          <td className="py-2.5 px-4 text-zinc-100 font-semibold tabular-nums">{sig.current}</td>
+                          <td className="py-2.5 px-4 text-zinc-400 font-sans text-[11px]">{sig.threshold}</td>
+                          <td className="py-2.5 px-4 text-right">
+                            <span
+                              className={`inline-block px-2 py-0.5 rounded text-[10px] font-bold border whitespace-nowrap ${
+                                sig.status === 'PASS'
+                                  ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35'
+                                  : sig.status === 'PARTIAL'
+                                  ? 'bg-amber-500/15 text-amber-300 border-amber-500/35'
+                                  : sig.status === 'WAIT'
+                                  ? 'bg-zinc-800 text-zinc-400 border-zinc-700'
+                                  : 'bg-rose-500/15 text-rose-300 border-rose-500/35'
+                              }`}
+                            >
+                              {sig.statusText}
+                            </span>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              {/* 6 Macro Pillars + Yield Curve Visualizer + Score Matrix */}
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <div className="p-4 rounded-xl bg-zinc-900/50 border border-zinc-800/80 space-y-3 text-xs font-mono">
+                  <div className="flex items-center justify-between pb-1.5 border-b border-zinc-800/80">
+                    <div className="flex items-center gap-1.5 text-emerald-400 font-bold text-[11px]">
+                      <Globe className="w-3.5 h-3.5" />
+                      <span>6 TRỤ CỘT &amp; ĐƯỜNG CONG LỢI SUẤT VN ({gdpPeriodText})</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setShowPillarsBreakdown(!showPillarsBreakdown)}
+                      className="px-2 py-0.5 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-[10px] font-sans transition-colors cursor-pointer"
+                    >
+                      {showPillarsBreakdown ? 'Ẩn ma trận điểm' : 'Xem điểm 6 trụ cột'}
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2 text-[10px]">
+                    <div className="p-2 rounded-lg bg-zinc-950/70 border border-zinc-800/70">
+                      <div className="flex items-center justify-between text-zinc-400">
+                        <span className="flex items-center gap-1"><ChartLineUp className="w-3 h-3 text-emerald-400" />GDP (10%)</span>
+                        <span className="text-emerald-400 font-bold">+{nf(gdpGrowth)}%</span>
+                      </div>
+                      <div className="text-[9px] text-zinc-400 mt-1 flex justify-between">
+                        <span>Mục tiêu: {nf(gdpTarget)}%</span>
+                        <span className="text-zinc-300 font-sans">
+                          {gdpTrend === null ? '—' : growthDir === 1 ? `Tăng tốc (+${gdpTrend}đ)` : growthDir === -1 ? `Giảm tốc (${gdpTrend}đ)` : 'Đi ngang'}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="p-2 rounded-lg bg-zinc-950/70 border border-zinc-800/70">
+                      <div className="flex items-center justify-between text-zinc-400">
+                        <span className="flex items-center gap-1"><Scales className="w-3 h-3 text-amber-400" />CPI (15%)</span>
+                        <span className="text-zinc-200 font-bold">{nf(cpiYoy)}%</span>
+                      </div>
+                      <div className="text-[9px] text-zinc-400 mt-1 flex justify-between">
+                        <span>Trần: &lt;{nf(cpiTarget)}%</span>
+                        <span className="text-zinc-300 font-sans">
+                          {cpiTrend === null ? '—' : `${inflDir === 1 ? 'Đang tăng' : inflDir === -1 ? 'Đang giảm' : 'Đi ngang'} (${cpiTrend >= 0 ? '+' : ''}${cpiTrend}đ/${cpiTrendMonths}T)`}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="p-2 rounded-lg bg-zinc-950/70 border border-zinc-800/70">
+                      <div className="flex items-center justify-between text-zinc-400">
+                        <span className="flex items-center gap-1"><Bank className="w-3 h-3 text-cyan-400" />Vốn TPCP (25%)</span>
+                        <span className="text-cyan-400 font-bold">{bond10Y !== null ? `${bond10Y.toFixed(2)}%` : `${nf(refRate)}%`}</span>
+                      </div>
+                      <div className="text-[9px] text-zinc-400 mt-1 flex justify-between">
+                        <span>Điều hành: {nf(refRate)}%</span>
+                        <span className="text-cyan-400/90 font-sans">{capitalDir === 'UP' ? 'Vốn nới lỏng' : capitalDir === 'DOWN' ? 'Vốn thắt chặt' : 'Vốn đi ngang'}</span>
+                      </div>
+                    </div>
+
+                    <div className="p-2 rounded-lg bg-zinc-950/70 border border-zinc-800/70">
+                      <div className="flex items-center justify-between text-zinc-400">
+                        <span className="flex items-center gap-1"><CurrencyCircleDollar className="w-3 h-3 text-emerald-400" />Tỷ giá (12%)</span>
+                        <span className="text-zinc-200 font-bold">{usdSell > 0 ? usdSell.toLocaleString('vi-VN') : '—'}</span>
+                      </div>
+                      <div className="text-[9px] text-zinc-400 mt-1 flex justify-between">
+                        <span>1T: {usdVnd1MPct === null ? '—' : `${usdVnd1MPct >= 0 ? '+' : ''}${usdVnd1MPct}%`}</span>
+                        <span className="text-zinc-300 font-sans">{usdVnd1MPct === null ? 'Chưa có' : fxStressed ? 'Áp lực' : 'Ổn định'}</span>
+                      </div>
+                    </div>
+
+                    <div className="p-2 rounded-lg bg-zinc-950/70 border border-zinc-800/70">
+                      <div className="flex items-center justify-between text-zinc-400">
+                        <span className="flex items-center gap-1"><Waveform className="w-3 h-3 text-emerald-400" />Đường cong (20%)</span>
+                        <span className={`font-bold ${!Number.isFinite(yieldCurveData.spread) ? 'text-zinc-400' : yieldCurveData.spread >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
+                          {Number.isFinite(yieldCurveData.spread) ? `${yieldCurveData.spread >= 0 ? '+' : ''}${yieldCurveData.spread}%` : '—'}
+                        </span>
+                      </div>
+                      <div className="text-[9px] text-zinc-400 mt-1 flex justify-between">
+                        <span>{longLabel === 'TPCP 10 năm' ? 'TPCP 10N − VIRA' : '12T − VIRA'}</span>
+                        <span className="text-zinc-300 font-sans">{yieldCurveData.slopeLabel.split(' (')[0]}</span>
+                      </div>
+                    </div>
+
+                    <div className="p-2 rounded-lg bg-zinc-950/70 border border-zinc-800/70">
+                      <div className="flex items-center justify-between text-zinc-400">
+                        <span className="flex items-center gap-1"><ShieldCheck className="w-3 h-3 text-cyan-400" />Fed &amp; Thế giới (18%)</span>
+                        <span className="text-cyan-400 font-bold">{fed ? `Fed ${fed.effr}%` : '—'}</span>
+                      </div>
+                      <div className="text-[9px] text-zinc-400 mt-1 flex justify-between gap-2">
+                        <span>DXY {nf(globalMacro.dxy)}</span>
+                        <span className="text-zinc-300 font-sans">
+                          {fedStance === 'tightening' ? 'Fed thắt chặt' : fedStance === 'easing' ? 'Fed nới lỏng' : fedStance === 'hold' ? 'Fed giữ nguyên' : 'Chưa có'}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Yield Curve Mini Chart */}
+                  <div className="p-2.5 rounded-lg bg-zinc-950/90 border border-zinc-800/80 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[10px] font-bold text-zinc-300 flex items-center gap-1">
+                        <Waveform className="w-3.5 h-3.5 text-emerald-400" />
+                        KỲ HẠN LÃI SUẤT TRONG NƯỚC
+                      </span>
+                      <span className={`text-[9px] px-1.5 py-0.5 rounded font-mono font-bold ${yieldCurveData.slopeBadge}`}>
+                        {yieldCurveData.slopeLabel}
+                      </span>
+                    </div>
+                    <div className="flex items-end justify-between gap-2 h-14 px-1 pt-2">
+                      {yieldCurveData.points.map((pt) => {
+                        const maxR = 7.0;
+                        const minR = 2.0;
+                        const hPct = Math.max(20, Math.min(100, Math.round(((pt.rate - minR) / (maxR - minR)) * 100)));
+                        const is10Y = pt.term === '10Y';
+                        return (
+                          <div key={pt.term} className="flex-1 flex flex-col items-center gap-1">
+                            <span className="text-[9px] font-mono font-bold text-zinc-200">{pt.rate}%</span>
+                            <div className="w-full bg-zinc-900 rounded-t h-8 flex items-end justify-center p-0.5">
+                              <div
+                                style={{ height: `${hPct}%` }}
+                                className={`w-full rounded-t transition-all duration-700 ${is10Y ? 'bg-emerald-400' : 'bg-cyan-500/70'}`}
+                              />
+                            </div>
+                            <span className="text-[9px] font-mono text-zinc-400 font-bold">{pt.term}</span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                    <div className="text-[9px] text-zinc-400 leading-tight pt-1 border-t border-zinc-800/60 font-sans">
+                      {yieldCurveData.slopeDesc}
+                    </div>
+                  </div>
+
+                  {showPillarsBreakdown && (
+                    <div className="p-2.5 rounded-lg bg-zinc-950 border border-zinc-800 space-y-1 text-[9px] font-mono">
+                      <div className="flex justify-between pb-1 border-b border-zinc-800 text-zinc-400 font-bold">
+                        <span>TRỤ CỘT ĐỊNH LƯỢNG</span>
+                        <span>PHỤC HỒI | MỞ RỘNG | CUỐI | SUY THOÁI</span>
+                      </div>
+                      <div className="flex justify-between"><span className="text-zinc-400">1. Xu hướng GDP (10%):</span><span>{macroPillarScores.recovery.gdp} | {macroPillarScores.expansion.gdp} | {macroPillarScores.late.gdp} | {macroPillarScores.recession.gdp}</span></div>
+                      <div className="flex justify-between"><span className="text-zinc-400">2. Xu hướng CPI (15%):</span><span>{macroPillarScores.recovery.cpi} | {macroPillarScores.expansion.cpi} | {macroPillarScores.late.cpi} | {macroPillarScores.recession.cpi}</span></div>
+                      <div className="flex justify-between"><span className="text-zinc-400">3. Chiều vốn TPCP (25%):</span><span>{macroPillarScores.recovery.rate} | {macroPillarScores.expansion.rate} | {macroPillarScores.late.rate} | {macroPillarScores.recession.rate}</span></div>
+                      <div className="flex justify-between"><span className="text-zinc-400">4. Tỷ giá USD/VND (12%):</span><span>{macroPillarScores.recovery.fx} | {macroPillarScores.expansion.fx} | {macroPillarScores.late.fx} | {macroPillarScores.recession.fx}</span></div>
+                      <div className="flex justify-between"><span className="text-zinc-400">5. Đường cong VN (20%):</span><span>{macroPillarScores.recovery.yield} | {macroPillarScores.expansion.yield} | {macroPillarScores.late.yield} | {macroPillarScores.recession.yield}</span></div>
+                      <div className="flex justify-between"><span className="text-zinc-400">6. Fed &amp; thế giới (18%):</span><span>{macroPillarScores.recovery.global} | {macroPillarScores.expansion.global} | {macroPillarScores.late.global} | {macroPillarScores.recession.global}</span></div>
+                      <div className="flex justify-between pt-1 border-t border-zinc-800 font-bold text-emerald-400">
+                        <span>ĐIỂM PHA (100% vĩ mô):</span>
+                        <span>{macroPillarScores.recovery.composite} | {macroPillarScores.expansion.composite} | {macroPillarScores.late.composite} | {macroPillarScores.recession.composite}</span>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* 15-Row Verified Raw Data Inputs Audit Table */}
+                <div className="p-4 rounded-xl bg-zinc-900/50 border border-zinc-800/80 space-y-1.5 text-[10px] font-mono">
+                  <div className="text-[11px] font-bold text-emerald-400 pb-1.5 border-b border-zinc-800">
+                    DỮ LIỆU ĐẦU VÀO THỰC TẾ &amp; NGUỒN KIỂM CHỨNG
+                  </div>
+                  {[
+                    ['GDP (so cùng kỳ)', `${nf(gdpGrowth)}%${gdpTrend !== null ? ` (${gdpTrend >= 0 ? '+' : ''}${gdpTrend}đ vs quý trước)` : ''}`, gdpLive ? fmtUpd(gdpLive) : gdpPeriodText, gdpLive ? 'GSO qua TradingView' : 'Lưu sẵn'],
+                    ['CPI (so cùng kỳ)', `${nf(cpiYoy)}%${cpiTrend !== null ? ` (${cpiTrend >= 0 ? '+' : ''}${cpiTrend}đ/${cpiTrendMonths}T)` : ''}`, cpiLive ? fmtUpd(cpiLive) : String(latestCpi?.period ?? '—'), cpiLive ? 'GSO qua TradingView' : 'Lưu sẵn'],
+                    ['Lãi suất điều hành NHNN', `${nf(refRate)}%`, vnLive?.policyRate ? fmtUpd(vnLive.policyRate) : '—', vnLive?.policyRate ? 'NHNN qua TradingView' : 'Lưu sẵn'],
+                    [`Liên NH ${shortTermLabel} (đã dùng)`, `${nf(overnightRate)}%`, shortTermDate, shortTermSource],
+                    ['Liên NH kỳ hạn dài (tham khảo)', `${nf(onRate)}%`, vnLive?.interbankRate ? fmtUpd(vnLive.interbankRate) : '—', 'TradingView VNINBR'],
+                    ['NHNN thị trường mở (OMO)', omoText, daily?.sessionDate ?? savedNhnnDateText, 'VIRA (thực tế)'],
+                    ['Huy động 12T (trung vị)', `${nf(depositRate)}%${vnLive?.deposit12M ? ` · ${vnLive.deposit12M.banks} NH` : ''}`, vnLive?.deposit12M?.updatedAt ?? '—', vnLive?.deposit12M ? vnLive.deposit12M.source.split(',')[0] : 'Lưu sẵn'],
+                    ['TPCP VN 5 / 10 năm', bond10Y !== null ? `${bond5Y?.toFixed(2) ?? '—'}% / ${bond10Y.toFixed(2)}%` : '—', vnLive?.bond10Y ? fmtUpd(vnLive.bond10Y) : '—', 'TradingView'],
+                    ['USD/VND', `${usdSell > 0 ? usdSell.toLocaleString('vi-VN') : '—'}${usdVnd1MPct !== null ? ` (${usdVnd1MPct >= 0 ? '+' : ''}${usdVnd1MPct}%/1T)` : ''}`, 'Trực tiếp', 'Liên ngân hàng'],
+                    ['Fed funds (EFFR)', fed ? `${fed.effr}% · khung ${fed.targetLow}–${fed.targetHigh}%` : '—', fed?.effrDate ?? '—', 'NY Fed'],
+                    ['Fed đổi lãi suất 6T', fed ? (fed.moves.length ? fed.moves.map((m) => `${m.date}: ${m.from}→${m.to}%`).join(', ') : 'Giữ nguyên') : '—', fed?.effrDate ?? '—', 'FOMC'],
+                    ['Kỳ vọng Fed (futures)', fed?.futuresImplied != null ? `${fed.futuresImplied}%${fedFuturesGap !== null ? ` (${fedFuturesGap >= 0 ? '+' : ''}${fedFuturesGap}đ vs EFFR)` : ''}` : '—', 'Trực tiếp', 'CME ZQ (Yahoo)'],
+                    ['Chênh VND − USD', vndUsdGap === null ? '—' : `${vndUsdGap >= 0 ? '+' : ''}${vndUsdGap}%`, 'Tính', `Liên NH ${shortTermLabel} − EFFR`],
+                    ['DXY / US10Y / VIX', `${nf(globalMacro.dxy)} / ${nf(globalMacro.us10Y)}% / ${nf(globalMacro.vix)}`, 'Trực tiếp', 'Yahoo Finance'],
+                    ['Dầu Brent / Core CPI Mỹ', `${Number.isFinite(globalMacro.brent) ? `${globalMacro.brent.toFixed(2)} USD` : '—'} / ${globalMacro.usCoreCpi !== null ? `${globalMacro.usCoreCpi.toFixed(2)}%` : '—'}`, 'Trực tiếp', 'Yahoo / TradingView'],
+                  ].map(([label, value, period, src]) => (
+                    <div key={label} className="flex justify-between gap-2 py-0.5 border-b border-zinc-900/70 last:border-0">
+                      <span className="text-zinc-400 shrink-0">{label}</span>
+                      <span className="text-right text-zinc-200">
+                        {value} <span className="text-zinc-500">· {period} · {src}</span>
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );

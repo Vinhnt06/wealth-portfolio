@@ -17,7 +17,7 @@ export const TREND_LABEL_EN: Record<number, string> = {
 
 export const WYCKOFF_LABEL_EN: Record<number, string> = {
   1: 'Higher highs & higher lows (HH-HL)',
-  2: '40-session base tightening (range < 30%)',
+  2: 'Multi-window VCP base tightening (25–80d)',
   3: 'Price in upper half of the base (trading range)',
   4: 'Supply dries up on pullbacks (No Supply / VDU)',
   5: 'SOS / Pocket Pivot candle — money flowing in',
@@ -52,10 +52,15 @@ export const SIGNAL_EN: Record<string, [string, string]> = {
   HOLD_MARKUP: ['HOLD', 'Phase E has run far from the base — do not chase, hold winners'],
   NONE_A: ['DO NOT BUY', 'Phase A — still falling; wait for a trading range to form'],
   NONE_B: ['NOT YET', 'Phase B — sideways accumulation; wait for Phase C / D'],
+  NONE_D: ['WAIT T+2 TEST', 'Phase D — SOS present; wait for tight T+2 supply test near MA20'],
+  NONE_E: ['HOLD / WAIT BU', 'Phase E — in markup; wait for low-volume BU pullback to base top'],
 };
 
 /** Thay các cụm tiếng Việt trong chuỗi giá trị (vùng mua, cắt lỗ, chi tiết tiêu chí) */
 const VALUE_TOKENS: [RegExp, string][] = [
+  [/Nền /g, 'Base '],
+  [/Canh LPS quanh/g, 'Watch LPS near'],
+  [/Canh BU quanh/g, 'Watch BU near'],
   [/Chờ tín hiệu quanh/g, 'Watch around'],
   [/Chờ chỉnh về/g, 'Wait for pullback to'],
   [/Chờ quanh/g, 'Wait near'],
