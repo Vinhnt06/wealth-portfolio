@@ -8,6 +8,7 @@ import { MarketSummaryBar } from './MarketSummaryBar';
 import { MarketHeatmap } from './MarketHeatmap';
 import { EconomicCycleWheel } from './EconomicCycleWheel';
 import { USGlobalMacroSection } from './USGlobalMacroSection';
+import { GlobalFlowsSection } from './GlobalFlowsSection';
 
 interface MarketOverviewSectionProps {
   onSelectSector?: (sectorName: string) => void;
@@ -221,6 +222,8 @@ export const MarketOverviewSection: React.FC<MarketOverviewSectionProps> = React
       </div>
 
       {/* 4. US Market, FedWatch & Global Macro Impact Barometer */}
+      <GlobalFlowsSection />
+
       <USGlobalMacroSection />
     </div>
   );
