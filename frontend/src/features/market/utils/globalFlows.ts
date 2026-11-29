@@ -23,10 +23,15 @@ export type AssetBucket =
   | 'eq_em'
   | 'eq_global'
   | 'eq_theme'
+  | 'eq_def'
+  | 'reit'
   | 'bond_cash'
   | 'bond_gov'
-  | 'bond_corp'
-  | 'bond_other'
+  | 'bond_tips'
+  | 'bond_muni'
+  | 'bond_ig'
+  | 'bond_hy'
+  | 'bond_agg'
   | 'gold'
   | 'energy'
   | 'commod_other'
@@ -35,20 +40,37 @@ export type AssetBucket =
 
 export const BUCKET_LABEL: Record<AssetBucket, string> = {
   eq_us: 'Cổ phiếu Mỹ',
-  eq_dev: 'Cổ phiếu nước phát triển ngoài Mỹ',
-  eq_em: 'Cổ phiếu thị trường mới nổi',
-  eq_global: 'Cổ phiếu toàn cầu (quỹ đa ngành)',
-  eq_theme: 'Cổ phiếu ngành, chủ đề toàn cầu (bán dẫn, mỏ vàng…)',
-  bond_cash: 'Tín phiếu, trái phiếu Mỹ ngắn hạn (gần tiền mặt)',
-  bond_gov: 'Trái phiếu Chính phủ Mỹ trung, dài hạn',
-  bond_corp: 'Trái phiếu doanh nghiệp',
-  bond_other: 'Trái phiếu tổng hợp, địa phương, chống lạm phát',
-  gold: 'Vàng, bạc, kim loại quý',
-  energy: 'Dầu, khí, năng lượng',
+  eq_dev: 'CP phát triển ngoài Mỹ',
+  eq_em: 'CP mới nổi',
+  eq_global: 'CP toàn cầu',
+  eq_theme: 'CP ngành toàn cầu',
+  eq_def: 'CP phòng thủ',
+  reit: 'Bất động sản',
+  bond_cash: 'Tín phiếu (gần tiền mặt)',
+  bond_gov: 'TP Chính phủ Mỹ dài',
+  bond_tips: 'TP chống lạm phát',
+  bond_muni: 'TP địa phương',
+  bond_ig: 'TP doanh nghiệp tốt',
+  bond_hy: 'TP lợi suất cao',
+  bond_agg: 'TP tổng hợp',
+  gold: 'Vàng, bạc',
+  energy: 'Dầu, khí',
   commod_other: 'Hàng hóa khác',
-  crypto: 'Crypto (Bitcoin, Ethereum…)',
-  other: 'Khác (phòng hộ, phân bổ hỗn hợp, ngoại tệ)',
+  crypto: 'Crypto',
+  other: 'Khác',
 };
+
+/** Nhóm hiển thị trên thẻ, theo thứ tự */
+export const BUCKET_GROUPS: { title: string; keys: AssetBucket[] }[] = [
+  { title: 'Trái phiếu', keys: ['bond_cash', 'bond_gov', 'bond_tips', 'bond_muni', 'bond_ig', 'bond_hy', 'bond_agg'] },
+  { title: 'Phòng thủ và tài sản thực', keys: ['gold', 'eq_def', 'reit', 'energy', 'commod_other'] },
+  { title: 'Cổ phiếu và rủi ro cao', keys: ['eq_us', 'eq_dev', 'eq_em', 'eq_global', 'eq_theme', 'crypto'] },
+];
+
+/** Thước đo "trú ẩn hay chấp nhận rủi ro". Nhóm trung tính (trái phiếu doanh nghiệp, BĐS, hàng hóa…) không tính. */
+export const DEFENSIVE_KEYS: AssetBucket[] = ['bond_cash', 'bond_gov', 'bond_tips', 'gold', 'eq_def'];
+export const RISK_KEYS: AssetBucket[] = ['eq_us', 'eq_dev', 'eq_em', 'eq_global', 'eq_theme', 'crypto', 'bond_hy'];
+const DEFENSIVE_SECTORS = new Set(['Consumer staples', 'Utilities', 'Health care']);
 
 export const SECTOR_LABEL: Record<string, string> = {
   'Information technology': 'Công nghệ',
@@ -116,6 +138,9 @@ export function classify(r: FlowRow): AssetBucket | null {
   if (lev !== 'Non-leveraged') return null;
   switch (ac) {
     case 'Equity':
+      // Tách BĐS và ngành phòng thủ ra trước để các nhóm không đếm trùng nhau
+      if (cat === 'Sector' && focus === 'Real estate') return 'reit';
+      if (cat === 'Sector' && focus && DEFENSIVE_SECTORS.has(focus)) return 'eq_def';
       if (region === 'North America') return 'eq_us';
       // Quỹ ngành/chủ đề nắm cổ phiếu nhiều nước (SMH, GDX, CIBR…) không phải "cổ phiếu toàn cầu" đa ngành
       if (cat === 'Sector') return 'eq_theme';
@@ -123,10 +148,13 @@ export function classify(r: FlowRow): AssetBucket | null {
       if (region && EM.has(region)) return 'eq_em';
       return 'eq_global';
     case 'Fixed income':
+      if (cat === 'Government: local authority and municipal') return 'bond_muni';
+      if (cat === 'Government: inflation-linked') return 'bond_tips';
       if (cat === 'Government: treasury')
         return niche === 'Ultra-short term' || niche === 'Short-term' || niche === 'Floating rate' ? 'bond_cash' : 'bond_gov';
-      if (cat?.startsWith('Corporate')) return 'bond_corp';
-      return 'bond_other';
+      if (focus === 'High yield') return 'bond_hy';
+      if (cat?.startsWith('Corporate')) return 'bond_ig';
+      return 'bond_agg';
     case 'Commodities':
       if (cat === 'Precious metals' || PRECIOUS.test(focus ?? '')) return 'gold';
       if (cat === 'Energy' || ENERGY.test(focus ?? '')) return 'energy';
@@ -185,11 +213,45 @@ export interface FlowGroup {
   flows: Record<FlowPeriod, number>;
   /** Bỏ quỹ nghi là mới/chuyển đổi trong từng kỳ */
   flowsClean: Record<FlowPeriod, number>;
+  /** 1 tháng và 3 tháng trên CÙNG một tập quỹ (bỏ quỹ bị nghi ở một trong hai kỳ), để so tốc độ */
+  pace: { m1: number; m3: number };
   topIn: FundRef[];
   topOut: FundRef[];
 }
 
 const zero = (): Record<FlowPeriod, number> => ({ m1: 0, m3: 0, ytd: 0, y1: 0 });
+
+/** Quỹ đại diện để xem xu hướng giá của mỗi nhóm; nhóm quá hỗn tạp hoặc giá đi ngang (tiền mặt) thì không có */
+export const PRICE_PROXY: Record<string, string> = {
+  eq_us: 'VTI',
+  eq_dev: 'VEA',
+  eq_em: 'VWO',
+  eq_global: 'VT',
+  eq_def: 'XLP',
+  reit: 'VNQ',
+  bond_gov: 'IEF',
+  bond_tips: 'TIP',
+  bond_muni: 'MUB',
+  bond_ig: 'LQD',
+  bond_hy: 'HYG',
+  bond_agg: 'AGG',
+  gold: 'GLD',
+  energy: 'USO',
+  commod_other: 'PDBC',
+  crypto: 'IBIT',
+  'Information technology': 'XLK',
+  Financials: 'XLF',
+  'Health care': 'XLV',
+  'Consumer discretionary': 'XLY',
+  'Consumer staples': 'XLP',
+  'Communication services': 'XLC',
+  Industrials: 'XLI',
+  Energy: 'XLE',
+  Materials: 'XLB',
+  Utilities: 'XLU',
+  'Real estate': 'XLRE',
+};
+export type PriceTrend = 'UP' | 'MIXED' | 'DOWN';
 
 function aggregate(rows: FlowRow[], keyOf: (r: FlowRow) => string | null, labelOf: (k: string) => string, nowMs: number): FlowGroup[] {
   const map = new Map<string, { g: FlowGroup; members: FlowRow[] }>();
@@ -198,7 +260,7 @@ function aggregate(rows: FlowRow[], keyOf: (r: FlowRow) => string | null, labelO
     if (!k) continue;
     let e = map.get(k);
     if (!e) {
-      e = { g: { key: k, label: labelOf(k), funds: 0, aum: 0, flows: zero(), flowsClean: zero(), topIn: [], topOut: [] }, members: [] };
+      e = { g: { key: k, label: labelOf(k), funds: 0, aum: 0, flows: zero(), flowsClean: zero(), pace: { m1: 0, m3: 0 }, topIn: [], topOut: [] }, members: [] };
       map.set(k, e);
     }
     e.g.funds++;
@@ -207,6 +269,10 @@ function aggregate(rows: FlowRow[], keyOf: (r: FlowRow) => string | null, labelO
       const v = r[FLOW_IDX[p]] ?? 0;
       e.g.flows[p] += v;
       if (!isLaunchOrConversion(r, p, nowMs)) e.g.flowsClean[p] += v;
+    }
+    if (!isLaunchOrConversion(r, 'm1', nowMs) && !isLaunchOrConversion(r, 'm3', nowMs)) {
+      e.g.pace.m1 += r[8] ?? 0;
+      e.g.pace.m3 += r[9] ?? 0;
     }
     e.members.push(r);
   }
@@ -253,4 +319,66 @@ export function buildGlobalFlows(allRows: FlowRow[], fetchedAt: string): GlobalF
       nowMs
     ),
   };
+}
+
+/** Tiền ròng 1 tháng gần nhất trừ trung bình mỗi tháng của 2 tháng trước đó (từ số 1T và 3T, đã bỏ quỹ mới/chuyển đổi) */
+export function flowAcceleration(g: Pick<FlowGroup, 'pace'>): number {
+  const { m1, m3 } = g.pace;
+  return m1 - (m3 - m1) / 2;
+}
+
+// ── Ảnh chụp hằng ngày (cron) ───────────────────────────────────────────────
+/** Ảnh chụp gọn một ngày, đơn vị triệu USD: [1T, 3T, từ đầu năm, 1 năm, tài sản], đã bỏ quỹ mới/chuyển đổi */
+export interface FlowSnapshot {
+  date: string;
+  assets: Record<string, [number, number, number, number, number]>;
+  sectors: Record<string, [number, number, number, number, number]>;
+}
+
+const mUsd = (v: number) => Math.round(v / 1e6);
+const pack = (groups: FlowGroup[]) =>
+  Object.fromEntries(
+    groups.map((g) => [g.key, [mUsd(g.flowsClean.m1), mUsd(g.flowsClean.m3), mUsd(g.flowsClean.ytd), mUsd(g.flowsClean.y1), mUsd(g.aum)]])
+  ) as FlowSnapshot['assets'];
+
+export function snapshotOf(r: GlobalFlowsResult): FlowSnapshot {
+  return { date: r.fetchedAt.slice(0, 10), assets: pack(r.assets), sectors: pack(r.sectors) };
+}
+
+/** Thêm ảnh chụp, thay ảnh cùng ngày, giữ tối đa `keep` ngày gần nhất */
+export function appendSnapshot(history: FlowSnapshot[], snap: FlowSnapshot, keep = 400): FlowSnapshot[] {
+  return [...history.filter((h) => h.date !== snap.date), snap].sort((a, b) => a.date.localeCompare(b.date)).slice(-keep);
+}
+
+/** Dựng lại kết quả từ ảnh chụp đã lưu (khi nguồn sống lỗi): không có danh sách quỹ */
+export function resultFromSnapshot(s: FlowSnapshot): GlobalFlowsResult {
+  const unpack = (rec: FlowSnapshot['assets'], label: (k: string) => string): FlowGroup[] =>
+    Object.entries(rec).map(([key, [m1, m3, ytd, y1, aum]]) => {
+      const f = { m1: m1 * 1e6, m3: m3 * 1e6, ytd: ytd * 1e6, y1: y1 * 1e6 };
+      return { key, label: label(key), funds: 0, aum: aum * 1e6, flows: f, flowsClean: f, pace: { m1: f.m1, m3: f.m3 }, topIn: [], topOut: [] };
+    });
+  return {
+    fetchedAt: `${s.date}T00:00:00.000Z`,
+    funds: 0,
+    excludedLeveraged: 0,
+    launches: { m1: { funds: 0, flow: 0 }, m3: { funds: 0, flow: 0 }, ytd: { funds: 0, flow: 0 }, y1: { funds: 0, flow: 0 } },
+    assets: unpack(s.assets, (k) => BUCKET_LABEL[k as AssetBucket] ?? k),
+    sectors: unpack(s.sectors, (k) => SECTOR_LABEL[k] ?? k),
+  };
+}
+
+/** Một khung: lấy 1 phiên scanner và dựng kết quả (dùng chung cho API và cron) */
+export async function fetchGlobalFlows(fetchImpl: typeof fetch = fetch): Promise<GlobalFlowsResult> {
+  const res = await fetchImpl('https://scanner.tradingview.com/america/scan', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'User-Agent': 'Mozilla/5.0' },
+    body: JSON.stringify({ filter: [{ left: 'typespecs', operation: 'has', right: ['etf'] }], columns: FLOW_COLUMNS, range: [0, 10000] }),
+    cache: 'no-store',
+    signal: AbortSignal.timeout(40_000),
+  });
+  if (!res.ok) throw new Error(`TradingView ${res.status}`);
+  const j = await res.json();
+  const rows: FlowRow[] = (j?.data ?? []).map((x: { d: FlowRow }) => x.d);
+  if (rows.length < 1000) throw new Error(`too few rows: ${rows.length}`);
+  return buildGlobalFlows(rows, new Date().toISOString());
 }

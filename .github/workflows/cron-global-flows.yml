@@ -1,0 +1,41 @@
+name: 🌍 YourFin Global ETF Flows Snapshot
+
+on:
+  schedule:
+    # 08:40 giờ VN (01:40 UTC) thứ 3 → thứ 7: sau mỗi phiên Mỹ đóng cửa và TradingView cập nhật số dòng tiền quỹ
+    - cron: '40 1 * * 2-6'
+  workflow_dispatch: # Cho phép chạy tay từ GitHub UI
+
+permissions:
+  contents: write
+
+jobs:
+  snapshot:
+    name: 📸 Snapshot US-listed ETF flows by asset class
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      # Node 24 chạy thẳng file .ts dùng chung với app
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Snapshot global flows
+        run: node scripts/cron_global_flows.mjs
+
+      - name: Commit updated globalFlowsHistory.json
+        run: |
+          git config --local user.email "github-actions[bot]@users.noreply.github.com"
+          git config --local user.name "github-actions[bot]"
+          git add frontend/src/features/market/data/globalFlowsHistory.json
+          if git diff --staged --quiet; then
+            echo "Không có số liệu dòng vốn mới."
+          else
+            git commit -m "chore(data): snapshot global ETF flows"
+            git pull --rebase origin main || true
+            git push origin main
+          fi
