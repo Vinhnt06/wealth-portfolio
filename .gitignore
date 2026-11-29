@@ -51,3 +51,9 @@ supabase/.temp/
 *.log
 *.pid
 .claude/
+promo-video/node_modules/
+promo-video/.venv/
+promo-video/out/*
+!promo-video/out/final_video.mp4
+promo-video/archive/
+/out

@@ -1,0 +1,29 @@
+{
+  "name": "yourfin-promo-video",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Automated Anti-AI Slop Remotion promo pipeline for YourFin",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "audio": ".venv/bin/python scripts/generate_voiceover.py && .venv/bin/python scripts/generate_score.py",
+    "render:draft": "remotion render src/index.ts PromoVideo out/draft.mp4 --scale=0.5 --image-format=jpeg",
+    "render:final": "remotion render src/index.ts PromoVideo out/final_video.mp4 --codec=h264 --crf=16 --pixel-format=yuv420p",
+    "render:thumbs": "remotion still src/index.ts PromoVideo out/thumbnails/thumb_wait.png --frame=950 && remotion still src/index.ts PromoVideo out/thumbnails/thumb_logo.png --frame=1185"
+  },
+  "dependencies": {
+    "@remotion/captions": "4.0.355",
+    "@remotion/cli": "4.0.355",
+    "@remotion/google-fonts": "4.0.355",
+    "@remotion/media": "4.0.355",
+    "@remotion/transitions": "4.0.355",
+    "puppeteer-core": "^24.10.0",
+    "react": "19.0.0",
+    "react-dom": "19.0.0",
+    "remotion": "4.0.355"
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.10",
+    "@types/react-dom": "^19.0.4",
+    "typescript": "^5.8.2"
+  }
+}

@@ -1,0 +1,1268 @@
+{
+  "backend": "edge-tts",
+  "voice": "en-US-AndrewNeural",
+  "fps": 30,
+  "totalDurationMs": 37656,
+  "totalDurationSec": 37.66,
+  "totalFrames": 1130,
+  "scenes": [
+    {
+      "scene_id": "s01_hook",
+      "startMs": 0,
+      "endMs": 4448,
+      "speechDurationMs": 4128,
+      "startFrame": 0,
+      "durationInFrames": 133,
+      "words": [
+        {
+          "text": "Most",
+          "startMs": 100,
+          "endMs": 430
+        },
+        {
+          "text": "traders",
+          "startMs": 442,
+          "endMs": 819
+        },
+        {
+          "text": "don't",
+          "startMs": 831,
+          "endMs": 1055
+        },
+        {
+          "text": "lose",
+          "startMs": 1067,
+          "endMs": 1326
+        },
+        {
+          "text": "on",
+          "startMs": 1338,
+          "endMs": 1468
+        },
+        {
+          "text": "bad",
+          "startMs": 1480,
+          "endMs": 1716
+        },
+        {
+          "text": "stocks",
+          "startMs": 1727,
+          "endMs": 2246
+        },
+        {
+          "text": "They",
+          "startMs": 2585,
+          "endMs": 2750
+        },
+        {
+          "text": "lose",
+          "startMs": 2762,
+          "endMs": 3010
+        },
+        {
+          "text": "on",
+          "startMs": 3022,
+          "endMs": 3128
+        },
+        {
+          "text": "bad",
+          "startMs": 3140,
+          "endMs": 3375
+        },
+        {
+          "text": "timing",
+          "startMs": 3387,
+          "endMs": 3753
+        }
+      ]
+    },
+    {
+      "scene_id": "s02_reveal",
+      "startMs": 4448,
+      "endMs": 7552,
+      "speechDurationMs": 2784,
+      "startFrame": 133,
+      "durationInFrames": 94,
+      "words": [
+        {
+          "text": "YourFin",
+          "startMs": 4548,
+          "endMs": 5008
+        },
+        {
+          "text": "reads",
+          "startMs": 5020,
+          "endMs": 5232
+        },
+        {
+          "text": "the",
+          "startMs": 5244,
+          "endMs": 5324
+        },
+        {
+          "text": "market",
+          "startMs": 5326,
+          "endMs": 5680
+        },
+        {
+          "text": "in",
+          "startMs": 5692,
+          "endMs": 5772
+        },
+        {
+          "text": "the",
+          "startMs": 5774,
+          "endMs": 5857
+        },
+        {
+          "text": "order",
+          "startMs": 5869,
+          "endMs": 6175
+        },
+        {
+          "text": "that",
+          "startMs": 6187,
+          "endMs": 6317
+        },
+        {
+          "text": "matters",
+          "startMs": 6329,
+          "endMs": 6848
+        }
+      ]
+    },
+    {
+      "scene_id": "s03_macro",
+      "startMs": 7552,
+      "endMs": 15984,
+      "speechDurationMs": 8112,
+      "startFrame": 227,
+      "durationInFrames": 253,
+      "words": [
+        {
+          "text": "Economy",
+          "startMs": 7652,
+          "endMs": 8171
+        },
+        {
+          "text": "first",
+          "startMs": 8183,
+          "endMs": 8654
+        },
+        {
+          "text": "GDP",
+          "startMs": 8994,
+          "endMs": 9654
+        },
+        {
+          "text": "inflation",
+          "startMs": 9902,
+          "endMs": 10409
+        },
+        {
+          "text": "rates",
+          "startMs": 10727,
+          "endMs": 11104
+        },
+        {
+          "text": "the",
+          "startMs": 11293,
+          "endMs": 11376
+        },
+        {
+          "text": "dollar",
+          "startMs": 11387,
+          "endMs": 11741
+        },
+        {
+          "text": "One",
+          "startMs": 12083,
+          "endMs": 12319
+        },
+        {
+          "text": "clock",
+          "startMs": 12331,
+          "endMs": 12637
+        },
+        {
+          "text": "that",
+          "startMs": 12649,
+          "endMs": 12755
+        },
+        {
+          "text": "tells",
+          "startMs": 12767,
+          "endMs": 13038
+        },
+        {
+          "text": "you",
+          "startMs": 13050,
+          "endMs": 13130
+        },
+        {
+          "text": "which",
+          "startMs": 13133,
+          "endMs": 13274
+        },
+        {
+          "text": "phase",
+          "startMs": 13286,
+          "endMs": 13616
+        },
+        {
+          "text": "we're",
+          "startMs": 13628,
+          "endMs": 13769
+        },
+        {
+          "text": "in",
+          "startMs": 13781,
+          "endMs": 13994
+        },
+        {
+          "text": "and",
+          "startMs": 14371,
+          "endMs": 14465
+        },
+        {
+          "text": "what",
+          "startMs": 14477,
+          "endMs": 14618
+        },
+        {
+          "text": "comes",
+          "startMs": 14630,
+          "endMs": 14878
+        },
+        {
+          "text": "next",
+          "startMs": 14890,
+          "endMs": 15291
+        }
+      ]
+    },
+    {
+      "scene_id": "s04_money",
+      "startMs": 15984,
+      "endMs": 21416,
+      "speechDurationMs": 5112,
+      "startFrame": 480,
+      "durationInFrames": 162,
+      "words": [
+        {
+          "text": "Then",
+          "startMs": 16084,
+          "endMs": 16284
+        },
+        {
+          "text": "the",
+          "startMs": 16296,
+          "endMs": 16376
+        },
+        {
+          "text": "money",
+          "startMs": 16367,
+          "endMs": 16697
+        },
+        {
+          "text": "Eleven",
+          "startMs": 17036,
+          "endMs": 17414
+        },
+        {
+          "text": "sectors",
+          "startMs": 17426,
+          "endMs": 17944
+        },
+        {
+          "text": "tracked",
+          "startMs": 18109,
+          "endMs": 18440
+        },
+        {
+          "text": "live",
+          "startMs": 18451,
+          "endMs": 18782
+        },
+        {
+          "text": "Who's",
+          "startMs": 19124,
+          "endMs": 19371
+        },
+        {
+          "text": "leading",
+          "startMs": 19383,
+          "endMs": 19749
+        },
+        {
+          "text": "Who's",
+          "startMs": 20091,
+          "endMs": 20350
+        },
+        {
+          "text": "fading",
+          "startMs": 20362,
+          "endMs": 20727
+        }
+      ]
+    },
+    {
+      "scene_id": "s05_stocks",
+      "startMs": 21416,
+      "endMs": 26608,
+      "speechDurationMs": 4872,
+      "startFrame": 642,
+      "durationInFrames": 156,
+      "words": [
+        {
+          "text": "Then",
+          "startMs": 21516,
+          "endMs": 21705
+        },
+        {
+          "text": "the",
+          "startMs": 21716,
+          "endMs": 21796
+        },
+        {
+          "text": "stocks",
+          "startMs": 21787,
+          "endMs": 22318
+        },
+        {
+          "text": "Eight",
+          "startMs": 22657,
+          "endMs": 22881
+        },
+        {
+          "text": "Stage",
+          "startMs": 22893,
+          "endMs": 23235
+        },
+        {
+          "text": "Two",
+          "startMs": 23247,
+          "endMs": 23388
+        },
+        {
+          "text": "checks",
+          "startMs": 23400,
+          "endMs": 23860
+        },
+        {
+          "text": "A",
+          "startMs": 24202,
+          "endMs": 24355
+        },
+        {
+          "text": "strength",
+          "startMs": 24367,
+          "endMs": 24709
+        },
+        {
+          "text": "score",
+          "startMs": 24721,
+          "endMs": 24992
+        },
+        {
+          "text": "from",
+          "startMs": 25004,
+          "endMs": 25133
+        },
+        {
+          "text": "one",
+          "startMs": 25145,
+          "endMs": 25251
+        },
+        {
+          "text": "to",
+          "startMs": 25263,
+          "endMs": 25343
+        },
+        {
+          "text": "ninety-nine",
+          "startMs": 25346,
+          "endMs": 25924
+        }
+      ]
+    },
+    {
+      "scene_id": "s06_wait",
+      "startMs": 26608,
+      "endMs": 31440,
+      "speechDurationMs": 4512,
+      "startFrame": 798,
+      "durationInFrames": 145,
+      "words": [
+        {
+          "text": "And",
+          "startMs": 26708,
+          "endMs": 26897
+        },
+        {
+          "text": "when",
+          "startMs": 26908,
+          "endMs": 26991
+        },
+        {
+          "text": "the",
+          "startMs": 27003,
+          "endMs": 27083
+        },
+        {
+          "text": "market",
+          "startMs": 27074,
+          "endMs": 27416
+        },
+        {
+          "text": "turns",
+          "startMs": 27427,
+          "endMs": 27734
+        },
+        {
+          "text": "against",
+          "startMs": 27746,
+          "endMs": 28088
+        },
+        {
+          "text": "you",
+          "startMs": 28100,
+          "endMs": 28253
+        },
+        {
+          "text": "it",
+          "startMs": 28371,
+          "endMs": 28453
+        },
+        {
+          "text": "says",
+          "startMs": 28465,
+          "endMs": 28677
+        },
+        {
+          "text": "the",
+          "startMs": 28689,
+          "endMs": 28769
+        },
+        {
+          "text": "hardest",
+          "startMs": 28772,
+          "endMs": 29267
+        },
+        {
+          "text": "word",
+          "startMs": 29279,
+          "endMs": 29515
+        },
+        {
+          "text": "in",
+          "startMs": 29526,
+          "endMs": 29606
+        },
+        {
+          "text": "trading",
+          "startMs": 29597,
+          "endMs": 30033
+        },
+        {
+          "text": "Wait",
+          "startMs": 30373,
+          "endMs": 30750
+        }
+      ]
+    },
+    {
+      "scene_id": "s07_honest",
+      "startMs": 31440,
+      "endMs": 34352,
+      "speechDurationMs": 2592,
+      "startFrame": 943,
+      "durationInFrames": 88,
+      "words": [
+        {
+          "text": "It",
+          "startMs": 31540,
+          "endMs": 31705
+        },
+        {
+          "text": "even",
+          "startMs": 31717,
+          "endMs": 31882
+        },
+        {
+          "text": "tells",
+          "startMs": 31894,
+          "endMs": 32153
+        },
+        {
+          "text": "you",
+          "startMs": 32165,
+          "endMs": 32245
+        },
+        {
+          "text": "when",
+          "startMs": 32224,
+          "endMs": 32318
+        },
+        {
+          "text": "your",
+          "startMs": 32330,
+          "endMs": 32460
+        },
+        {
+          "text": "edge",
+          "startMs": 32472,
+          "endMs": 32684
+        },
+        {
+          "text": "might",
+          "startMs": 32696,
+          "endMs": 32873
+        },
+        {
+          "text": "just",
+          "startMs": 32884,
+          "endMs": 33085
+        },
+        {
+          "text": "be",
+          "startMs": 33097,
+          "endMs": 33191
+        },
+        {
+          "text": "noise",
+          "startMs": 33203,
+          "endMs": 33663
+        }
+      ]
+    },
+    {
+      "scene_id": "s08_cta",
+      "startMs": 34352,
+      "endMs": 37656,
+      "speechDurationMs": 3264,
+      "startFrame": 1031,
+      "durationInFrames": 99,
+      "words": [
+        {
+          "text": "Stop",
+          "startMs": 34452,
+          "endMs": 34818
+        },
+        {
+          "text": "guessing",
+          "startMs": 34829,
+          "endMs": 35195
+        },
+        {
+          "text": "Trade",
+          "startMs": 35534,
+          "endMs": 35888
+        },
+        {
+          "text": "the",
+          "startMs": 35900,
+          "endMs": 35980
+        },
+        {
+          "text": "cycle",
+          "startMs": 35970,
+          "endMs": 36407
+        },
+        {
+          "text": "YourFin",
+          "startMs": 36749,
+          "endMs": 37232
+        }
+      ]
+    }
+  ],
+  "captions": [
+    {
+      "text": "Most",
+      "startMs": 100,
+      "endMs": 430,
+      "timestampMs": 265,
+      "confidence": 1.0
+    },
+    {
+      "text": " traders",
+      "startMs": 442,
+      "endMs": 819,
+      "timestampMs": 630,
+      "confidence": 1.0
+    },
+    {
+      "text": " don't",
+      "startMs": 831,
+      "endMs": 1055,
+      "timestampMs": 943,
+      "confidence": 1.0
+    },
+    {
+      "text": " lose",
+      "startMs": 1067,
+      "endMs": 1326,
+      "timestampMs": 1196,
+      "confidence": 1.0
+    },
+    {
+      "text": " on",
+      "startMs": 1338,
+      "endMs": 1468,
+      "timestampMs": 1403,
+      "confidence": 1.0
+    },
+    {
+      "text": " bad",
+      "startMs": 1480,
+      "endMs": 1716,
+      "timestampMs": 1598,
+      "confidence": 1.0
+    },
+    {
+      "text": " stocks",
+      "startMs": 1727,
+      "endMs": 2246,
+      "timestampMs": 1986,
+      "confidence": 1.0
+    },
+    {
+      "text": " They",
+      "startMs": 2585,
+      "endMs": 2750,
+      "timestampMs": 2668,
+      "confidence": 1.0
+    },
+    {
+      "text": " lose",
+      "startMs": 2762,
+      "endMs": 3010,
+      "timestampMs": 2886,
+      "confidence": 1.0
+    },
+    {
+      "text": " on",
+      "startMs": 3022,
+      "endMs": 3128,
+      "timestampMs": 3075,
+      "confidence": 1.0
+    },
+    {
+      "text": " bad",
+      "startMs": 3140,
+      "endMs": 3375,
+      "timestampMs": 3258,
+      "confidence": 1.0
+    },
+    {
+      "text": " timing",
+      "startMs": 3387,
+      "endMs": 3753,
+      "timestampMs": 3570,
+      "confidence": 1.0
+    },
+    {
+      "text": " YourFin",
+      "startMs": 4548,
+      "endMs": 5008,
+      "timestampMs": 4778,
+      "confidence": 1.0
+    },
+    {
+      "text": " reads",
+      "startMs": 5020,
+      "endMs": 5232,
+      "timestampMs": 5126,
+      "confidence": 1.0
+    },
+    {
+      "text": " the",
+      "startMs": 5244,
+      "endMs": 5324,
+      "timestampMs": 5284,
+      "confidence": 1.0
+    },
+    {
+      "text": " market",
+      "startMs": 5326,
+      "endMs": 5680,
+      "timestampMs": 5503,
+      "confidence": 1.0
+    },
+    {
+      "text": " in",
+      "startMs": 5692,
+      "endMs": 5772,
+      "timestampMs": 5732,
+      "confidence": 1.0
+    },
+    {
+      "text": " the",
+      "startMs": 5774,
+      "endMs": 5857,
+      "timestampMs": 5816,
+      "confidence": 1.0
+    },
+    {
+      "text": " order",
+      "startMs": 5869,
+      "endMs": 6175,
+      "timestampMs": 6022,
+      "confidence": 1.0
+    },
+    {
+      "text": " that",
+      "startMs": 6187,
+      "endMs": 6317,
+      "timestampMs": 6252,
+      "confidence": 1.0
+    },
+    {
+      "text": " matters",
+      "startMs": 6329,
+      "endMs": 6848,
+      "timestampMs": 6588,
+      "confidence": 1.0
+    },
+    {
+      "text": " Economy",
+      "startMs": 7652,
+      "endMs": 8171,
+      "timestampMs": 7912,
+      "confidence": 1.0
+    },
+    {
+      "text": " first",
+      "startMs": 8183,
+      "endMs": 8654,
+      "timestampMs": 8418,
+      "confidence": 1.0
+    },
+    {
+      "text": " GDP",
+      "startMs": 8994,
+      "endMs": 9654,
+      "timestampMs": 9324,
+      "confidence": 1.0
+    },
+    {
+      "text": " inflation",
+      "startMs": 9902,
+      "endMs": 10409,
+      "timestampMs": 10156,
+      "confidence": 1.0
+    },
+    {
+      "text": " rates",
+      "startMs": 10727,
+      "endMs": 11104,
+      "timestampMs": 10916,
+      "confidence": 1.0
+    },
+    {
+      "text": " the",
+      "startMs": 11293,
+      "endMs": 11376,
+      "timestampMs": 11334,
+      "confidence": 1.0
+    },
+    {
+      "text": " dollar",
+      "startMs": 11387,
+      "endMs": 11741,
+      "timestampMs": 11564,
+      "confidence": 1.0
+    },
+    {
+      "text": " One",
+      "startMs": 12083,
+      "endMs": 12319,
+      "timestampMs": 12201,
+      "confidence": 1.0
+    },
+    {
+      "text": " clock",
+      "startMs": 12331,
+      "endMs": 12637,
+      "timestampMs": 12484,
+      "confidence": 1.0
+    },
+    {
+      "text": " that",
+      "startMs": 12649,
+      "endMs": 12755,
+      "timestampMs": 12702,
+      "confidence": 1.0
+    },
+    {
+      "text": " tells",
+      "startMs": 12767,
+      "endMs": 13038,
+      "timestampMs": 12902,
+      "confidence": 1.0
+    },
+    {
+      "text": " you",
+      "startMs": 13050,
+      "endMs": 13130,
+      "timestampMs": 13090,
+      "confidence": 1.0
+    },
+    {
+      "text": " which",
+      "startMs": 13133,
+      "endMs": 13274,
+      "timestampMs": 13204,
+      "confidence": 1.0
+    },
+    {
+      "text": " phase",
+      "startMs": 13286,
+      "endMs": 13616,
+      "timestampMs": 13451,
+      "confidence": 1.0
+    },
+    {
+      "text": " we're",
+      "startMs": 13628,
+      "endMs": 13769,
+      "timestampMs": 13698,
+      "confidence": 1.0
+    },
+    {
+      "text": " in",
+      "startMs": 13781,
+      "endMs": 13994,
+      "timestampMs": 13888,
+      "confidence": 1.0
+    },
+    {
+      "text": " and",
+      "startMs": 14371,
+      "endMs": 14465,
+      "timestampMs": 14418,
+      "confidence": 1.0
+    },
+    {
+      "text": " what",
+      "startMs": 14477,
+      "endMs": 14618,
+      "timestampMs": 14548,
+      "confidence": 1.0
+    },
+    {
+      "text": " comes",
+      "startMs": 14630,
+      "endMs": 14878,
+      "timestampMs": 14754,
+      "confidence": 1.0
+    },
+    {
+      "text": " next",
+      "startMs": 14890,
+      "endMs": 15291,
+      "timestampMs": 15090,
+      "confidence": 1.0
+    },
+    {
+      "text": " Then",
+      "startMs": 16084,
+      "endMs": 16284,
+      "timestampMs": 16184,
+      "confidence": 1.0
+    },
+    {
+      "text": " the",
+      "startMs": 16296,
+      "endMs": 16376,
+      "timestampMs": 16336,
+      "confidence": 1.0
+    },
+    {
+      "text": " money",
+      "startMs": 16367,
+      "endMs": 16697,
+      "timestampMs": 16532,
+      "confidence": 1.0
+    },
+    {
+      "text": " Eleven",
+      "startMs": 17036,
+      "endMs": 17414,
+      "timestampMs": 17225,
+      "confidence": 1.0
+    },
+    {
+      "text": " sectors",
+      "startMs": 17426,
+      "endMs": 17944,
+      "timestampMs": 17685,
+      "confidence": 1.0
+    },
+    {
+      "text": " tracked",
+      "startMs": 18109,
+      "endMs": 18440,
+      "timestampMs": 18274,
+      "confidence": 1.0
+    },
+    {
+      "text": " live",
+      "startMs": 18451,
+      "endMs": 18782,
+      "timestampMs": 18616,
+      "confidence": 1.0
+    },
+    {
+      "text": " Who's",
+      "startMs": 19124,
+      "endMs": 19371,
+      "timestampMs": 19248,
+      "confidence": 1.0
+    },
+    {
+      "text": " leading",
+      "startMs": 19383,
+      "endMs": 19749,
+      "timestampMs": 19566,
+      "confidence": 1.0
+    },
+    {
+      "text": " Who's",
+      "startMs": 20091,
+      "endMs": 20350,
+      "timestampMs": 20220,
+      "confidence": 1.0
+    },
+    {
+      "text": " fading",
+      "startMs": 20362,
+      "endMs": 20727,
+      "timestampMs": 20544,
+      "confidence": 1.0
+    },
+    {
+      "text": " Then",
+      "startMs": 21516,
+      "endMs": 21705,
+      "timestampMs": 21610,
+      "confidence": 1.0
+    },
+    {
+      "text": " the",
+      "startMs": 21716,
+      "endMs": 21796,
+      "timestampMs": 21756,
+      "confidence": 1.0
+    },
+    {
+      "text": " stocks",
+      "startMs": 21787,
+      "endMs": 22318,
+      "timestampMs": 22052,
+      "confidence": 1.0
+    },
+    {
+      "text": " Eight",
+      "startMs": 22657,
+      "endMs": 22881,
+      "timestampMs": 22769,
+      "confidence": 1.0
+    },
+    {
+      "text": " Stage",
+      "startMs": 22893,
+      "endMs": 23235,
+      "timestampMs": 23064,
+      "confidence": 1.0
+    },
+    {
+      "text": " Two",
+      "startMs": 23247,
+      "endMs": 23388,
+      "timestampMs": 23318,
+      "confidence": 1.0
+    },
+    {
+      "text": " checks",
+      "startMs": 23400,
+      "endMs": 23860,
+      "timestampMs": 23630,
+      "confidence": 1.0
+    },
+    {
+      "text": " A",
+      "startMs": 24202,
+      "endMs": 24355,
+      "timestampMs": 24278,
+      "confidence": 1.0
+    },
+    {
+      "text": " strength",
+      "startMs": 24367,
+      "endMs": 24709,
+      "timestampMs": 24538,
+      "confidence": 1.0
+    },
+    {
+      "text": " score",
+      "startMs": 24721,
+      "endMs": 24992,
+      "timestampMs": 24856,
+      "confidence": 1.0
+    },
+    {
+      "text": " from",
+      "startMs": 25004,
+      "endMs": 25133,
+      "timestampMs": 25068,
+      "confidence": 1.0
+    },
+    {
+      "text": " one",
+      "startMs": 25145,
+      "endMs": 25251,
+      "timestampMs": 25198,
+      "confidence": 1.0
+    },
+    {
+      "text": " to",
+      "startMs": 25263,
+      "endMs": 25343,
+      "timestampMs": 25303,
+      "confidence": 1.0
+    },
+    {
+      "text": " ninety-nine",
+      "startMs": 25346,
+      "endMs": 25924,
+      "timestampMs": 25635,
+      "confidence": 1.0
+    },
+    {
+      "text": " And",
+      "startMs": 26708,
+      "endMs": 26897,
+      "timestampMs": 26802,
+      "confidence": 1.0
+    },
+    {
+      "text": " when",
+      "startMs": 26908,
+      "endMs": 26991,
+      "timestampMs": 26950,
+      "confidence": 1.0
+    },
+    {
+      "text": " the",
+      "startMs": 27003,
+      "endMs": 27083,
+      "timestampMs": 27043,
+      "confidence": 1.0
+    },
+    {
+      "text": " market",
+      "startMs": 27074,
+      "endMs": 27416,
+      "timestampMs": 27245,
+      "confidence": 1.0
+    },
+    {
+      "text": " turns",
+      "startMs": 27427,
+      "endMs": 27734,
+      "timestampMs": 27580,
+      "confidence": 1.0
+    },
+    {
+      "text": " against",
+      "startMs": 27746,
+      "endMs": 28088,
+      "timestampMs": 27917,
+      "confidence": 1.0
+    },
+    {
+      "text": " you",
+      "startMs": 28100,
+      "endMs": 28253,
+      "timestampMs": 28176,
+      "confidence": 1.0
+    },
+    {
+      "text": " it",
+      "startMs": 28371,
+      "endMs": 28453,
+      "timestampMs": 28412,
+      "confidence": 1.0
+    },
+    {
+      "text": " says",
+      "startMs": 28465,
+      "endMs": 28677,
+      "timestampMs": 28571,
+      "confidence": 1.0
+    },
+    {
+      "text": " the",
+      "startMs": 28689,
+      "endMs": 28769,
+      "timestampMs": 28729,
+      "confidence": 1.0
+    },
+    {
+      "text": " hardest",
+      "startMs": 28772,
+      "endMs": 29267,
+      "timestampMs": 29020,
+      "confidence": 1.0
+    },
+    {
+      "text": " word",
+      "startMs": 29279,
+      "endMs": 29515,
+      "timestampMs": 29397,
+      "confidence": 1.0
+    },
+    {
+      "text": " in",
+      "startMs": 29526,
+      "endMs": 29606,
+      "timestampMs": 29566,
+      "confidence": 1.0
+    },
+    {
+      "text": " trading",
+      "startMs": 29597,
+      "endMs": 30033,
+      "timestampMs": 29815,
+      "confidence": 1.0
+    },
+    {
+      "text": " Wait",
+      "startMs": 30373,
+      "endMs": 30750,
+      "timestampMs": 30562,
+      "confidence": 1.0
+    },
+    {
+      "text": " It",
+      "startMs": 31540,
+      "endMs": 31705,
+      "timestampMs": 31622,
+      "confidence": 1.0
+    },
+    {
+      "text": " even",
+      "startMs": 31717,
+      "endMs": 31882,
+      "timestampMs": 31800,
+      "confidence": 1.0
+    },
+    {
+      "text": " tells",
+      "startMs": 31894,
+      "endMs": 32153,
+      "timestampMs": 32024,
+      "confidence": 1.0
+    },
+    {
+      "text": " you",
+      "startMs": 32165,
+      "endMs": 32245,
+      "timestampMs": 32205,
+      "confidence": 1.0
+    },
+    {
+      "text": " when",
+      "startMs": 32224,
+      "endMs": 32318,
+      "timestampMs": 32271,
+      "confidence": 1.0
+    },
+    {
+      "text": " your",
+      "startMs": 32330,
+      "endMs": 32460,
+      "timestampMs": 32395,
+      "confidence": 1.0
+    },
+    {
+      "text": " edge",
+      "startMs": 32472,
+      "endMs": 32684,
+      "timestampMs": 32578,
+      "confidence": 1.0
+    },
+    {
+      "text": " might",
+      "startMs": 32696,
+      "endMs": 32873,
+      "timestampMs": 32784,
+      "confidence": 1.0
+    },
+    {
+      "text": " just",
+      "startMs": 32884,
+      "endMs": 33085,
+      "timestampMs": 32984,
+      "confidence": 1.0
+    },
+    {
+      "text": " be",
+      "startMs": 33097,
+      "endMs": 33191,
+      "timestampMs": 33144,
+      "confidence": 1.0
+    },
+    {
+      "text": " noise",
+      "startMs": 33203,
+      "endMs": 33663,
+      "timestampMs": 33433,
+      "confidence": 1.0
+    },
+    {
+      "text": " Stop",
+      "startMs": 34452,
+      "endMs": 34818,
+      "timestampMs": 34635,
+      "confidence": 1.0
+    },
+    {
+      "text": " guessing",
+      "startMs": 34829,
+      "endMs": 35195,
+      "timestampMs": 35012,
+      "confidence": 1.0
+    },
+    {
+      "text": " Trade",
+      "startMs": 35534,
+      "endMs": 35888,
+      "timestampMs": 35711,
+      "confidence": 1.0
+    },
+    {
+      "text": " the",
+      "startMs": 35900,
+      "endMs": 35980,
+      "timestampMs": 35940,
+      "confidence": 1.0
+    },
+    {
+      "text": " cycle",
+      "startMs": 35970,
+      "endMs": 36407,
+      "timestampMs": 36188,
+      "confidence": 1.0
+    },
+    {
+      "text": " YourFin",
+      "startMs": 36749,
+      "endMs": 37232,
+      "timestampMs": 36990,
+      "confidence": 1.0
+    }
+  ]
+}
