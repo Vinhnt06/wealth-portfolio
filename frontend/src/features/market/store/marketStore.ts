@@ -110,16 +110,20 @@ interface MarketState {
   isChartExpanded: boolean;
   activeTab: 'orderbook' | 'info' | 'foreign';
   isQuickViewOpen: boolean;
-  viewMode: 'overview' | 'detail' | 'screener' | 'rrg' | 'flow' | 'radar' | 'expectancy';
+  viewMode: MarketViewMode;
 
   // Real-time live trade tick from WebSocket stream
   lastTradeTick: LiveTradeTick | null;
+
+  /** Tài sản quốc tế đang xem (crypto, cổ phiếu Mỹ, vàng, dầu) */
+  globalAsset: GlobalAsset | null;
+  openGlobalAsset: (asset: GlobalAsset) => void;
 
   // Actions
   setWsStatus: (status: WsStatus) => void;
   setSelectedSymbol: (symbol: string) => void;
   setSelectedIndexSymbol: (symbol: string) => void;
-  setViewMode: (viewMode: 'overview' | 'detail' | 'screener' | 'rrg' | 'flow' | 'radar' | 'expectancy') => void;
+  setViewMode: (viewMode: MarketViewMode) => void;
   setActiveTab: (tab: 'orderbook' | 'info' | 'foreign') => void;
   openQuickView: (symbol?: string) => void;
   closeQuickView: () => void;
@@ -137,6 +141,16 @@ interface MarketState {
   setLastHeartbeat: (timestamp: number) => void;
 }
 
+export type MarketViewMode = 'overview' | 'detail' | 'screener' | 'rrg' | 'flow' | 'radar' | 'expectancy' | 'global';
+
+export interface GlobalAsset {
+  /** Mã Yahoo Finance, ví dụ BTC-USD, NVDA, GC=F */
+  symbol: string;
+  name: string;
+  /** Nhóm hiển thị */
+  kind: 'crypto' | 'us' | 'commodity' | 'index';
+}
+
 export const useMarketStore = create<MarketState>()(
   persist(
     (set) => ({
@@ -150,6 +164,9 @@ export const useMarketStore = create<MarketState>()(
       activeTab: 'info',
       isQuickViewOpen: false,
       viewMode: 'overview',
+      globalAsset: null,
+
+  openGlobalAsset: (globalAsset) => set({ globalAsset, viewMode: 'global', isQuickViewOpen: false }),
 
   setWsStatus: (wsStatus) => set({ wsStatus }),
   setSelectedSymbol: (selectedSymbol) =>

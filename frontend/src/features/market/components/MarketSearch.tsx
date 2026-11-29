@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
-import { MagnifyingGlass, Command, X, TrendUp, Star, ChartLine } from '@phosphor-icons/react';
+import { MagnifyingGlass, Command, X, TrendUp, Star, ChartLine, Globe } from '@phosphor-icons/react';
 import { useMarketStore } from '../store/marketStore';
 import { tickSourceFromApi } from '../utils/tickGuard';
 
@@ -10,6 +10,8 @@ import stockDatabase from '../data/stockDatabase.json';
 import { getStockPriceColor } from '../utils/priceColors';
 import { isMarketTradingSession } from '../utils/marketHours';
 import { VN_MARKET_INDEXES, isMarketIndex, getMarketIndexMeta } from '../constants/marketIndexes';
+import { GLOBAL_KIND_LABEL, GLOBAL_PRESETS, matchPresets, toAsset } from '../constants/globalAssets';
+import type { GlobalAsset } from '../store/marketStore';
 
 export interface SearchItem {
   symbol: string;
@@ -50,7 +52,9 @@ export const MarketSearch: React.FC = () => {
     updateTick,
     closeQuickView,
     setViewMode,
+    openGlobalAsset,
   } = useMarketStore();
+  const [remoteGlobal, setRemoteGlobal] = useState<{ term: string; items: (GlobalAsset & { exchange?: string })[] }>({ term: '', items: [] });
 
   // Helper to normalize any stock price input cleanly into VND
   const normalizeToVnd = (p: number | null | undefined): number | null => {
@@ -173,6 +177,45 @@ export const MarketSearch: React.FC = () => {
     return [...matchedIndices, ...matchedStocks].slice(0, 18);
   }, [q, qClean]);
 
+  // Tài sản quốc tế: gợi ý sẵn (gõ tiếng Việt được) + tìm trên Yahoo Finance
+  useEffect(() => {
+    const term = query.trim();
+    if (term.length < 2) return;
+    let alive = true;
+    const timer = setTimeout(() => {
+      fetch(`/api/global/search?q=${encodeURIComponent(term)}`)
+        .then((r) => r.json())
+        .then((j) => alive && setRemoteGlobal({ term, items: j.success ? j.data : [] }))
+        .catch(() => alive && setRemoteGlobal({ term, items: [] }));
+    }, 300);
+    return () => {
+      alive = false;
+      clearTimeout(timer);
+    };
+  }, [query]);
+
+  const globalItems = useMemo<(GlobalAsset & { exchange?: string })[]>(() => {
+    if (!q) return GLOBAL_PRESETS.slice(0, 5).map(toAsset);
+    const local = matchPresets(q);
+    // Từ khóa đã khớp gợi ý sẵn (thường là tiếng Việt như "dầu") thì Yahoo chỉ trả kết quả nhiễu
+    if (local.length) return local;
+    const seen = new Set(local.map((x) => x.symbol));
+    // chỉ dùng kết quả tìm của đúng từ khóa đang gõ
+    const remote = remoteGlobal.term === query.trim() ? remoteGlobal.items : [];
+    return [...local, ...remote.filter((x) => !seen.has(x.symbol))].slice(0, 8);
+  }, [q, query, remoteGlobal]);
+
+  // Gõ đúng tên hàng hóa/crypto quen thuộc (vàng, dầu, bitcoin…) thì đưa mục quốc tế lên đầu
+  const presetHit = q.length > 0 && matchPresets(q).length > 0;
+
+  const handleSelectGlobal = (asset: GlobalAsset) => {
+    openGlobalAsset({ symbol: asset.symbol, name: asset.name, kind: asset.kind });
+    closeQuickView();
+    setIsOpen(false);
+    setQuery('');
+    if (pathname !== '/market') router.push('/market?tab=global');
+  };
+
   // Lazy fetch quote for top visible items in search popup if neither tick nor screener exists
   useEffect(() => {
     if (!isOpen || filtered.length === 0) return;
@@ -238,8 +281,12 @@ export const MarketSearch: React.FC = () => {
 
   const handleKeyDownInput = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter') {
-      if (filtered.length > 0) {
+      if (presetHit && globalItems.length > 0) {
+        handleSelectGlobal(globalItems[0]);
+      } else if (filtered.length > 0) {
         handleSelect(filtered[0].symbol);
+      } else if (globalItems.length > 0) {
+        handleSelectGlobal(globalItems[0]);
       } else if (query.trim()) {
         handleSelect(query.trim());
       }
@@ -442,7 +489,7 @@ export const MarketSearch: React.FC = () => {
             setIsOpen(true);
           }}
           onKeyDown={handleKeyDownInput}
-          placeholder="Tìm mã CP, chỉ số (VN-INDEX, VN30, FPT...)"
+          placeholder="Tìm mã CP, chỉ số, crypto, cổ phiếu Mỹ, vàng, dầu…"
           className="w-full bg-transparent text-xs font-mono text-zinc-100 placeholder-zinc-500 focus:outline-none"
         />
         {query ? (
@@ -465,8 +512,8 @@ export const MarketSearch: React.FC = () => {
       {/* Floating Autocomplete Dropdown List with Indices + Stocks + RS */}
       {isOpen && (
         <div className="fixed left-4 right-4 sm:absolute sm:left-0 sm:right-auto sm:w-[460px] max-w-[480px] top-16 sm:top-full mt-2 z-[99999] bg-zinc-950/98 border border-zinc-700/80 rounded-2xl shadow-[0_25px_60px_rgba(0,0,0,0.9)] overflow-hidden backdrop-blur-2xl animate-in fade-in duration-150 ring-1 ring-white/10">
-          <div className="max-h-96 overflow-y-auto p-1.5 divide-y divide-zinc-800/40 scrollbar-none">
-            {filtered.length === 0 ? (
+          <div className="max-h-96 overflow-y-auto p-1.5 flex flex-col gap-1 scrollbar-none">
+            {filtered.length === 0 && globalItems.length === 0 ? (
               <div
                 onClick={() => query.trim() && handleSelect(query.trim())}
                 className="p-4 text-center cursor-pointer hover:bg-zinc-800/60 rounded-xl text-xs font-mono text-emerald-400"
@@ -497,6 +544,37 @@ export const MarketSearch: React.FC = () => {
                     </div>
                     <div className="space-y-0.5">
                       {stockItems.map(renderItemRow)}
+                    </div>
+                  </div>
+                )}
+
+                {/* Section 3: Quốc tế (crypto, cổ phiếu Mỹ, vàng, dầu) */}
+                {globalItems.length > 0 && (
+                  <div className={presetHit ? 'order-first' : ''}>
+                    <div className="px-2.5 py-1 text-[10px] font-mono uppercase tracking-wider text-cyan-400/90 flex items-center gap-1.5 font-bold">
+                      <Globe className="w-3.5 h-3.5 text-cyan-400" />
+                      <span>Quốc tế: crypto, Mỹ, vàng, dầu</span>
+                    </div>
+                    <div className="space-y-0.5">
+                      {globalItems.map((g) => (
+                        <div
+                          key={g.symbol}
+                          onClick={() => handleSelectGlobal(g)}
+                          className="flex items-center justify-between gap-2 p-2.5 rounded-xl cursor-pointer transition-colors hover:bg-zinc-900/80"
+                        >
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1.5">
+                              <span className="font-mono font-black text-xs sm:text-sm text-zinc-100">{g.symbol}</span>
+                              <span className="px-1.5 rounded text-[9px] font-mono font-bold bg-cyan-500/10 text-cyan-300 border border-cyan-500/30">
+                                {GLOBAL_KIND_LABEL[g.kind]}
+                              </span>
+                              {g.exchange && <span className="text-[9px] font-mono text-zinc-500">{g.exchange}</span>}
+                            </div>
+                            <p className="text-[11px] text-zinc-400 truncate max-w-[260px]">{g.name}</p>
+                          </div>
+                          <span className="text-[10px] font-mono text-zinc-500 shrink-0">Xem biểu đồ</span>
+                        </div>
+                      ))}
                     </div>
                   </div>
                 )}

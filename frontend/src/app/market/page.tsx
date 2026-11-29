@@ -14,6 +14,7 @@ import { VolumeSurgeLiveTicker } from '../../features/market/components/VolumeSu
 import { RealtimeVolumeSurgeRadar } from '../../features/market/components/RealtimeVolumeSurgeRadar';
 import { MinerviniExpectancyCalculator } from '../../features/market/components/MinerviniExpectancyCalculator';
 import { VolumeSurgeAlertToast } from '../../features/market/components/VolumeSurgeAlertToast';
+import { GlobalAssetView } from '../../features/market/components/GlobalAssetView';
 import { ArrowLeft, Lightning } from '@phosphor-icons/react';
 import { getMarketSessionInfo, sessionText } from '../../features/market/utils/marketHours';
 import { useLanguage } from '../components/LanguageContext';
@@ -45,7 +46,7 @@ function MarketTerminalContent() {
   // Sync tab search param with viewMode
   React.useEffect(() => {
     const tab = searchParams?.get('tab');
-    if (tab === 'flow' || tab === 'screener' || tab === 'rrg' || tab === 'overview' || tab === 'radar') {
+    if (tab === 'flow' || tab === 'screener' || tab === 'rrg' || tab === 'overview' || tab === 'radar' || tab === 'global') {
       setViewMode(tab);
     }
   }, [searchParams, setViewMode]);
@@ -82,6 +83,12 @@ function MarketTerminalContent() {
           title: tr('Ma Trận Luân Chuyển Dòng Tiền RRG', 'RRG Money Rotation Matrix'),
           subtitle: tr('Biểu đồ Relative Rotation Graph — 4 góc phần tư Leading, Weakening, Lagging, Improving', 'Relative Rotation Graph — four quadrants: Leading, Weakening, Lagging, Improving'),
           accentColor: 'bg-emerald-400',
+        };
+      case 'global':
+        return {
+          title: tr('Thị Trường Quốc Tế', 'Global Markets'),
+          subtitle: tr('Crypto, cổ phiếu Mỹ, vàng, dầu: biểu đồ và đánh giá xu hướng', 'Crypto, US stocks, gold, oil: charts and trend evaluation'),
+          accentColor: 'bg-cyan-400',
         };
       case 'detail':
         return {
@@ -216,6 +223,8 @@ function MarketTerminalContent() {
         <RealtimeVolumeSurgeRadar />
       ) : viewMode === 'expectancy' ? (
         <MinerviniExpectancyCalculator />
+      ) : viewMode === 'global' ? (
+        <GlobalAssetView />
       ) : (
         <StockDetailSection onBackToOverview={() => setViewMode('overview')} />
       )}

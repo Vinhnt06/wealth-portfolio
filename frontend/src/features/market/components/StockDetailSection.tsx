@@ -36,6 +36,7 @@ import { OrderBook } from './OrderBook';
 import { InvestorFlowAnalysis } from './InvestorFlowAnalysis';
 import { VolumeSurgeTracker } from './VolumeSurgeTracker';
 import { MinerviniStrategyPanel } from './MinerviniStrategyPanel';
+import { StockShortTermPanel } from './ShortTermTemplateCard';
 import { MinerviniExpectancyCalculator } from './MinerviniExpectancyCalculator';
 import { FinancialValuationTab } from './FinancialValuationTab';
 import { ShareholderStructureView } from './ShareholderStructureView';
@@ -659,6 +660,8 @@ export const StockDetailSection: React.FC<StockDetailSectionProps> = ({ onBackTo
           <MinerviniStrategyPanel symbol={selectedSymbol} />
         </div>
       </div>
+
+      {!isMarketIndex(selectedSymbol) && <StockShortTermPanel symbol={selectedSymbol} />}
 
       {/* Corporate Deep Dive Workspace (Tabs: Sổ Lệnh, Hồ Sơ, Cổ Đông, Lãnh Đạo, Chỉ Số TC, Khối Ngoại) */}
       <div id="stock-orderbook-section" className="bg-zinc-950/90 border border-zinc-800/80 rounded-2xl overflow-hidden shadow-xl scroll-mt-6">
