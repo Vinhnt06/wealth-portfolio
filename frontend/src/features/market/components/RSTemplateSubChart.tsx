@@ -35,6 +35,8 @@ interface RSTemplateSubChartProps {
   selectedSymbol: string;
   initialView?: RSTemplateViewMode;
   onCrosshairChange?: (data: RSCrosshairData | null) => void;
+  /** Mã so sánh khác VNINDEX (tài sản quốc tế, lấy từ Yahoo Finance); null = không có mã so sánh */
+  benchmark?: { symbol: string; label: string } | null;
 }
 
 function getTimeKey(t: Time | null | undefined): string {
@@ -71,23 +73,26 @@ function formatDate(t: Time | null): string {
   return String(t);
 }
 
-// Module-level cache for VNINDEX candles
-let vnindexCandlesCache: CandlestickData<Time>[] | null = null;
-let vnindexFetchPromise: Promise<CandlestickData<Time>[]> | null = null;
+// Bộ nhớ đệm nến mã so sánh theo từng mã (VNINDEX hoặc mã quốc tế)
+const benchCache = new Map<string, CandlestickData<Time>[]>();
+const benchPromise = new Map<string, Promise<CandlestickData<Time>[]>>();
 
-async function fetchVNIndexCandles(): Promise<CandlestickData<Time>[]> {
-  if (vnindexCandlesCache && vnindexCandlesCache.length > 0) {
-    return vnindexCandlesCache;
-  }
-  if (vnindexFetchPromise) {
-    return vnindexFetchPromise;
-  }
+async function fetchVNIndexCandles(symbol = 'VNINDEX'): Promise<CandlestickData<Time>[]> {
+  const hit = benchCache.get(symbol);
+  if (hit && hit.length > 0) return hit;
+  const pending = benchPromise.get(symbol);
+  if (pending) return pending;
 
-  vnindexFetchPromise = fetch('/api/market/history?symbol=VNINDEX&resolution=1D')
+  const url =
+    symbol === 'VNINDEX'
+      ? '/api/market/history?symbol=VNINDEX&resolution=1D'
+      : `/api/global/history?symbol=${encodeURIComponent(symbol)}&res=1D`;
+  const p = fetch(url)
     .then((res) => res.json())
     .then((json) => {
-      if (json.success && Array.isArray(json.data)) {
-        const candles: CandlestickData<Time>[] = json.data.map((c: any) => ({
+      const rows = symbol === 'VNINDEX' ? json.data : json.data?.candles;
+      if (json.success && Array.isArray(rows)) {
+        const candles: CandlestickData<Time>[] = rows.map((c: any) => ({
           time: new Date(c.time * 1000).toLocaleDateString('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }) as unknown as Time,
           open: c.open,
           high: c.high,
@@ -96,20 +101,20 @@ async function fetchVNIndexCandles(): Promise<CandlestickData<Time>[]> {
         }));
         candles.sort((a, b) => (a.time > b.time ? 1 : -1));
         const unique = candles.filter((item, idx, arr) => idx === 0 || item.time !== arr[idx - 1].time);
-        vnindexCandlesCache = unique;
+        benchCache.set(symbol, unique);
         return unique;
       }
       return [];
     })
     .catch((err) => {
-      console.error('[RSTemplate] Failed to fetch VNINDEX candles:', err);
+      console.error('[RSTemplate] Failed to fetch benchmark candles:', err);
       return [];
     })
     .finally(() => {
-      vnindexFetchPromise = null;
+      benchPromise.delete(symbol);
     });
-
-  return vnindexFetchPromise;
+  benchPromise.set(symbol, p);
+  return p;
 }
 
 export const RSTemplateSubChart: React.FC<RSTemplateSubChartProps> = ({
@@ -119,7 +124,11 @@ export const RSTemplateSubChart: React.FC<RSTemplateSubChartProps> = ({
   selectedSymbol,
   initialView = 'all',
   onCrosshairChange,
+  benchmark,
 }) => {
+  // undefined = cổ phiếu VN (so với VNINDEX)
+  const benchSymbol = benchmark === undefined ? 'VNINDEX' : benchmark?.symbol ?? null;
+  const benchLabel = benchmark === undefined ? 'VNINDEX' : benchmark?.label ?? '';
   const containerWrapperRef = useRef<HTMLDivElement>(null);
   const containerPane1Ref = useRef<HTMLDivElement>(null);
   const containerPane2Ref = useRef<HTMLDivElement>(null);
@@ -191,7 +200,7 @@ export const RSTemplateSubChart: React.FC<RSTemplateSubChartProps> = ({
     let isCancelled = false;
     setIsLoading(true);
 
-    fetchVNIndexCandles().then((vniCandles) => {
+    (benchSymbol ? fetchVNIndexCandles(benchSymbol) : Promise.resolve([] as CandlestickData<Time>[])).then((vniCandles) => {
       if (isCancelled) return;
       setIsLoading(false);
 
@@ -210,7 +219,7 @@ export const RSTemplateSubChart: React.FC<RSTemplateSubChartProps> = ({
     return () => {
       isCancelled = true;
     };
-  }, [stockCandles, selectedSymbol]);
+  }, [stockCandles, selectedSymbol, benchSymbol]);
 
   // 2. Initialize and Synchronize Sub-Chart Panes
   useEffect(() => {
@@ -701,7 +710,7 @@ export const RSTemplateSubChart: React.FC<RSTemplateSubChartProps> = ({
               {activeView === 'all'
                 ? '⚡ SỨC MẠNH GIÁ RS'
                 : activeView === 'rs_line'
-                ? '⚡ RS LINE VS VNINDEX'
+                ? `⚡ RS LINE VS ${benchLabel}`
                 : activeView === 'mansfield'
                 ? '⚡ MANSFIELD RS HISTOGRAM'
                 : '⚡ O\'NEIL RS SCORE (1-99)'}
@@ -814,7 +823,7 @@ export const RSTemplateSubChart: React.FC<RSTemplateSubChartProps> = ({
               <div className="flex items-center justify-between px-3 py-0.5 text-[10.5px] font-mono bg-zinc-900/40">
                 <div className="flex items-center gap-2">
                   <span className="w-2 h-2 rounded-full bg-amber-400 shrink-0" />
-                  <span className="font-bold text-zinc-200 text-xs">Đường RS so với VNINDEX</span>
+                  <span className="font-bold text-zinc-200 text-xs">Đường RS so với {benchLabel}</span>
                   <span className="text-amber-400 font-bold ml-1">
                     RS: {hoverValues.rs !== undefined ? hoverValues.rs.toFixed(1) : '--'}
                   </span>
@@ -860,7 +869,7 @@ export const RSTemplateSubChart: React.FC<RSTemplateSubChartProps> = ({
                         : 'bg-zinc-800 text-zinc-400 border-zinc-700/50'
                     }`}
                   >
-                    {isMansfieldPositive ? '★ OUTPERFORM VNINDEX' : 'UNDERPERFORM VNINDEX'}
+                    {isMansfieldPositive ? `★ OUTPERFORM ${benchLabel}` : `UNDERPERFORM ${benchLabel}`}
                   </span>
                 </div>
               </div>

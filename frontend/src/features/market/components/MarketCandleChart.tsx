@@ -1277,7 +1277,42 @@ export function calculateVolumeMA(
 }
 
 // ── Native Stream MarketCandleChart Component ────────────────────────
-export function MarketCandleChart() {
+/** Giờ hiện tại (chỉ gọi trong effect) */
+const nowMs = () => Date.now();
+
+/** Tick giả cho tài sản quốc tế từ 2 nến cuối; giá gốc ×1000 để các chỗ hiển thị (vốn chia 1000) ra đúng giá gốc */
+function buildGlobalTick(symbol: string, candles: CandlestickData<Time>[], volumes: HistogramData<Time>[]) {
+  if (candles.length === 0) return null;
+  const last = candles[candles.length - 1];
+  const prev = candles.length > 1 ? candles[candles.length - 2] : last;
+  const vol = volumes[volumes.length - 1]?.value || 0;
+  return {
+    symbol,
+    price: last.close * 1000,
+    referencePrice: prev.close * 1000,
+    open: last.open * 1000,
+    high: last.high * 1000,
+    low: last.low * 1000,
+    change: (last.close - prev.close) * 1000,
+    changePercent: prev.close > 0 ? Number((((last.close - prev.close) / prev.close) * 100).toFixed(2)) : 0,
+    volume: vol,
+    totalVolume: vol,
+    // thời điểm của nến cuối (không dùng giờ hiện tại)
+    timestamp: typeof last.time === 'number' ? last.time * 1000 : Date.parse(String(last.time)),
+    matchType: 'B' as const,
+  };
+}
+
+/** Tài sản quốc tế (Yahoo Finance): giá theo đơn vị gốc, không nhân 1000, không có tick realtime */
+export interface GlobalChartAsset {
+  symbol: string;
+  name: string;
+  exchange?: string;
+  /** Mã so sánh cho RS (mặc định VNINDEX với cổ phiếu VN) */
+  benchmark?: { symbol: string; label: string } | null;
+}
+
+export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset | null } = {}) {
   const fullWrapperRef = useRef<HTMLDivElement>(null);
   const chartContainerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -1315,10 +1350,13 @@ export function MarketCandleChart() {
     timestamp: number;
   }>>(new Map());
 
-  const { selectedSymbol, ticks } = useMarketStore();
-  const isIdx = isMarketIndex(selectedSymbol);
-  const indexMeta = getMarketIndexMeta(selectedSymbol);
-  const stockInfo = indexMeta
+  const { selectedSymbol: storeSymbol, ticks } = useMarketStore();
+  const selectedSymbol = global ? global.symbol : storeSymbol;
+  const isIdx = !global && isMarketIndex(selectedSymbol);
+  const indexMeta = global ? null : getMarketIndexMeta(selectedSymbol);
+  const stockInfo = global
+    ? { name: global.name, exchange: global.exchange || 'QUỐC TẾ' }
+    : indexMeta
     ? { name: indexMeta.name, exchange: indexMeta.exchange }
     : STOCK_MAP.get(selectedSymbol.toUpperCase()) || {
         name: isIdx ? `Chỉ số ${selectedSymbol}` : `Công ty CP ${selectedSymbol}`,
@@ -1501,7 +1539,8 @@ export function MarketCandleChart() {
     volMa20?: number;
   }>({});
 
-  const currentTick = ticks[selectedSymbol];
+  const [globalTick, setGlobalTick] = useState<{ symbol: string; tick: (typeof ticks)[string] } | null>(null);
+  const currentTick = global ? (globalTick?.symbol === selectedSymbol ? globalTick.tick : undefined) : ticks[selectedSymbol];
 
   // Clock timer (Vietnam UTC+7)
   useEffect(() => {
@@ -1625,7 +1664,7 @@ export function MarketCandleChart() {
 
   // Fetch Minervini RS Rating & Stage 2 status for chart header
   useEffect(() => {
-    if (!selectedSymbol) return;
+    if (!selectedSymbol || global) return; // tài sản quốc tế: đo ở thẻ Minervini riêng
     fetch(`/api/market/minervini/analysis?symbol=${selectedSymbol}`)
       .then((r) => r.json())
       .then((d) => {
@@ -2305,7 +2344,7 @@ export function MarketCandleChart() {
                 ctx.lineTo(minX + renderWidth, lvl.yCoord);
                 ctx.stroke();
 
-                const val = lvl.priceLvl < 500 ? lvl.priceLvl * 1000 : lvl.priceLvl;
+                const val = !global && lvl.priceLvl < 500 ? lvl.priceLvl * 1000 : lvl.priceLvl;
                 const formattedPrice = Math.round(val).toLocaleString('en-US');
                 const labelText = `${lvl.ratio} (${formattedPrice})`;
 
@@ -2441,7 +2480,7 @@ export function MarketCandleChart() {
                   ctx.lineTo(extEndX, lvl.yCoord);
                   ctx.stroke();
 
-                  const val = lvl.priceLvl < 500 ? lvl.priceLvl * 1000 : lvl.priceLvl;
+                  const val = !global && lvl.priceLvl < 500 ? lvl.priceLvl * 1000 : lvl.priceLvl;
                   const formattedPrice = Math.round(val).toLocaleString('en-US');
                   const labelText = `${lvl.label}: ${formattedPrice}`;
 
@@ -4236,6 +4275,10 @@ export function MarketCandleChart() {
       }
       loadedCandlesRef.current = cached.candles;
       loadedVolumesRef.current = cached.volumes;
+      if (global) {
+        const t = buildGlobalTick(global.symbol, cached.candles, cached.volumes);
+        if (t) setGlobalTick({ symbol: global.symbol, tick: t as (typeof ticks)[string] });
+      }
       setDataVersion((v) => v + 1);
       setTrendlineProData(cached.proData);
       setLatestMA({
@@ -4267,7 +4310,7 @@ export function MarketCandleChart() {
       }
       requestAnimationFrame(() => redrawCanvasRef.current());
       // Return early only if cache is fresh (< 30 seconds)
-      if (cached.timestamp && Date.now() - cached.timestamp < 30000) {
+      if (cached.timestamp && nowMs() - cached.timestamp < 30000) {
         return;
       }
     }
@@ -4288,11 +4331,16 @@ export function MarketCandleChart() {
       daysToFetch = 0;
 
     setIsLoading(true);
-    fetch(`/api/market/history?symbol=${selectedSymbol}&resolution=${resolution}&days=${daysToFetch}`)
+    const historyUrl = global
+      ? `/api/global/history?symbol=${encodeURIComponent(selectedSymbol)}&res=${resolution}`
+      : `/api/market/history?symbol=${selectedSymbol}&resolution=${resolution}&days=${daysToFetch}`;
+    fetch(historyUrl)
       .then((res) => res.json())
       .then((resData) => {
         if (isCancelled) return;
         setIsLoading(false);
+        // API quốc tế trả { data: { candles } }; đưa về cùng dạng mảng nến
+        if (global && resData?.success) resData = { success: true, data: resData.data?.candles ?? [] };
         if (!resData.success || !resData.data || resData.data.length === 0) return;
 
         const realCandles: CandlestickData<Time>[] = [];
@@ -4409,6 +4457,12 @@ export function MarketCandleChart() {
           };
 
           const prevCandle = uniqueCandles.length > 1 ? uniqueCandles[uniqueCandles.length - 2] : last;
+          if (global) {
+            const t = buildGlobalTick(global.symbol, uniqueCandles, uniqueVolumes);
+            if (t) setGlobalTick({ symbol: global.symbol, tick: t as (typeof ticks)[string] });
+            requestAnimationFrame(() => redrawCanvasRef.current());
+            return;
+          }
           const realCloseVnd = Math.round(last.close * 1000);
           const realPrevVnd = Math.round(prevCandle.close * 1000);
           const currentStoreTick = useMarketStore.getState().ticks[selectedSymbol];
@@ -4442,7 +4496,7 @@ export function MarketCandleChart() {
     return () => {
       isCancelled = true;
     };
-  }, [resolution, selectedSymbol]);
+  }, [resolution, selectedSymbol, global]);
 
   // ── Calculate Fibonacci Pivot Points (PineScript v6) ──────────────────────
   useEffect(() => {
@@ -4597,6 +4651,7 @@ export function MarketCandleChart() {
   // ── 4. 60fps Real-Time WebSocket Tick Update (Smooth & No Re-fetch) ────────
   useEffect(() => {
     try {
+      if (global) return; // không có tick realtime cho tài sản quốc tế
       if (!currentTick?.price || !candleSeriesRef.current || !volumeSeriesRef.current || !lastCandleRef.current) return;
       const livePriceK = Math.round((currentTick.price / 1000) * 100) / 100;
       const tickVol = currentTick.volume || 10000;
@@ -6125,7 +6180,7 @@ export function MarketCandleChart() {
                       }}
                       className="flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-mono text-zinc-200 hover:bg-zinc-800/70 transition-all border border-transparent hover:border-zinc-800"
                     >
-                      <span className="font-semibold text-zinc-200">RS Line (vs VNINDEX)</span>
+                      <span className="font-semibold text-zinc-200">RS Line (vs {global ? global.benchmark?.label ?? '—' : 'VNINDEX'})</span>
                       <span className={`text-[10px] px-2 py-0.5 rounded font-bold transition-colors ${activeSubIndicator === 'rs_line' ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30' : 'bg-zinc-800/60 text-zinc-500'}`}>
                         {activeSubIndicator === 'rs_line' ? 'BẬT' : 'TẮT'}
                       </span>
@@ -7431,6 +7486,7 @@ export function MarketCandleChart() {
               mainChart={chartRef.current}
               onClose={() => setActiveSubIndicator('none')}
               selectedSymbol={selectedSymbol}
+              benchmark={global ? global.benchmark ?? null : undefined}
               initialView={
                 activeSubIndicator === 'rs_line'
                   ? 'rs_line'
@@ -7634,8 +7690,8 @@ export function MarketCandleChart() {
         <div className="flex items-center gap-3 text-[11px]">
           <span className="text-zinc-500">{currentTimeStr}</span>
           <span className="flex items-center gap-1.5 px-2 py-0.5 rounded bg-zinc-900 border border-zinc-800 text-[10px] text-emerald-400">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-            DNSE Thời gian thực
+            <span className={`w-1.5 h-1.5 rounded-full ${global ? 'bg-zinc-500' : 'bg-emerald-500 animate-pulse'}`} />
+            {global ? 'Yahoo Finance (có thể trễ)' : 'DNSE Thời gian thực'}
           </span>
         </div>
       </div>

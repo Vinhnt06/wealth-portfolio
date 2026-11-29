@@ -1,12 +1,19 @@
 'use client';
 
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { createChart, ColorType, CandlestickSeries, LineSeries, HistogramSeries, type IChartApi, type Time } from 'lightweight-charts';
-import { Globe, TrendUp } from '@phosphor-icons/react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Globe, Target, TrendUp } from '@phosphor-icons/react';
 import { useMarketStore, type GlobalAsset } from '../store/marketStore';
 import { GLOBAL_KIND_LABEL, GLOBAL_PRESETS } from '../constants/globalAssets';
 import { evaluateLongTerm, type Candle, type LtVerdict } from '../utils/shortTermTemplate';
 import { ShortTermTemplateCard } from './ShortTermTemplateCard';
+import { MarketCandleChart } from './MarketCandleChart';
+import { measureGlobalMinervini } from '../utils/globalMinervini';
+
+/** Mã so sánh cho RS: cổ phiếu, chỉ số, hàng hóa so với S&P 500; crypto so với Bitcoin */
+function benchmarkFor(a: GlobalAsset): { symbol: string; label: string } | null {
+  if (a.kind === 'crypto') return a.symbol === 'BTC-USD' ? { symbol: '^GSPC', label: 'S&P 500' } : { symbol: 'BTC-USD', label: 'Bitcoin' };
+  return a.symbol === '^GSPC' ? null : { symbol: '^GSPC', label: 'S&P 500' };
+}
 
 interface GlobalData {
   symbol: string;
@@ -18,19 +25,12 @@ interface GlobalData {
   candles: Candle[];
 }
 
-const RANGES = [
-  { key: '6m', label: '6T', days: 182 },
-  { key: '1y', label: '1N', days: 365 },
-  { key: '2y', label: '2N', days: 730 },
-  { key: '5y', label: '5N', days: 1826 },
-] as const;
 
 const digits = (p: number) => (p < 1 ? 6 : p < 10 ? 4 : 2);
 const num = (v: number, d = 2) => v.toLocaleString('vi-VN', { maximumFractionDigits: d });
 const pct = (v: number | null) => (v === null || !Number.isFinite(v) ? '--' : `${v >= 0 ? '+' : ''}${num(v, 1)}%`);
 const dateKey = (t: number) => new Date(t * 1000).toISOString().slice(0, 10);
 
-const sma = (a: number[], n: number) => a.map((_, i) => (i < n - 1 ? NaN : a.slice(i - n + 1, i + 1).reduce((s, x) => s + x, 0) / n));
 
 const LT: Record<LtVerdict, { text: string; tone: string; note: string }> = {
   STRONG: { text: 'XU HƯỚNG TĂNG MẠNH', tone: 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300', note: 'MA50 > MA150 > MA200, MA200 đi lên và giá cách đỉnh 52 tuần không quá 10%.' },
@@ -40,67 +40,29 @@ const LT: Record<LtVerdict, { text: string; tone: string; note: string }> = {
   NO_DATA: { text: 'CHƯA ĐỦ DỮ LIỆU', tone: 'border-zinc-700 bg-zinc-900/70 text-zinc-400', note: 'Cần ít nhất khoảng 1 năm dữ liệu.' },
 };
 
-const Chart: React.FC<{ candles: Candle[]; days: number }> = ({ candles, days }) => {
-  const ref = useRef<HTMLDivElement>(null);
-  const chartRef = useRef<IChartApi | null>(null);
-
-  useEffect(() => {
-    const el = ref.current;
-    if (!el || !candles.length) return;
-    const chart = createChart(el, {
-      layout: { background: { type: ColorType.Solid, color: '#09090b' }, textColor: '#71717a', fontSize: 11, fontFamily: 'JetBrains Mono, monospace' },
-      grid: { vertLines: { color: 'rgba(255,255,255,0.03)' }, horzLines: { color: 'rgba(255,255,255,0.03)' } },
-      rightPriceScale: { borderColor: '#27272a' },
-      timeScale: { borderColor: '#27272a' },
-      autoSize: true,
-    });
-    chartRef.current = chart;
-    const last = candles[candles.length - 1].close;
-    const d = digits(last);
-    const priceFormat = { type: 'price' as const, precision: d, minMove: 1 / 10 ** d };
-    const time = (t: number) => dateKey(t) as Time;
-
-    chart
-      .addSeries(CandlestickSeries, { upColor: '#10b981', downColor: '#f43f5e', borderVisible: false, wickUpColor: '#10b981', wickDownColor: '#f43f5e', priceFormat })
-      .setData(candles.map((c) => ({ time: time(c.time), open: c.open, high: c.high, low: c.low, close: c.close })));
-
-    const closes = candles.map((c) => c.close);
-    for (const [n, color] of [[20, '#38bdf8'], [50, '#f59e0b'], [200, '#a1a1aa']] as const) {
-      const m = sma(closes, n);
-      chart
-        .addSeries(LineSeries, { color, lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, title: `MA${n}` })
-        .setData(candles.map((c, i) => ({ time: time(c.time), value: m[i] })).filter((p) => Number.isFinite(p.value)));
-    }
-
-    if (candles.some((c) => c.volume > 0)) {
-      const vol = chart.addSeries(HistogramSeries, { priceFormat: { type: 'volume' }, priceScaleId: 'volume', lastValueVisible: false, priceLineVisible: false });
-      vol.priceScale().applyOptions({ scaleMargins: { top: 0.82, bottom: 0 } });
-      vol.setData(candles.map((c) => ({ time: time(c.time), value: c.volume, color: c.close >= c.open ? 'rgba(16,185,129,0.35)' : 'rgba(244,63,94,0.35)' })));
-    }
-    return () => {
-      chart.remove();
-      chartRef.current = null;
-    };
-  }, [candles]);
-
-  useEffect(() => {
-    const chart = chartRef.current;
-    if (!chart || !candles.length) return;
-    const to = candles[candles.length - 1].time;
-    chart.timeScale().setVisibleRange({ from: dateKey(Math.max(candles[0].time, to - days * 86400)) as Time, to: dateKey(to) as Time });
-  }, [candles, days]);
-
-  return <div ref={ref} className="h-[420px] w-full" />;
-};
 
 /** Xem và đánh giá tài sản quốc tế: biểu đồ, xu hướng dài hạn, template ngắn hạn */
 export const GlobalAssetView: React.FC = () => {
   const asset = useMarketStore((s) => s.globalAsset);
   const openGlobalAsset = useMarketStore((s) => s.openGlobalAsset);
   const [res, setRes] = useState<{ symbol: string; data: GlobalData | null } | null>(null);
-  const [range, setRange] = useState<(typeof RANGES)[number]['key']>('1y');
+  const [bench, setBench] = useState<{ symbol: string; candles: Candle[] } | null>(null);
 
   const current: GlobalAsset = asset ?? { symbol: 'GC=F', name: 'Vàng', kind: 'commodity' };
+  const benchmark = benchmarkFor(current);
+
+  const benchSymbol = benchmark?.symbol ?? null;
+  useEffect(() => {
+    if (!benchSymbol) return;
+    let alive = true;
+    fetch(`/api/global/history?symbol=${encodeURIComponent(benchSymbol)}&range=5y`)
+      .then((r) => r.json())
+      .then((j) => alive && j.success && setBench({ symbol: benchSymbol, candles: j.data.candles }))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [benchSymbol]);
 
   useEffect(() => {
     let alive = true;
@@ -133,6 +95,18 @@ export const GlobalAssetView: React.FC = () => {
   const d = price ? digits(price) : 2;
   const fmt = (v: number) => `${num(v, d)}${data?.currency ? ` ${data.currency}` : ''}`;
   const hasVolume = candles.slice(-30).some((c) => c.volume > 0);
+  const benchCandles = benchmark && bench?.symbol === benchmark.symbol ? bench.candles : null;
+  const mm = useMemo(
+    () =>
+      data
+        ? measureGlobalMinervini(data.candles, {
+            barsPerYear: current.kind === 'crypto' ? 365 : 252,
+            benchmark: benchCandles,
+            benchmarkLabel: benchmark?.label,
+          })
+        : null,
+    [data, benchCandles, benchmark?.label, current.kind]
+  );
 
   return (
     <div className="space-y-4">
@@ -174,37 +148,61 @@ export const GlobalAssetView: React.FC = () => {
           )}
         </div>
 
-        <div className="flex items-center justify-between gap-2 px-4 py-2 text-[10px] font-mono text-zinc-500">
-          <span className="flex gap-3">
-            <span className="text-sky-400">MA20</span>
-            <span className="text-amber-400">MA50</span>
-            <span className="text-zinc-400">MA200</span>
-          </span>
-          <span className="flex gap-1">
-            {RANGES.map((r) => (
-              <button
-                key={r.key}
-                type="button"
-                onClick={() => setRange(r.key)}
-                className={`rounded px-2 py-0.5 ${range === r.key ? 'bg-zinc-800 text-zinc-100' : 'text-zinc-500 hover:text-zinc-300'}`}
-              >
-                {r.label}
-              </button>
-            ))}
-          </span>
-        </div>
-
         {error ? (
           <div className="p-8 text-center text-xs text-zinc-400">Chưa lấy được dữ liệu của {current.symbol}. Thử lại sau.</div>
-        ) : !data ? (
-          <div className="p-8 text-center text-xs text-zinc-500">Đang tải biểu đồ…</div>
         ) : (
-          <Chart candles={candles} days={RANGES.find((r) => r.key === range)!.days} />
+          // Biểu đồ đầy đủ như cổ phiếu VN: MA, Bollinger, SuperTrend, Fibo, Volume Profile, RSI, MACD, MCDX, RS…
+          <MarketCandleChart
+            key={current.symbol}
+            global={{ symbol: current.symbol, name: data?.name ?? current.name, exchange: data?.exchange, benchmark }}
+          />
         )}
         <div className="px-4 py-2 text-[10px] text-zinc-500 border-t border-zinc-800/80">
           Nguồn: Yahoo Finance{data?.updatedAt ? ` · cập nhật ${new Date(data.updatedAt).toLocaleString('vi-VN')}` : ''}. Có thể trễ so với giá thực.
         </div>
       </section>
+
+      {mm && (
+        <section className="rounded-2xl border border-zinc-800 bg-zinc-950/90 p-4 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Target className="h-4 w-4 text-amber-400" />
+              <h3 className="text-xs font-mono font-bold uppercase tracking-wide text-zinc-100">Đo Minervini (Trend Template)</h3>
+            </div>
+            <span
+              className={`rounded-lg border px-2.5 py-1 text-[11px] font-mono font-bold ${
+                mm.passed === 8 ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300' : mm.passed >= 6 ? 'border-amber-500/40 bg-amber-500/10 text-amber-300' : 'border-zinc-700 bg-zinc-900/70 text-zinc-300'
+              }`}
+            >
+              ĐẠT {mm.passed}/{mm.measurable}
+              {mm.passed === 8 ? ' · ĐỦ CHUẨN STAGE 2' : ''}
+            </span>
+          </div>
+          <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+            {mm.criteria.map((c, i) => (
+              <div key={i} className="flex gap-2 rounded-lg border border-zinc-800 bg-zinc-900/50 p-2.5">
+                <span
+                  className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-[10px] font-bold text-zinc-950 ${
+                    c.ok === null ? 'bg-zinc-600' : c.ok ? 'bg-emerald-400' : 'bg-rose-400'
+                  }`}
+                >
+                  {c.ok === null ? '?' : c.ok ? '✓' : '✕'}
+                </span>
+                <div className="min-w-0">
+                  <div className="text-[11px] font-semibold text-zinc-200">
+                    {i + 1}. {c.label}
+                  </div>
+                  <div className="text-[11px] text-zinc-400 tabular-nums">{c.detail}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+          <p className="text-[10px] text-zinc-500">
+            Chỉ để xem, không đưa vào bộ lọc. Tiêu chí 8 so với {benchmark?.label ?? 'mã so sánh'} thay cho xếp hạng RS trong rổ Việt Nam.
+            {current.kind === 'crypto' ? ' Crypto tính 1 năm = 365 nến.' : ''}
+          </p>
+        </section>
+      )}
 
       {data && lt && (
         <div className="grid gap-4 lg:grid-cols-2">

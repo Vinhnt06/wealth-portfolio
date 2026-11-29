@@ -8,17 +8,31 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 const RANGES = new Set(['1y', '2y', '5y', '10y', 'max']);
+/** Khung của biểu đồ chính → khoảng nến Yahoo và độ dài tối đa Yahoo cho phép */
+const BY_RES: Record<string, { interval: string; range: string }> = {
+  '1m': { interval: '1m', range: '7d' },
+  '5m': { interval: '5m', range: '60d' },
+  '15m': { interval: '15m', range: '60d' },
+  '1h': { interval: '60m', range: '730d' },
+  '1D': { interval: '1d', range: '10y' },
+  '1W': { interval: '1wk', range: 'max' },
+  '1M': { interval: '1mo', range: 'max' },
+  '3M': { interval: '3mo', range: 'max' },
+  '6M': { interval: '3mo', range: 'max' },
+};
 
 export async function GET(req: Request) {
   const sp = new URL(req.url).searchParams;
   const symbol = (sp.get('symbol') || '').trim().toUpperCase();
-  const range = RANGES.has(sp.get('range') || '') ? sp.get('range')! : '5y';
+  const byRes = BY_RES[sp.get('res') || ''];
+  const interval = byRes?.interval ?? '1d';
+  const range = byRes?.range ?? (RANGES.has(sp.get('range') || '') ? sp.get('range')! : '5y');
   if (!/^[A-Z0-9.^=\-]{1,20}$/.test(symbol)) {
     return NextResponse.json({ success: false, error: 'Mã không hợp lệ' }, { status: 400 });
   }
   try {
     const res = await fetch(
-      `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?interval=1d&range=${range}`,
+      `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?interval=${interval}&range=${range}`,
       { headers: { 'User-Agent': 'Mozilla/5.0' }, cache: 'no-store', signal: AbortSignal.timeout(10_000) }
     );
     if (!res.ok) throw new Error(String(res.status));
