@@ -3,6 +3,7 @@ import stockDatabase from '../../../../features/market/data/stockDatabase.json';
 import { calculateExchangeCeilFloor } from '../../../../features/market/utils/priceColors';
 import { isMarketTradingSession, isPreMarketResetWindow } from '../../../../features/market/utils/marketHours';
 import { fetchEntradeSnapshot } from '../../../../features/market/utils/entradeSnapshot';
+import { fetchVietcapBoardQuote } from '../../../../features/market/utils/vietcapQuote';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -340,7 +341,32 @@ export async function GET(req: NextRequest) {
     // Continue to secondary source
   }
 
-  // 4. SECONDARY SOURCE: Entrade Intraday REST API
+  // 4. SECONDARY SOURCE: bảng giá Vietcap (cùng nguồn với sổ lệnh), khi SSI không truy cập được
+  const board = isIndex ? null : await fetchVietcapBoardQuote(symbol);
+  // Cùng quy tắc với SSI: ngoài giờ mà bảng đã sang ngày mới (chưa khớp lệnh) thì lấy số chốt phiên từ Entrade
+  const boardIsReset = board && !isMarketTradingSession() && (board.matchedPrice === 0 || board.totalVolume === 0) && board.change === 0;
+  if (board && !boardIsReset) {
+    const fallback = calculateExchangeCeilFloor(board.referencePrice, meta.exchange);
+    const { exchange, ...quote } = board;
+    return NextResponse.json({
+      success: true,
+      source: 'vietcap_board',
+      data: {
+        symbol,
+        name: meta.name,
+        sector: meta.sector,
+        ...quote,
+        exchange: exchange || meta.exchange,
+        ceilingPrice: board.ceilingPrice || fallback.ceilingPrice,
+        floorPrice: board.floorPrice || fallback.floorPrice,
+        volume: board.totalVolume,
+        dataSource: 'vietcap_board',
+        timestamp: Date.now(),
+      },
+    });
+  }
+
+  // 5. LAST SOURCE: Entrade Intraday REST API
   const entradeData = await fetchFromEntrade(symbol);
   if (entradeData) {
     const { ceilingPrice, floorPrice } = calculateExchangeCeilFloor(entradeData.referencePrice, meta.exchange);

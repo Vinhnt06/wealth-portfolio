@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import macroDb from '../../../../features/market/data/macroDatabase.json';
 import bondDb from '../../../../features/market/data/bondYield10Y.json';
 import { yieldTrend, type YieldPoint } from '../../../../features/market/utils/buyTiming';
+import { omoChange, type OmoRow } from '../../../../features/market/utils/omo';
 import {
   computeRotation,
   ROTATION_GROUPS,
@@ -13,7 +14,8 @@ import {
 /**
  * Chu kỳ theo dòng tiền xoay tua + yếu tố vĩ mô theo cẩm nang (xem utils/rotationCycle.ts).
  *  - Giá: Entrade (cổ phiếu và VN-Index), khoảng 3 năm để có MA200 và 24 tháng lịch sử pha.
- *  - Thanh khoản NHNN: tổng bơm/hút ròng OMO 20 phiên gần nhất (macroDatabase.json → nhnnHistory, cron ghi hằng ngày).
+ *  - Thanh khoản NHNN: thay đổi dư nợ OMO trong 4 tuần (macroDatabase.json → nhnnHistory, cron ghi hằng ngày).
+ *    Dùng dư nợ chứ không cộng số bơm ròng từng ngày, vì lịch sử có ngày bị thiếu.
  *  - Lãi suất: lợi suất TPCP 10 năm 6 tháng (bondYield10Y.json, cùng quy tắc với "Khi nào được mua mới").
  *  - Tỷ giá: USD/VND 1 tháng và DXY 3 tháng (Yahoo Finance).
  *  - Tín dụng & trái phiếu doanh nghiệp: chưa có nguồn số tự động → null.
@@ -68,16 +70,17 @@ async function yahooChange(symbol: string, days: number): Promise<number | null>
   }
 }
 
+/** Khoảng so sánh dư nợ OMO (ngày lịch, khoảng 20 phiên) */
+const OMO_WINDOW_DAYS = 28;
+
 function liquidityFactor(): RegimeFactor {
-  const h = (macroDb.nhnnHistory as { date: string; omoNet?: number | null }[]).filter((x) => typeof x.omoNet === 'number');
-  if (h.length < 10) return { key: 'liquidity', score: null, value: 'Chưa đủ số OMO' };
-  const last = h.slice(-20);
-  const net = last.reduce((s, x) => s + (x.omoNet as number), 0);
-  const score = net > 0 ? 1 : net < 0 ? -1 : 0;
+  const c = omoChange(macroDb.nhnnHistory as OmoRow[], OMO_WINDOW_DAYS);
+  if (!c) return { key: 'liquidity', score: null, value: 'Chưa đủ số OMO' };
+  const day = (d: string) => d.split('-').reverse().slice(0, 2).join('/');
   return {
     key: 'liquidity',
-    score,
-    value: `${net >= 0 ? 'Bơm' : 'Hút'} ròng ${Math.round(Math.abs(net)).toLocaleString('vi-VN')} tỷ đồng qua OMO, ${last.length} phiên đến ${last[last.length - 1].date.split('-').reverse().join('/')}`,
+    score: c.net > 0 ? 1 : c.net < 0 ? -1 : 0,
+    value: `${c.net >= 0 ? 'Bơm' : 'Hút'} ròng ${Math.round(Math.abs(c.net)).toLocaleString('vi-VN')} tỷ đồng qua OMO (dư nợ ${day(c.from)} → ${day(c.to)})`,
   };
 }
 

@@ -22,6 +22,7 @@ import {
 import { MinerviniScreenerItem } from '../types/minervini.types';
 import { CapitalContextPanel } from './CapitalContextPanel';
 import { RotationCyclePanel } from './RotationCyclePanel';
+import { omoChange } from '../utils/omo';
 import { PLAYBOOK_SECTORS, RS_TOP_N, type PlaybookChip, type RegimeFactor, type RotationResult } from '../utils/rotationCycle';
 import { BuyTimingPanel } from './BuyTimingPanel';
 import { CycleShiftPanel } from './CycleShiftPanel';
@@ -471,7 +472,8 @@ export const EconomicCycleWheel: React.FC<EconomicCycleWheelProps> = ({ onSelect
   const [rotationFailed, setRotationFailed] = useState(false);
   useEffect(() => {
     let alive = true;
-    fetch('/api/macro/rotation')
+    // v=2: số OMO tính lại; tránh dùng bản cũ còn trong bộ nhớ đệm của trình duyệt
+    fetch('/api/macro/rotation?v=2')
       .then((r) => r.json())
       .then((j) => alive && (j.success && j.rotation?.sectors ? setRotation({ rotation: j.rotation, factors: j.factors ?? [] }) : setRotationFailed(true)))
       .catch(() => alive && setRotationFailed(true));
@@ -577,6 +579,7 @@ export const EconomicCycleWheel: React.FC<EconomicCycleWheelProps> = ({ onSelect
     w2: number | null;
     m1: number | null;
     omoNet: number | null;
+    omoOutstanding?: number | null;
     omoRate: number | null;
   };
   const savedNhnnList = ((macroDatabase as { nhnnHistory?: SavedNhnnRow[] }).nhnnHistory ?? []).filter(
@@ -622,19 +625,19 @@ export const EconomicCycleWheel: React.FC<EconomicCycleWheelProps> = ({ onSelect
     : hasSavedDailyOn
     ? 'VIRA (bản tin gần nhất)'
     : 'VIRA (BQ tháng)';
-  // OMO: phiên mới nhất + tổng 10 phiên gần nhất (lịch sử từ bản tin ngày VIRA do cron ghi trong macroDatabase.json)
+  // OMO: phiên mới nhất + thay đổi dư nợ 2 tuần (lịch sử từ bản tin ngày VIRA do cron ghi trong macroDatabase.json)
   const omoText = (() => {
     const hist = savedNhnnList.filter((r) => r.omoNet !== null);
     const c = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(daily?.sessionDate ?? '');
-    const live = c && daily?.omo ? { date: `${c[3]}-${c[2]}-${c[1]}`, omoNet: daily.omo.netVnd } : null;
+    const live = c && daily?.omo ? { date: `${c[3]}-${c[2]}-${c[1]}`, omoNet: daily.omo.netVnd, omoOutstanding: daily.omo.outstanding } : null;
     const rows = live ? [...hist.filter((r) => r.date !== live.date), live] : hist;
     rows.sort((a, b) => a.date.localeCompare(b.date));
-    const last = rows.slice(-10);
-    if (!last.length) return '—';
+    const latest = rows[rows.length - 1];
+    if (!latest) return '—';
     const fmt = (v: number) => `${v >= 0 ? 'Bơm' : 'Hút'} ròng ${Math.abs(Math.round(v)).toLocaleString('vi-VN')} tỷ`;
-    const sum = last.reduce((t, r) => t + (r.omoNet as number), 0);
+    const two = omoChange(rows, 14);
     const rate = daily?.omo?.rate ?? lastSavedNhnn?.omoRate ?? null;
-    return `${fmt(last[last.length - 1].omoNet as number)}${rate != null ? ` · lãi ${nf(rate)}%` : ''} · ${last.length} phiên: ${fmt(sum).toLowerCase()}`;
+    return `${fmt(latest.omoNet as number)}${rate != null ? ` · lãi ${nf(rate)}%` : ''}${two ? ` · 2 tuần: ${fmt(two.net).toLowerCase()}` : ''}`;
   })();
   const bond5Y = vnLive?.bond5Y?.value ?? null;
   const bond10Y = vnLive?.bond10Y?.value ?? null;
