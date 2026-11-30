@@ -8,10 +8,22 @@ import crypto from 'crypto';
 const BASE = 'https://openapi.dnse.com.vn';
 const API_VERSION = '2026-07-23';
 
+/**
+ * Ngắt mạch: API DNSE không phản hồi (ví dụ máy chủ Vercel không kết nối được) thì bỏ qua một lúc,
+ * để nguồn dự phòng trả lời ngay thay vì mỗi yêu cầu phải chờ hết giờ.
+ */
+const FAILURES_TO_OPEN = 2;
+const OPEN_MS = 5 * 60_000;
+let failures = 0;
+let openUntil = 0;
+
+export const isDnseRestDown = () => Date.now() < openUntil;
+
 export const hasDnseKeys = () => Boolean(process.env.DNSE_API_KEY?.trim() && process.env.DNSE_API_SECRET?.trim());
 
 /** Lỗi hoặc thiếu khoá → null, nơi gọi tự chuyển sang nguồn dự phòng */
-export async function dnseGet<T>(path: string, query: Record<string, string | number> = {}, timeoutMs = 3500): Promise<T | null> {
+export async function dnseGet<T>(path: string, query: Record<string, string | number> = {}, timeoutMs = 1800): Promise<T | null> {
+  if (isDnseRestDown()) return null;
   const apiKey = process.env.DNSE_API_KEY?.trim();
   const apiSecret = process.env.DNSE_API_SECRET?.trim();
   if (!apiKey || !apiSecret) return null;
@@ -32,12 +44,19 @@ export async function dnseGet<T>(path: string, query: Record<string, string | nu
       cache: 'no-store',
       signal: AbortSignal.timeout(timeoutMs),
     });
+    failures = 0; // máy chủ có trả lời, kể cả khi báo lỗi
     if (!res.ok) {
       console.error('[dnse rest]', path, res.status);
       return null;
     }
     return (await res.json()) as T;
-  } catch {
+  } catch (error) {
+    if (++failures >= FAILURES_TO_OPEN) {
+      openUntil = Date.now() + OPEN_MS;
+      failures = 0;
+      const cause = (error as { cause?: { code?: string } }).cause?.code || (error as Error).name;
+      console.error('[dnse rest] không kết nối được, tạm dùng nguồn dự phòng:', cause);
+    }
     return null;
   }
 }

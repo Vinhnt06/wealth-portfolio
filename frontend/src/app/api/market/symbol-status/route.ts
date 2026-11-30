@@ -25,6 +25,8 @@ export async function GET() {
     const flags: Record<string, SymbolFlag> = {};
     let checked = 0;
     for (let i = 0; i < symbols.length; i += 10) {
+      // Đợt trước không lấy được mã nào thì DNSE đang không phản hồi: dừng, đừng đợi hết cả rổ
+      if (i > 0 && checked === 0) break;
       await Promise.all(
         symbols.slice(i, i + 10).map(async (symbol) => {
           const info = await dnseSecdef(symbol);
@@ -36,7 +38,9 @@ export async function GET() {
       );
     }
     if (!symbols.length || checked < symbols.length * MIN_CHECKED_RATIO) {
-      return NextResponse.json({ success: false, error: `Chỉ lấy được trạng thái ${checked}/${symbols.length} mã` }, { status: 502 });
+      const failed = NextResponse.json({ success: false, error: `Chỉ lấy được trạng thái ${checked}/${symbols.length} mã` }, { status: 502 });
+      failed.headers.set('Cache-Control', 'public, s-maxage=600');
+      return failed;
     }
     cache = { at: Date.now(), body: { success: true, checked, total: symbols.length, flags } };
   }

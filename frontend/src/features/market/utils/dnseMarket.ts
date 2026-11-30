@@ -149,7 +149,7 @@ async function loadTape(symbol: string): Promise<Tape | null> {
       const page: { trades?: RawTrade[]; nextPageToken?: string } | null = await dnseGet(
         `/price/${symbol}/trades`,
         { boardId: 'G1', from, to, limit: PAGE_SIZE, order: 'DESC', ...(token ? { nextPageToken: token } : {}) },
-        6000
+        4000
       );
       if (!page?.trades) return tape.trades.size > 0 ? tape : null;
       for (const t of page.trades) {
