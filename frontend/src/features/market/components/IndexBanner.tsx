@@ -32,7 +32,7 @@ const GLOBAL_HERO_CONFIG: { symbol: string; name: string; exchange: string; regi
 ];
 
 export const IndexBanner: React.FC = () => {
-  const { indexes, selectedIndexSymbol, setSelectedIndexSymbol, updateIndex } = useMarketStore();
+  const { indexes, selectedIndexSymbol, setSelectedIndexSymbol, updateIndex, dnseLive } = useMarketStore();
   const [marketScope, setMarketScope] = useState<'vietnam' | 'global'>('vietnam');
   const [globalData, setGlobalData] = useState<GlobalIndexItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -153,7 +153,7 @@ export const IndexBanner: React.FC = () => {
         <div className="flex items-center gap-2 text-[11px] font-mono text-zinc-400">
           <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
           <span className="text-zinc-300 font-semibold">
-            {marketScope === 'vietnam' ? 'DNSE TỐC ĐỘ CAO · THỜI GIAN THỰC' : 'YAHOO FINANCE TRỰC TIẾP (15s)'}
+            {marketScope === 'vietnam' ? (dnseLive ? 'DNSE TRỰC TIẾP' : 'CẬP NHẬT ĐỊNH KỲ') : 'YAHOO FINANCE TRỰC TIẾP (15s)'}
           </span>
         </div>
       </div>

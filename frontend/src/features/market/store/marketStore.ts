@@ -91,6 +91,10 @@ function admitTick(prev: TickData | undefined, incoming: TickData, src: TickSour
   return next;
 }
 
+/** Lúc nhận sổ lệnh / chỉ số trực tiếp gần nhất: trong FRESH_WINDOW_MS, bản lấy định kỳ không được đè */
+const liveQuoteAt = new Map<string, number>();
+const liveIndexAt = new Map<string, number>();
+
 interface MarketState {
   // Connection state
   wsStatus: WsStatus;
@@ -134,10 +138,13 @@ interface MarketState {
   updateTick: (tick: TickData, src?: TickSource) => void;
   updateTicks: (ticks: TickData[], src?: TickSource) => void;
   setLastTradeTick: (tick: LiveTradeTick | null) => void;
-  updateQuotes: (quotes: QuotesData) => void;
+  updateQuotes: (quotes: QuotesData, src?: TickSource) => void;
   appendOHLC: (symbol: string, resolution: string, candle: OHLCCandle) => void;
   setOHLCHistory: (symbol: string, resolution: string, candles: OHLCCandle[]) => void;
-  updateIndex: (indexData: MarketIndexData) => void;
+  updateIndex: (indexData: MarketIndexData, src?: TickSource) => void;
+  /** true = đang nhận bản tin trực tiếp từ DNSE (không tính giá lấy định kỳ) */
+  dnseLive: boolean;
+  setDnseLive: (live: boolean) => void;
   setLastHeartbeat: (timestamp: number) => void;
 }
 
@@ -276,13 +283,20 @@ export const useMarketStore = create<MarketState>()(
       return changed ? { ticks: next } : state;
     }),
 
-  updateQuotes: (quotes) =>
+  dnseLive: false,
+  setDnseLive: (dnseLive) => set({ dnseLive }),
+
+  updateQuotes: (quotes, src = 'rest') => {
+    const now = Date.now();
+    if (src === 'mqtt') liveQuoteAt.set(quotes.symbol, now);
+    else if (now - (liveQuoteAt.get(quotes.symbol) ?? 0) < FRESH_WINDOW_MS) return;
     set((state) => ({
       quotes: {
         ...state.quotes,
         [quotes.symbol]: quotes,
       },
-    })),
+    }));
+  },
 
   appendOHLC: (symbol, resolution, candle) =>
     set((state) => {
@@ -309,16 +323,19 @@ export const useMarketStore = create<MarketState>()(
       },
     })),
 
-  updateIndex: (indexData) =>
-    set((state) => ({
-      indexes: {
-        ...state.indexes,
-        [indexData.symbol]: {
-          ...(state.indexes[indexData.symbol] || {}),
-          ...indexData,
-        },
-      },
-    })),
+  updateIndex: (indexData, src = 'rest') => {
+    const now = Date.now();
+    if (src === 'mqtt') liveIndexAt.set(indexData.symbol, now);
+    set((state) => {
+      const prev = state.indexes[indexData.symbol];
+      const next = { ...(prev || {}), ...indexData };
+      // Vừa có điểm số trực tiếp: bản lấy định kỳ vẫn cập nhật phần còn lại, không đè điểm số
+      if (src !== 'mqtt' && prev && now - (liveIndexAt.get(indexData.symbol) ?? 0) < FRESH_WINDOW_MS) {
+        Object.assign(next, { value: prev.value, change: prev.change, changePercent: prev.changePercent });
+      }
+      return { indexes: { ...state.indexes, [indexData.symbol]: next } };
+    });
+  },
 
   setLastHeartbeat: (lastHeartbeat) => set({ lastHeartbeat }),
     }),

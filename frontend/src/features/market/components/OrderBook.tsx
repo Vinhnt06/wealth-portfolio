@@ -10,7 +10,7 @@ import { getMarketSessionInfo } from '../utils/marketHours';
 
 export function OrderBook() {
   const { wsStatus } = useDnseWebSocket();
-  const { selectedSymbol, quotes, ticks, updateQuotes } = useMarketStore();
+  const { selectedSymbol, quotes, ticks, updateQuotes, dnseLive } = useMarketStore();
   const [loading, setLoading] = useState(false);
   const [lastUpdated, setLastUpdated] = useState<string>('');
   const prevQuoteTimestampRef = useRef<number>(0);
@@ -113,8 +113,12 @@ export function OrderBook() {
               }`} />
               {sessionInfo.sessionBadge === 'PHIÊN ATC'
                 ? 'PHIÊN ĐỊNH KỲ ATC'
+                : !sessionInfo.isOpen
+                ? 'ĐÃ ĐÓNG CỬA'
+                : dnseLive
+                ? 'DNSE TRỰC TIẾP'
                 : wsStatus === 'connected'
-                ? 'LUỒNG THỜI GIAN THỰC'
+                ? 'CẬP NHẬT MỖI 2 GIÂY'
                 : 'ĐANG KẾT NỐI'}
             </span>
           </h3>

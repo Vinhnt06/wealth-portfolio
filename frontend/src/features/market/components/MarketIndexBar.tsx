@@ -7,7 +7,7 @@ import { TrendUp, TrendDown, Minus, Broadcast, WifiHigh, WifiSlash } from '@phos
 import { getMarketSessionInfo } from '../utils/marketHours';
 
 export function MarketIndexBar() {
-  const { indexes, wsStatus } = useMarketStore();
+  const { indexes, wsStatus, dnseLive } = useMarketStore();
   const indexList = Object.values(indexes);
   const sessionInfo = getMarketSessionInfo();
 
@@ -29,7 +29,7 @@ export function MarketIndexBar() {
             : 'bg-zinc-800/80 text-zinc-400 border border-zinc-700/60'
         }`}>
           {wsStatus === 'connected' ? <WifiHigh size={10} className="mr-1 inline" /> : <WifiSlash size={10} className="mr-1 inline" />}
-          {wsStatus === 'connected' ? 'THỜI GIAN THỰC' : sessionInfo.isOpen ? 'CHỜ KẾT NỐI' : 'ĐÃ ĐÓNG CỬA'}
+          {!sessionInfo.isOpen ? 'ĐÃ ĐÓNG CỬA' : dnseLive ? 'DNSE TRỰC TIẾP' : wsStatus === 'connected' ? 'CẬP NHẬT ĐỊNH KỲ' : 'CHỜ KẾT NỐI'}
         </span>
       </div>
 

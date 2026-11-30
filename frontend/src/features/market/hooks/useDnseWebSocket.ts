@@ -2,8 +2,7 @@
 
 import { useEffect, useRef, useCallback } from 'react';
 import { useMarketStore } from '../store/marketStore';
-
-const WS_URL = 'wss://ws-openapi.dnse.com.vn';
+import { isDnseTradeFresh, markDnseData, registerDnseSymbols, setDnseFocus } from '../services/dnseStream';
 
 const DEFAULT_SYMBOLS = [
   // Ngân hàng & Tài chính
@@ -32,12 +31,7 @@ let activeHookCount = 0;
 let liveStreamInterval: NodeJS.Timeout | null = null;
 let currentTrackedSymbol = '';
 let seenTradeFingerprints = new Set<string>();
-let isWsConnected = false;
-let globalWs: WebSocket | null = null;
 let globalMqttClient: any = null;
-let globalHeartbeatTimer: NodeJS.Timeout | null = null;
-let globalReconnectTimer: NodeJS.Timeout | null = null;
-let reconnectAttempt = 0;
 // Chỉ cho 1 chu kỳ chạy tại một thời điểm: nếu mạng chậm > 2s, chu kỳ cũ trả về muộn sẽ không còn ghi đè chu kỳ mới
 let streamCycleRunning = false;
 
@@ -108,6 +102,8 @@ async function runStreamCycle(state: ReturnType<typeof useMarketStore.getState>,
   }
 
   // 2. Cập nhật Khớp Lệnh Real-time & Bắn Tick cho Radar Cá Mập
+  // Đang nhận khớp lệnh trực tiếp từ DNSE thì không phát lại từ nguồn định kỳ
+  if (isDnseTradeFresh(symbol)) return;
   try {
     const trRes = await fetch(`/api/market/trades?symbol=${symbol}&limit=50`);
     const trJson = await trRes.json();
@@ -198,15 +194,6 @@ export function useDnseWebSocket(symbols: string[] = DEFAULT_SYMBOLS) {
       const data = typeof event.data === 'string' ? JSON.parse(event.data) : event.data;
       if (!data) return;
 
-      // 1. PING từ máy chủ -> Phản hồi PONG giữ kết nối
-      if (data.action === 'ping' || data.type === 'ping' || data === 'ping' || data.event === 'ping') {
-        setLastHeartbeat(Date.now());
-        if (globalWs && globalWs.readyState === WebSocket.OPEN) {
-          globalWs.send(JSON.stringify({ action: 'pong' }));
-        }
-        return;
-      }
-
       setLastHeartbeat(Date.now());
       const rawSymbol = String(data.Symbol || data.symbol || data.indexName || data.MarketID || '').toUpperCase();
 
@@ -239,7 +226,7 @@ export function useDnseWebSocket(symbols: string[] = DEFAULT_SYMBOLS) {
             totalBidVol: bids.reduce((acc: number, cur: any) => acc + cur.volume, 0) || Number(data.totalBidQtty ?? data.totalBidVol ?? 0),
             totalAskVol: asks.reduce((acc: number, cur: any) => acc + cur.volume, 0) || Number(data.totalOfferQtty ?? data.totalAskVol ?? 0),
             timestamp: Date.now(),
-          });
+          }, 'mqtt');
         }
       }
 
@@ -361,6 +348,10 @@ export function useDnseWebSocket(symbols: string[] = DEFAULT_SYMBOLS) {
     }
   }, [selectedSymbol]);
 
+  // Luồng giá trực tiếp DNSE qua máy chủ (/api/market/stream), dùng chung cho cả trang
+  useEffect(() => registerDnseSymbols(symbols), [symbols]);
+  useEffect(() => setDnseFocus(selectedSymbol || ''), [selectedSymbol]);
+
   // Main Singleton Connection & Streaming Engine
   useEffect(() => {
     activeHookCount++;
@@ -391,7 +382,6 @@ export function useDnseWebSocket(symbols: string[] = DEFAULT_SYMBOLS) {
           globalMqttClient = client;
 
           client.on('connect', () => {
-            isWsConnected = true;
             setWsStatus('connected');
             const sym = selectedSymbol || 'HPG';
 
@@ -416,6 +406,7 @@ export function useDnseWebSocket(symbols: string[] = DEFAULT_SYMBOLS) {
 
           client.on('message', (topic: string, message: any) => {
             try {
+              markDnseData();
               const str = message.toString();
               handleMessage({ data: str }, topic);
             } catch {}
@@ -449,75 +440,6 @@ export function useDnseWebSocket(symbols: string[] = DEFAULT_SYMBOLS) {
       document.addEventListener('visibilitychange', handleVisibilityChange);
     }
 
-    // Đồng thời thử kết nối WebSocket DNSE (nếu khả dụng)
-    const apiKey = process.env.NEXT_PUBLIC_DNSE_API_KEY;
-    const targetUrl = apiKey ? `${WS_URL}?token=${encodeURIComponent(apiKey)}` : WS_URL;
-
-    function connectWs() {
-      if (globalWs && (globalWs.readyState === WebSocket.OPEN || globalWs.readyState === WebSocket.CONNECTING)) {
-        return;
-      }
-
-      try {
-        const ws = new WebSocket(targetUrl);
-        globalWs = ws;
-
-        ws.onopen = () => {
-          isWsConnected = true;
-          setWsStatus('connected');
-          reconnectAttempt = 0;
-
-          const activeSymbols = Array.from(new Set([...symbols, selectedSymbol].filter(Boolean)));
-          const subTickMsg = { action: 'subscribe', channel: 'tick.G1.json', symbols: activeSymbols };
-          const subTickExtraMsg = { action: 'subscribe', channel: 'tick_extra.G1.json', symbols: activeSymbols };
-          const subTopPriceMsg = { action: 'subscribe', channel: 'top_price.G1.json', symbols: activeSymbols };
-          const subVnIndexMsg = { action: 'subscribe', channel: 'market_index.VNINDEX.json' };
-          const subVn30Msg = { action: 'subscribe', channel: 'market_index.VN30.json' };
-          const subHnxMsg = { action: 'subscribe', channel: 'market_index.HNX.json' };
-          const subUpcomMsg = { action: 'subscribe', channel: 'market_index.UPCOM.json' };
-
-          ws.send(JSON.stringify(subTickMsg));
-          ws.send(JSON.stringify(subTickExtraMsg));
-          ws.send(JSON.stringify(subTopPriceMsg));
-          ws.send(JSON.stringify(subVnIndexMsg));
-          ws.send(JSON.stringify(subVn30Msg));
-          ws.send(JSON.stringify(subHnxMsg));
-          ws.send(JSON.stringify(subUpcomMsg));
-
-          if (globalHeartbeatTimer) clearInterval(globalHeartbeatTimer);
-          globalHeartbeatTimer = setInterval(() => {
-            if (ws.readyState === WebSocket.OPEN) {
-              ws.send(JSON.stringify({ action: 'pong' }));
-            }
-          }, 120000);
-        };
-
-        ws.onmessage = handleMessage;
-
-        ws.onerror = () => {
-          isWsConnected = false;
-        };
-
-        ws.onclose = () => {
-          isWsConnected = false;
-          if (globalHeartbeatTimer) clearInterval(globalHeartbeatTimer);
-          // Tự nối lại sau delay
-          if (!globalReconnectTimer && activeHookCount > 0) {
-            const delay = Math.min(30000, 1000 * 2 ** Math.min(reconnectAttempt, 5));
-            reconnectAttempt++;
-            globalReconnectTimer = setTimeout(() => {
-              globalReconnectTimer = null;
-              connectWs();
-            }, delay);
-          }
-        };
-      } catch {
-        isWsConnected = false;
-      }
-    }
-
-    connectWs();
-
     return () => {
       activeHookCount = Math.max(0, activeHookCount - 1);
       if (typeof document !== 'undefined') {
@@ -525,18 +447,6 @@ export function useDnseWebSocket(symbols: string[] = DEFAULT_SYMBOLS) {
       }
       if (activeHookCount === 0) {
         stopGlobalStreaming();
-        if (globalReconnectTimer) {
-          clearTimeout(globalReconnectTimer);
-          globalReconnectTimer = null;
-        }
-        if (globalHeartbeatTimer) {
-          clearInterval(globalHeartbeatTimer);
-          globalHeartbeatTimer = null;
-        }
-        if (globalWs) {
-          globalWs.close();
-          globalWs = null;
-        }
         if (globalMqttClient) {
           try {
             globalMqttClient.end(true);
