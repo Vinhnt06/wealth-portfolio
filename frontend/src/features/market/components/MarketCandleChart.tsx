@@ -1304,6 +1304,13 @@ function buildGlobalTick(symbol: string, candles: CandlestickData<Time>[], volum
   };
 }
 
+// Màu của template SuperTrend Pro + KAMA
+const ST_UP_COLOR = '#26c6a4';
+const ST_DOWN_COLOR = '#f0435a';
+const ST_KAMA_COLOR = '#c8e04a';
+const ST_LEVEL_EXTEND_BARS = 15;
+const CHART_TEMPLATE_KEY = 'tv_chart_template';
+
 /** Trạng thái nến cuối để ghép giá trực tiếp; null nếu khung đang xem không phải ngày trở lên */
 function createLiveBar(key: string, candle: CandlestickData<Time>, volume: number, lastDay?: { date: string; volume: number }): LiveBarState | null {
   if (typeof candle.time !== 'string') return null;
@@ -1461,6 +1468,37 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
     }
     setTimeout(() => redrawCanvasRef.current(), 10);
   };
+
+  // Template mặc định khi mở biểu đồ: SuperTrend Pro + KAMA + khối lượng, tắt các lớp phủ khác.
+  // Chọn template khác hoặc "Tắt tất cả" thì nhớ lựa chọn đó cho lần mở sau.
+  const [chartTemplate, setChartTemplate] = useState<'st_kama' | 'custom'>('st_kama');
+  const chooseTemplate = (t: 'st_kama' | 'custom') => {
+    setChartTemplate(t);
+    try { localStorage.setItem(CHART_TEMPLATE_KEY, t); } catch {}
+  };
+  const applyStKamaTemplate = () => {
+    setShowMA8(false);
+    setShowMA21(false);
+    setShowMA144(false);
+    setShowMA233(false);
+    setShowBB(false);
+    setShowTrendlinePro(false);
+    setShowVolumeProfile(false);
+    setShowKAMA3060(false);
+    setFiboSettings((prev) => ({ ...prev, enabled: false }));
+    setActiveSubIndicator('none');
+    setShowVolume(true);
+    toggleSuperTrend(true);
+    chooseTemplate('st_kama');
+  };
+  useEffect(() => {
+    let saved: string | null = null;
+    try { saved = localStorage.getItem(CHART_TEMPLATE_KEY); } catch {}
+    if (saved === 'custom') setChartTemplate('custom');
+    else applyStKamaTemplate();
+    // chỉ chạy một lần khi mở biểu đồ
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // In-Chart Legend Collapse/Expand State (TradingView Style Arrow Toggle)
   const [isLegendCollapsed, setIsLegendCollapsed] = useState<boolean>(() => {
@@ -2084,10 +2122,10 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
 
         if (trendType === 1) {
           // Uptrend: Dải mây xanh ngọc trong suốt
-          ctx.fillStyle = 'rgba(16, 185, 129, 0.18)';
+          ctx.fillStyle = 'rgba(38, 198, 164, 0.16)';
         } else {
           // Downtrend: Dải mây đỏ trong suốt
-          ctx.fillStyle = 'rgba(239, 68, 68, 0.20)';
+          ctx.fillStyle = 'rgba(240, 67, 90, 0.18)';
         }
         ctx.fill();
 
@@ -2097,7 +2135,7 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
         for (let i = 1; i < pts.length; i++) {
           ctx.lineTo(pts[i].x, pts[i].yST);
         }
-        ctx.strokeStyle = trendType === 1 ? '#00e5ff' : '#ef4444';
+        ctx.strokeStyle = trendType === 1 ? ST_UP_COLOR : ST_DOWN_COLOR;
         ctx.lineWidth = 2.0;
         ctx.setLineDash([]);
         ctx.stroke();
@@ -2106,7 +2144,7 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
         const firstPt = pts[0];
         ctx.beginPath();
         ctx.arc(firstPt.x, firstPt.yST, 3.5, 0, Math.PI * 2);
-        ctx.fillStyle = trendType === 1 ? '#00e5ff' : '#ef4444';
+        ctx.fillStyle = trendType === 1 ? ST_UP_COLOR : ST_DOWN_COLOR;
         ctx.fill();
         ctx.strokeStyle = '#ffffff';
         ctx.lineWidth = 1.2;
@@ -2129,10 +2167,36 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
         }
       }
       if (started) {
-        ctx.strokeStyle = '#facc15';
+        ctx.strokeStyle = ST_KAMA_COLOR;
         ctx.lineWidth = 1.6;
         ctx.setLineDash([]);
         ctx.stroke();
+      }
+
+      // c. Đoạn chấm Vào / Dừng / Chốt từ nến tín hiệu kéo sang phải
+      const sig = superTrendResult.activeSignal;
+      const lastIdx = bands.length - 1;
+      const x0 = sig ? timeScale.logicalToCoordinate(sig.candleIndex as any) : null;
+      const x1 = timeScale.logicalToCoordinate((lastIdx + ST_LEVEL_EXTEND_BARS) as any);
+      if (sig && x0 !== null && x1 !== null) {
+        const levels: Array<[number, string]> = [
+          [sig.stopLossPrice, ST_DOWN_COLOR],
+          [sig.entryPrice, '#94a3b8'],
+          [sig.target1_5R, '#22c55e'],
+          [sig.target3R, '#22c55e'],
+        ];
+        ctx.lineWidth = 1;
+        ctx.setLineDash([2, 3]);
+        levels.forEach(([price, color]) => {
+          const y = series.priceToCoordinate(price);
+          if (y === null) return;
+          ctx.beginPath();
+          ctx.moveTo(x0, y);
+          ctx.lineTo(x1, y);
+          ctx.strokeStyle = color;
+          ctx.stroke();
+        });
+        ctx.setLineDash([]);
       }
 
       ctx.restore();
@@ -3726,7 +3790,7 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
 
     // SuperTrend Pro Line Series & Markers
     const stUpSeries = chart.addSeries(LineSeries, {
-      color: '#10b981',
+      color: ST_UP_COLOR,
       lineWidth: 2,
       priceFormat: { type: 'price', precision: 2, minMove: 0.05 },
       title: '',
@@ -3737,7 +3801,7 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
     stUpSeriesRef.current = stUpSeries;
 
     const stDownSeries = chart.addSeries(LineSeries, {
-      color: '#f43f5e',
+      color: ST_DOWN_COLOR,
       lineWidth: 2,
       priceFormat: { type: 'price', precision: 2, minMove: 0.05 },
       title: '',
@@ -3748,13 +3812,13 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
     stDownSeriesRef.current = stDownSeries;
 
     const kamaSeries = chart.addSeries(LineSeries, {
-      color: '#eab308',
-      lineWidth: 1,
+      color: ST_KAMA_COLOR,
+      lineWidth: 2,
       priceFormat: { type: 'price', precision: 2, minMove: 0.05 },
-      title: '',
+      title: 'KAMA',
       visible: showSuperTrend,
       priceLineVisible: false,
-      lastValueVisible: false,
+      lastValueVisible: true,
     });
     kamaSeriesRef.current = kamaSeries;
 
@@ -4609,27 +4673,12 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
     stDownSeriesRef.current?.setData(result.stDownLine);
     kamaSeriesRef.current?.setData(result.kamaLine);
 
-    // Cập nhật Markers MUA / BÁN trên nến
-    const markers: any[] = [];
-    result.allSignals.forEach((sig) => {
-      if (sig.type === 'BUY') {
-        markers.push({
-          time: sig.time,
-          position: 'belowBar',
-          color: '#10b981',
-          shape: 'arrowUp',
-          text: 'MUA ★',
-        });
-      } else {
-        markers.push({
-          time: sig.time,
-          position: 'aboveBar',
-          color: '#f43f5e',
-          shape: 'arrowDown',
-          text: 'BÁN ★',
-        });
-      }
-    });
+    // Markers MUA / BÁN; quy tắc dấu ★ và số liệu kiểm chứng ở SuperTrendSignal.confirmed
+    const markers: any[] = result.allSignals.map((sig) =>
+      sig.type === 'BUY'
+        ? { time: sig.time, position: 'belowBar', color: ST_UP_COLOR, shape: 'arrowUp', text: sig.confirmed ? 'MUA ★' : 'MUA' }
+        : { time: sig.time, position: 'aboveBar', color: ST_DOWN_COLOR, shape: 'arrowDown', text: sig.confirmed ? 'BÁN ★' : 'BÁN' }
+    );
 
     try {
       stMarkersPluginRef.current?.setMarkers(markers);
@@ -4643,52 +4692,28 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
     });
     stPriceLinesRef.current = [];
 
-    // Vẽ 4 PriceLines cho chiến lược R:R nếu có tín hiệu gần nhất
-    if (result.latestSignal) {
-      const sig = result.latestSignal;
-      try {
-        const plEntry = candlestickSeries.createPriceLine({
-          price: sig.entryPrice,
-          color: '#94a3b8',
-          lineWidth: 1,
-          lineStyle: LineStyle.Dashed,
-          axisLabelVisible: true,
-          title: `Vào: ${sig.entryPrice.toFixed(2)}`,
-        });
-
-        const plStop = candlestickSeries.createPriceLine({
-          price: sig.stopLossPrice,
-          color: '#f43f5e',
-          lineWidth: 1,
-          lineStyle: LineStyle.Dashed,
-          axisLabelVisible: true,
-          title: `ST↑ dừng ${sig.riskPercent}%: ${sig.stopLossPrice.toFixed(2)}`,
-        });
-
-        const plTarget15 = candlestickSeries.createPriceLine({
-          price: sig.target1_5R,
-          color: '#06b6d4',
-          lineWidth: 1,
-          lineStyle: LineStyle.Dashed,
-          axisLabelVisible: true,
-          title: `Chốt 1.5R: ${sig.target1_5R.toFixed(2)}`,
-        });
-
-        const plTarget3 = candlestickSeries.createPriceLine({
-          price: sig.target3R,
-          color: '#10b981',
-          lineWidth: 1,
-          lineStyle: LineStyle.Dashed,
-          axisLabelVisible: true,
-          title: `Chốt 3R: ${sig.target3R.toFixed(2)}`,
-        });
-
-        stPriceLinesRef.current = [plEntry, plStop, plTarget15, plTarget3];
-      } catch (err) {
-        console.warn('SuperTrend PriceLines creation safe error:', err);
+    // Nhãn trên trục giá; đoạn chấm ngắn từ nến tín hiệu được vẽ trên canvas (vẽ cả dòng thì rối biểu đồ)
+    const label = (price: number, color: string, title: string) =>
+      candlestickSeries.createPriceLine({ price, color, lineWidth: 1, lineStyle: LineStyle.Dotted, lineVisible: false, axisLabelVisible: true, title });
+    try {
+      const up = result.currentTrend === 1;
+      const lines = [
+        label(result.currentValue, up ? ST_UP_COLOR : ST_DOWN_COLOR, `${up ? 'ST↑' : 'ST↓'} · dừng ${result.distancePct > 0 ? '+' : ''}${result.distancePct}%`),
+      ];
+      const sig = result.activeSignal;
+      if (sig) {
+        lines.push(
+          label(sig.stopLossPrice, ST_DOWN_COLOR, 'Dừng'),
+          label(sig.entryPrice, '#94a3b8', 'Vào'),
+          label(sig.target1_5R, '#22c55e', 'Chốt 1.5R'),
+          label(sig.target3R, '#22c55e', 'Chốt 3R')
+        );
       }
-      setTimeout(() => redrawCanvasRef.current(), 10);
+      stPriceLinesRef.current = lines;
+    } catch (err) {
+      console.warn('SuperTrend PriceLines creation safe error:', err);
     }
+    setTimeout(() => redrawCanvasRef.current(), 10);
   }, [showSuperTrend, superTrendSettings, dataVersion, resolution, selectedSymbol]);
 
   // ── 4. 60fps Real-Time WebSocket Tick Update (Smooth & No Re-fetch) ────────
@@ -6408,6 +6433,8 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
                   ? 'Sức Mạnh Giá RS'
                   : activeSubIndicator === 'general_template'
                   ? 'Đánh Giá Kỹ Thuật'
+                  : chartTemplate === 'st_kama'
+                  ? 'SuperTrend + KAMA'
                   : 'Bộ Template'}
               </span>
               <CaretDown size={11} className={`text-zinc-400 transition-transform ${showTemplatesModal ? 'rotate-180' : ''}`} />
@@ -6440,9 +6467,35 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
                   </div>
 
                   <div className="flex flex-col gap-1">
+                    {/* Preset mặc định: SuperTrend Pro + KAMA */}
+                    <button
+                      onClick={() => {
+                        applyStKamaTemplate();
+                        setShowTemplatesModal(false);
+                      }}
+                      className={`flex items-center justify-between px-2.5 py-2 rounded-lg text-left font-mono transition-all border ${
+                        chartTemplate === 'st_kama'
+                          ? 'bg-emerald-500/15 border-emerald-500/50 text-emerald-200 shadow-sm'
+                          : 'bg-zinc-950/60 border-zinc-800 hover:bg-zinc-800/80 hover:border-emerald-500/30 text-zinc-200'
+                      }`}
+                    >
+                      <div className="flex flex-col">
+                        <span className="font-semibold text-xs text-zinc-100 flex items-center gap-1.5">
+                          <Sparkle size={13} className="text-emerald-400" weight="fill" />
+                          SuperTrend Pro + KAMA
+                        </span>
+                        <span className="text-[10px] text-zinc-400">Mặc định · MUA/BÁN khi ST đảo chiều · MUA ★ = đảo chiều sớm</span>
+                      </div>
+                      <span className={`text-[10px] px-2 py-0.5 rounded font-bold ml-2 shrink-0 ${
+                        chartTemplate === 'st_kama' ? 'bg-emerald-500 text-zinc-950' : 'bg-zinc-800 text-zinc-500'
+                      }`}>
+                        {chartTemplate === 'st_kama' ? 'BẬT' : 'TẮT'}
+                      </span>
+                    </button>
                     {/* Preset 0: Hệ Thống Đánh Giá Kỹ Thuật */}
                     <button
                       onClick={() => {
+                        chooseTemplate('custom');
                         const nextState = activeSubIndicator === 'general_template' ? 'none' : 'general_template';
                         setActiveSubIndicator(nextState);
                         setShowKAMA3060(nextState === 'general_template');
@@ -6471,6 +6524,7 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
                     {/* Preset 1: Bộ Chỉ Báo Sức Mạnh Giá RS */}
                     <button
                       onClick={() => {
+                        chooseTemplate('custom');
                         setActiveSubIndicator(activeSubIndicator === 'rs_template' ? 'none' : 'rs_template');
                         setIsSubChartCollapsed(false);
                         setShowTemplatesModal(false);
@@ -6498,6 +6552,7 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
                     {/* Preset 2: Minervini Trend Template */}
                     <button
                       onClick={() => {
+                        chooseTemplate('custom');
                         setShowMA8(false);
                         setShowMA21(false);
                         setShowMA144(true);
@@ -6518,6 +6573,7 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
                     {/* Preset 3: Fibonacci Trend Ribbon */}
                     <button
                       onClick={() => {
+                        chooseTemplate('custom');
                         setShowMA8(true);
                         setShowMA21(true);
                         setShowMA144(true);
@@ -6536,6 +6592,7 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
                     {/* Preset 4: Smart Money Whale Flow */}
                     <button
                       onClick={() => {
+                        chooseTemplate('custom');
                         setActiveSubIndicator('mfi');
                         setShowVolumeProfile(true);
                         setShowVolume(true);
@@ -6553,6 +6610,7 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
                     {/* Preset 5: Clear All Templates */}
                     <button
                       onClick={() => {
+                        chooseTemplate('custom');
                         setActiveSubIndicator('none');
                         setShowBB(false);
                         setShowSuperTrend(false);
@@ -7372,68 +7430,46 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
                     </div>
                   )}
 
-                  {/* Row 3.5: SuperTrend Pro Legend HUD (Tối giản hóa hình học - Giảm bớt text rườm rà) */}
-                  {showSuperTrend && superTrendResult && (
-                    <div className="flex items-center gap-1.5 flex-wrap text-[10px] font-mono pointer-events-auto select-none py-0.5">
-                      {/* Trend Status Pill */}
-                      <span className={`px-1.5 py-0.2 rounded-md font-bold flex items-center gap-1 border shadow-sm ${
-                        superTrendResult.currentTrend === 1
-                          ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40 shadow-[0_0_8px_rgba(16,185,129,0.2)]'
-                          : 'bg-rose-500/15 text-rose-300 border-rose-500/40 shadow-[0_0_8px_rgba(244,63,94,0.2)]'
-                      }`}>
-                        <span className={`w-1.5 h-1.5 rounded-full ${superTrendResult.currentTrend === 1 ? 'bg-emerald-400' : 'bg-rose-400'} animate-pulse`} />
-                        {superTrendResult.currentTrend === 1 ? 'ST↑' : 'ST↓'} {superTrendResult.currentValue.toFixed(2)}
-                      </span>
-
-                      {superTrendResult.latestSignal && (
-                        <>
-                          {/* Entry Pill */}
-                          <span className="px-1.5 py-0.2 rounded-md bg-zinc-800/80 text-zinc-200 border border-zinc-700/80 font-bold flex items-center gap-1">
-                            <span className="text-zinc-500 text-[9px]">VÀO</span>
-                            {superTrendResult.latestSignal.entryPrice.toFixed(2)}
+                  {/* Row 3.5: SuperTrend Pro + KAMA (cùng cách ghi với template mẫu) */}
+                  {showSuperTrend && superTrendResult && (() => {
+                    const r = superTrendResult;
+                    const sig = r.activeSignal;
+                    const vn = (v: number) => v.toFixed(2).replace('.', ',');
+                    const up = r.currentTrend === 1;
+                    return (
+                      <>
+                        <div className="flex items-center gap-x-2 gap-y-0.5 flex-wrap text-[11px] font-mono pointer-events-auto select-none py-0.5">
+                          <span className="w-1.5 h-1.5 rounded-full inline-block" style={{ background: up ? ST_UP_COLOR : ST_DOWN_COLOR }} />
+                          <span className="font-bold" style={{ color: ST_UP_COLOR }}>SuperTrend Pro</span>
+                          <span className="font-bold" style={{ color: up ? ST_UP_COLOR : ST_DOWN_COLOR }}>
+                            {up ? 'ST↑' : 'ST↓'} · dừng {r.distancePct > 0 ? '+' : ''}{r.distancePct.toFixed(1).replace('.', ',')}%:{vn(r.currentValue)}
                           </span>
-
-                          {/* Stop Loss Pill */}
-                          <span className="px-1.5 py-0.2 rounded-md bg-rose-500/10 text-rose-300 border border-rose-500/30 font-bold flex items-center gap-1">
-                            <span className="text-rose-400/80 text-[9px]">SL</span>
-                            {superTrendResult.latestSignal.stopLossPrice.toFixed(2)}
-                            <span className="text-rose-400/70 text-[9px]">({superTrendResult.latestSignal.riskPercent}%)</span>
-                          </span>
-
-                          {/* 1.5R Target Pill */}
-                          <span className="px-1.5 py-0.2 rounded-md bg-cyan-500/10 text-cyan-300 border border-cyan-500/30 font-bold flex items-center gap-1">
-                            <span className="text-cyan-400/80 text-[9px]">1.5R</span>
-                            {superTrendResult.latestSignal.target1_5R.toFixed(2)}
-                          </span>
-
-                          {/* 3.0R Target Pill */}
-                          <span className="px-1.5 py-0.2 rounded-md bg-emerald-500/10 text-emerald-300 border border-emerald-500/30 font-bold flex items-center gap-1">
-                            <span className="text-emerald-400/80 text-[9px]">3R</span>
-                            {superTrendResult.latestSignal.target3R.toFixed(2)}
-                          </span>
-                        </>
-                      )}
-
-                      {/* KAMA Pill */}
-                      {superTrendResult.currentKama !== undefined && (
-                        <span className="px-1.5 py-0.2 rounded-md bg-amber-500/10 text-amber-300 border border-amber-500/30 font-bold flex items-center gap-1">
-                          <span className="text-amber-400/80 text-[9px]">KAMA</span>
-                          {superTrendResult.currentKama.toFixed(2)}
-                        </span>
-                      )}
-
-                      {/* Performance Mini Pill Button */}
-                      <button
-                        type="button"
-                        onClick={() => setShowSuperTrendModal(true)}
-                        className="px-2 py-0.2 rounded-md bg-zinc-800/90 hover:bg-emerald-500/20 text-emerald-400 hover:text-emerald-300 border border-emerald-500/30 transition-all font-bold cursor-pointer flex items-center gap-1 shadow-sm ml-0.5"
-                        title="Bấm để xem Thước đo R:R & Đánh giá Sức mạnh Chiến lược"
-                      >
-                        <Sparkle size={10} weight="fill" className="text-amber-400" />
-                        {superTrendResult.backtest.winRate}% Win ⚡
-                      </button>
-                    </div>
-                  )}
+                          {sig && (
+                            <>
+                              <span className="text-zinc-300">Vào:<strong>{vn(sig.entryPrice)}</strong></span>
+                              <span style={{ color: ST_DOWN_COLOR }}>Dừng:<strong>{vn(sig.stopLossPrice)}</strong></span>
+                              <span className="text-emerald-400">Chốt 1.5R:<strong>{vn(sig.target1_5R)}</strong></span>
+                              <span className="text-emerald-400">Chốt 3R:<strong>{vn(sig.target3R)}</strong></span>
+                            </>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => setShowSuperTrendModal(true)}
+                            className="px-1.5 rounded bg-zinc-800/90 hover:bg-emerald-500/20 text-zinc-300 hover:text-emerald-300 border border-zinc-700 transition-colors cursor-pointer text-[10px]"
+                            title="Kết quả kiểm chứng lệnh MUA của SuperTrend trên mã này"
+                          >
+                            Thắng {r.backtest.winRate}%
+                          </button>
+                        </div>
+                        {r.currentKama !== undefined && (
+                          <div className="flex items-center gap-1.5 text-[11px] font-mono select-none">
+                            <span className="w-1.5 h-1.5 rounded-full inline-block" style={{ background: ST_KAMA_COLOR }} />
+                            <span className="font-bold" style={{ color: ST_KAMA_COLOR }}>KAMA {vn(r.currentKama)}</span>
+                          </div>
+                        )}
+                      </>
+                    );
+                  })()}
 
                   {/* Row 4: Trendline Pro Support / Resistance & Fib Xiên (Matching TradingView master) */}
                   {showTrendlinePro && trendlineProData && (

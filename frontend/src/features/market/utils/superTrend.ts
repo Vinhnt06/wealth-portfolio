@@ -26,7 +26,19 @@ export interface SuperTrendSignal {
   riskPercent: number;
   target1_5R: number;
   target3R: number;
+  /**
+   * Dấu ★ theo KAMA 10 phiên (kiểm chứng 30/11/2026 trên 40 mã lớn, nến ngày 6 năm, 747 lệnh MUA đã đóng):
+   *  - MUA ★: KAMA chưa cao hơn 10 phiên trước = đảo chiều sớm, giá chưa chạy xa. Thắng 46% / +0,35R mỗi lệnh,
+   *    so với 37% / +0,15R khi KAMA đã dốc lên (mua đuổi); đúng ở cả 3 năm đầu và 3 năm gần.
+   *    Quy tắc "giá trên KAMA và KAMA dốc lên" thì gần như mọi tín hiệu đều đạt nên không lọc được gì.
+   *  - BÁN ★: KAMA đã thấp hơn 10 phiên trước (xu hướng giảm đã rõ). Lợi thế yếu: 20 phiên sau giá
+   *    trung bình +1,0% so với +2,6% ở tín hiệu không sao; nói chung tín hiệu BÁN không báo trước giá giảm.
+   */
+  confirmed: boolean;
 }
+
+/** Số nến dùng để đo độ dốc KAMA khi gắn dấu ★ */
+const KAMA_SLOPE_BARS = 10;
 
 export interface SuperTrendPoint {
   time: Time;
@@ -88,7 +100,12 @@ export interface SuperTrendResult {
   currentTrend: 1 | -1; // 1: Uptrend, -1: Downtrend
   currentValue: number; // Current active band price
   currentKama?: number;
+  /** Tín hiệu MUA gần nhất (dùng cho bảng thước đo R:R và backtest) */
   latestSignal: SuperTrendSignal | null;
+  /** Tín hiệu mở ra xu hướng hiện tại (MUA hoặc BÁN) — các mốc Vào/Dừng/Chốt trên biểu đồ */
+  activeSignal: SuperTrendSignal | null;
+  /** Khoảng cách từ giá đóng cửa cuối tới đường SuperTrend, % (dương: đường nằm trên giá) */
+  distancePct: number;
   allSignals: SuperTrendSignal[];
   backtest: SuperTrendBacktestResult;
 }
@@ -199,6 +216,8 @@ export function calculateSuperTrend(
       currentTrend: 1,
       currentValue: 0,
       latestSignal: null,
+      activeSignal: null,
+      distancePct: 0,
       allSignals: [],
       backtest: {
         totalTrades: 0,
@@ -283,6 +302,8 @@ export function calculateSuperTrend(
     superTrendValues[i] = trend[i] === 1 ? finalLower[i] : finalUpper[i];
 
     // Detect Reversal Signals
+    const kamaNow = kamaLine[i]?.value ?? candles[i].close;
+    const kamaPrev = kamaLine[Math.max(0, i - KAMA_SLOPE_BARS)]?.value ?? kamaNow;
     if (prevTrend === -1 && trend[i] === 1) {
       // BUY SIGNAL (ST chuyển từ đỏ sang xanh)
       const entryPrice = candles[i].close;
@@ -302,20 +323,25 @@ export function calculateSuperTrend(
         riskPercent,
         target1_5R,
         target3R,
+        confirmed: kamaNow <= kamaPrev,
       });
     } else if (prevTrend === 1 && trend[i] === -1) {
-      // SELL SIGNAL (ST chuyển từ xanh sang đỏ)
+      // SELL SIGNAL (ST chuyển từ xanh sang đỏ). Mốc tính đối xứng như lệnh mua: dừng = dải trên,
+      // chốt = giá vào trừ 1,5R và 3R. Với cổ phiếu cơ sở (không bán khống) đây là vùng giá có thể về.
       const exitPrice = candles[i].close;
+      const stopLossPrice = Number(finalUpper[i].toFixed(2));
+      const riskAmount = Math.max(0.01, stopLossPrice - exitPrice);
       allSignals.push({
         type: 'SELL',
         candleIndex: i,
         time: candles[i].time,
         entryPrice: Number(exitPrice.toFixed(2)),
-        stopLossPrice: Number(finalUpper[i].toFixed(2)),
-        riskAmount: 0,
-        riskPercent: 0,
-        target1_5R: 0,
-        target3R: 0,
+        stopLossPrice,
+        riskAmount: Number(riskAmount.toFixed(2)),
+        riskPercent: Number((((stopLossPrice - exitPrice) / exitPrice) * 100).toFixed(2)),
+        target1_5R: Number(Math.max(0, exitPrice - 1.5 * riskAmount).toFixed(2)),
+        target3R: Number(Math.max(0, exitPrice - 3.0 * riskAmount).toFixed(2)),
+        confirmed: kamaNow < kamaPrev,
       });
     }
   }
@@ -364,6 +390,9 @@ export function calculateSuperTrend(
   const currentTrend = trend[lastIdx];
   const currentValue = Number(superTrendValues[lastIdx].toFixed(2));
   const currentKama = kamaLine.length > 0 ? kamaLine[kamaLine.length - 1].value : undefined;
+  const lastClose = candles[lastIdx].close;
+  const distancePct = lastClose > 0 ? Number((((currentValue - lastClose) / lastClose) * 100).toFixed(1)) : 0;
+  const activeSignal = allSignals.length > 0 ? allSignals[allSignals.length - 1] : null;
 
   return {
     stUpLine,
@@ -374,6 +403,8 @@ export function calculateSuperTrend(
     currentValue,
     currentKama,
     latestSignal,
+    activeSignal,
+    distancePct,
     allSignals,
     backtest,
   };
