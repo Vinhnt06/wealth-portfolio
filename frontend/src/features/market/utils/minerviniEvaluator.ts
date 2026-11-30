@@ -3,10 +3,8 @@ import universeRules from '../data/screenerUniverseRules.json';
 
 /** Ngưỡng rổ cổ phiếu đủ chuẩn (dùng chung với scripts/cron_scan_minervini.js) */
 export const VN_UNIVERSE_RULES = {
-  minAvgValue20B: universeRules.minAvgValue20B,
-  minAvgValue10B: universeRules.minAvgValue10B,
-  minMedianValue10B: universeRules.minMedianValue10B,
-  minSessionValue5B: universeRules.minSessionValue5B,
+  minAvgVol20: universeRules.minAvgVol20,
+  minMedianVol10: universeRules.minMedianVol10,
   minMktCapB: universeRules.minMktCapB,
 };
 
@@ -106,15 +104,14 @@ export function calcMarketCapT(symbol: string, priceK: number, listedSharesM?: n
   return Math.round(sharesM * priceK);
 }
 
-/** Mã có thuộc rổ đủ chuẩn (GTGD TB20 và vốn hoá) không — dùng cho dữ liệu đã lưu không còn nến gốc. */
+/** Mã có thuộc rổ đủ chuẩn (khối lượng TB20 và vốn hoá) không — dùng cho dữ liệu đã lưu không còn nến gốc. */
 export function passesVnInvestableUniverse(
-  item: Pick<MinerviniScreenerItem, 'symbol' | 'price' | 'avgVol20' | 'avgVal20B' | 'listedSharesM'>
+  item: Pick<MinerviniScreenerItem, 'symbol' | 'price' | 'avgVol20' | 'liqVol20' | 'listedSharesM'>
 ): boolean {
   const priceK = (item.price || 0) / 1000;
-  const avgValue20B =
-    typeof item.avgVal20B === 'number' ? item.avgVal20B : ((item.avgVol20 ?? 0) * priceK) / 1_000_000;
+  const vol20 = item.liqVol20 ?? item.avgVol20 ?? 0;
   const mktCap = calcMarketCapT(item.symbol, priceK, item.listedSharesM);
-  return avgValue20B >= VN_UNIVERSE_RULES.minAvgValue20B && mktCap >= VN_UNIVERSE_RULES.minMktCapB;
+  return vol20 >= VN_UNIVERSE_RULES.minAvgVol20 && mktCap >= VN_UNIVERSE_RULES.minMktCapB;
 }
 
 /** Nến cuối có phải phiên HÔM NAY đang giao dịch dở (chưa đóng cửa) không */
@@ -395,37 +392,32 @@ export function analyzeRawStockCandles(params: {
   const priceVnd = Math.round(priceK * 1000);
   const mktCapT = calcMarketCapT(symbol, priceK, listedSharesM);
 
-  // Rổ đủ chuẩn chống thao túng, đo bằng GIÁ TRỊ giao dịch (tỷ VND/phiên) — đặc thù TTCK Việt Nam:
-  // đo bằng số CP thì mã penny vài nghìn đồng dễ lọt, còn mã giá cao (ít CP/phiên) bị loại oan.
-  // - GTGD TB 20 phiên và TB 10 phiên ≥ minAvgValue
-  // - Trung vị 10 phiên ≥ minMedianValue10B và phiên thấp nhất trong 5 phiên ≥ minSessionValue5B
-  //   (loại mã quay tay 1-2 phiên rồi tắt thanh khoản)
+  // Rổ đủ chuẩn: thanh khoản đo bằng KHỐI LƯỢNG (cổ phiếu/phiên), ngưỡng ở screenerUniverseRules.json
+  // - Khối lượng TB 20 phiên ≥ minAvgVol20
+  // - Trung vị 10 phiên ≥ minMedianVol10 và 10 phiên gần nhất phiên nào cũng khớp lệnh
+  //   (loại mã bùng khối lượng 1-2 phiên rồi tắt thanh khoản)
   // - Vốn hoá thật ≥ minMktCapB
-  // Phiên hôm nay chưa đóng cửa thì không tính (giá trị buổi sáng luôn nhỏ, sẽ loại oan).
+  // Phiên hôm nay chưa đóng cửa thì không tính (khối lượng buổi sáng luôn nhỏ, sẽ loại oan).
   const liqEnd = lastBarInProgress && len > 21 ? len - 1 : len;
-  const dayValueB = (idx: number) => ((volumes[idx] || 0) * closes[idx]) / 1_000_000;
-  const valuesOver = (n: number) => {
-    const out: number[] = [];
-    for (let idx = Math.max(0, liqEnd - n); idx < liqEnd; idx++) out.push(dayValueB(idx));
-    return out;
-  };
+  const lastVols = (n: number) => volumes.slice(Math.max(0, liqEnd - n), liqEnd).map((v) => v || 0);
   const mean = (arr: number[]) => arr.reduce((a, b) => a + b, 0) / Math.max(1, arr.length);
-  const val20 = valuesOver(20);
-  const val10 = valuesOver(10);
-  const avgValue20B = mean(val20);
-  const avgValue10B = mean(val10);
-  const medianValue10B = [...val10].sort((a, b) => a - b)[Math.floor(val10.length / 2)] || 0;
-  const minValue5B = Math.min(...valuesOver(5));
-  let noZeroVolLiq = true;
-  for (let idx = Math.max(0, liqEnd - 10); idx < liqEnd; idx++) if ((volumes[idx] || 0) <= 0) noZeroVolLiq = false;
+  const meanValueB = (n: number) => {
+    let sum = 0;
+    const from = Math.max(0, liqEnd - n);
+    for (let idx = from; idx < liqEnd; idx++) sum += ((volumes[idx] || 0) * closes[idx]) / 1_000_000;
+    return sum / Math.max(1, liqEnd - from);
+  };
+  const avgValue20B = meanValueB(20);
+  const avgValue10B = meanValueB(10);
+  const vol10 = lastVols(10);
+  const liqVol20 = mean(lastVols(20));
+  const medianVol10 = [...vol10].sort((a, b) => a - b)[Math.floor(vol10.length / 2)] || 0;
 
   const R = VN_UNIVERSE_RULES;
   const isVnLiquidStandard =
-    noZeroVolLiq &&
-    avgValue20B >= R.minAvgValue20B &&
-    avgValue10B >= R.minAvgValue10B &&
-    medianValue10B >= R.minMedianValue10B &&
-    minValue5B >= R.minSessionValue5B &&
+    vol10.every((v) => v > 0) &&
+    liqVol20 >= R.minAvgVol20 &&
+    medianVol10 >= R.minMedianVol10 &&
     mktCapT >= R.minMktCapB;
 
   const p1W = len > 5 ? Math.round(((priceK - closes[len - 1 - 5]) / closes[len - 1 - 5]) * 10000) / 100 : chgPct;
@@ -459,6 +451,7 @@ export function analyzeRawStockCandles(params: {
     changePct: chgPct,
     volume: vol,
     avgVol20: Math.round(avgVol20),
+    liqVol20: Math.round(liqVol20),
     avgVal20B: Math.round(avgValue20B * 100) / 100,
     avgVal10B: Math.round(avgValue10B * 100) / 100,
     listedSharesM: listedSharesM && listedSharesM > 0 ? Math.round(listedSharesM * 100) / 100 : undefined,
@@ -524,7 +517,7 @@ export function assignCrossSectionalRsAndEvaluate(items: MinerviniScreenerItem[]
 
   withRaw.sort((a, b) => (b.rawRsScore ?? 0) - (a.rawRsScore ?? 0));
 
-  // Rổ chuẩn (Benchmark Universe) để tính phân vị RS Rating 1-99: chỉ các mã đủ GTGD & vốn hoá
+  // Rổ chuẩn (Benchmark Universe) để tính phân vị RS Rating 1-99: chỉ các mã đủ khối lượng & vốn hoá
   // (chống nhiễu từ các mã bo cung / vốn hoá nhỏ)
   const benchmarkScores = withRaw.filter((it) => passesVnInvestableUniverse(it)).map((it) => it.rawRsScore ?? 0);
 

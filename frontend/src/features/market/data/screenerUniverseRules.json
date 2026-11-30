@@ -1,9 +1,8 @@
 {
-  "_note": "Rổ cổ phiếu đủ chuẩn cho bộ lọc Minervini (dùng chung cho app và scripts/cron_scan_minervini.js). Thanh khoản đo bằng GIÁ TRỊ giao dịch (tỷ VND/phiên), không đo bằng số cổ phiếu, để mã giá thấp không lọt và mã giá cao không bị loại oan.",
-  "minAvgValue20B": 5,
-  "minAvgValue10B": 5,
-  "minMedianValue10B": 3,
-  "minSessionValue5B": 1,
+  "_note": "Rổ cổ phiếu đủ chuẩn cho bộ lọc Minervini (dùng chung cho app và scripts/cron_scan_minervini.js). Thanh khoản đo bằng KHỐI LƯỢNG (cổ phiếu/phiên): TB 20 phiên, trung vị 10 phiên (loại mã bùng 1-2 phiên rồi tắt), và 10 phiên gần nhất phiên nào cũng có khớp lệnh. Vốn hoá giữ để chặn mã nhỏ dễ bị thao túng. Đổi luật thì tăng version để app tự quét lại.",
+  "version": 2,
+  "minAvgVol20": 100000,
+  "minMedianVol10": 50000,
   "minMktCapB": 1000,
   "sectorMinAvgValue20B": 0.5,
   "_noteSector": "Sức mạnh ngành (thuận/ngược gió) đo trên mọi mã có GTGD TB20 ≥ sectorMinAvgValue20B tỷ/phiên, rộng hơn rổ bộ lọc."

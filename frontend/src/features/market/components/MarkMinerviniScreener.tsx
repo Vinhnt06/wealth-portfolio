@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   Sparkle,
   Funnel,
@@ -58,13 +58,13 @@ export const MarkMinerviniScreener: React.FC = () => {
   const [mainViewMode, setMainViewMode] = useState<ViewMode>('table');
   const [sectorSortBy, setSectorSortBy] = useState<SectorSortOption>('rs');
 
-  // Filter states (Mặc định chống thao túng TTCK Việt Nam: GTGD TB 20 phiên ≥ 5 tỷ/phiên & Vốn hóa thật ≥ 1.000 Tỷ VNĐ)
-  const DEFAULT_MIN_VALUE_B = VN_UNIVERSE_RULES.minAvgValue20B;
+  // Filter states (mặc định theo screenerUniverseRules.json: khối lượng TB 20 phiên & vốn hóa thật)
+  const DEFAULT_MIN_VOL = VN_UNIVERSE_RULES.minAvgVol20;
   const DEFAULT_MIN_CAP_B = VN_UNIVERSE_RULES.minMktCapB;
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedSector, setSelectedSector] = useState<string>('all');
   const [selectedExchange, setSelectedExchange] = useState<string>('all');
-  const [minAvgVal20B, setMinAvgVal20B] = useState<number>(DEFAULT_MIN_VALUE_B);
+  const [minAvgVol20, setMinAvgVol20] = useState<number>(DEFAULT_MIN_VOL);
   const [minMktCapT, setMinMktCapT] = useState<number>(DEFAULT_MIN_CAP_B);
   const [volSignalFilter, setVolSignalFilter] = useState<string>('all');
   const [minRs, setMinRs] = useState<number>(70);
@@ -95,10 +95,16 @@ export const MarkMinerviniScreener: React.FC = () => {
     scannedAtText?: string;
     session?: string;
     sessionLabel?: string;
+    isRefreshing?: boolean;
+    refreshFailed?: boolean;
     stage2Count?: number;
     leadersCount?: number;
     source?: string;
   } | null>(null);
+
+  // Thời điểm quét của dữ liệu đang hiện: máy chủ khác đang quét dở trả bản cũ hơn thì tạm bỏ qua.
+  // Máy chủ đó quét lỗi (không còn đang quét) thì vẫn nhận, để giá không đứng yên.
+  const shownScanAt = useRef(0);
 
   const fetchScreenerData = async (forceRefresh = false, isBackground = false) => {
     if (!isBackground) {
@@ -110,13 +116,16 @@ export const MarkMinerviniScreener: React.FC = () => {
         : '/api/market/minervini/screener?stage2=false&minRS=1';
       const res = await fetch(url);
       const data = await res.json();
-      if (data.success && Array.isArray(data.data)) {
+      const scannedAt: number = data.scanMeta?.scannedAt ?? 0;
+      const olderWhileScanning = scannedAt < shownScanAt.current && Boolean(data.scanMeta?.isRefreshing);
+      if (data.success && Array.isArray(data.data) && !olderWhileScanning) {
+        shownScanAt.current = scannedAt;
         let enrichedItems = data.data.map((it: MinerviniScreenerItem) => ({
           ...it,
           sector: SECTOR_MAPPING[it.symbol] || it.sector || 'Khác',
         }));
 
-        // Restore and merge custom scanned symbols from localStorage (chỉ giữ các mã thuộc rổ đủ chuẩn GTGD & vốn hoá)
+        // Restore and merge custom scanned symbols from localStorage (chỉ giữ các mã thuộc rổ đủ chuẩn khối lượng & vốn hoá)
         try {
           if (typeof window !== 'undefined') {
             const saved: string[] = JSON.parse(localStorage.getItem('yourfin_minervini_custom_scans') || '[]');
@@ -218,7 +227,7 @@ export const MarkMinerviniScreener: React.FC = () => {
           });
           setSearchQuery(sym);
 
-          // Chỉ lưu vào bộ lọc đối với cổ phiếu thuộc rổ đủ chuẩn (GTGD & vốn hoá)
+          // Chỉ lưu vào bộ lọc đối với cổ phiếu thuộc rổ đủ chuẩn (khối lượng & vốn hoá)
           try {
             if (typeof window !== 'undefined') {
               const saved: string[] = JSON.parse(localStorage.getItem('yourfin_minervini_custom_scans') || '[]');
@@ -236,7 +245,7 @@ export const MarkMinerviniScreener: React.FC = () => {
             score: newItem.criteriaPassed,
             rsRating: newItem.rsRating,
             isStage2: false,
-            message: `${sym} không đưa vào bộ lọc vì thanh khoản hoặc vốn hoá thấp: giao dịch TB 20 phiên ${(newItem.avgVal20B ?? 0).toLocaleString('vi-VN')} tỷ/phiên, vốn hoá ${(newItem.mktCapT || 0).toLocaleString('vi-VN')} tỷ (cần từ ${DEFAULT_MIN_VALUE_B} tỷ/phiên và ${DEFAULT_MIN_CAP_B.toLocaleString('vi-VN')} tỷ).`,
+            message: `${sym} không đưa vào bộ lọc vì thanh khoản hoặc vốn hoá thấp: khối lượng TB 20 phiên ${(newItem.liqVol20 ?? newItem.avgVol20 ?? 0).toLocaleString('vi-VN')} CP/phiên, vốn hoá ${(newItem.mktCapT || 0).toLocaleString('vi-VN')} tỷ (cần từ ${DEFAULT_MIN_VOL.toLocaleString('vi-VN')} CP/phiên, trung vị 10 phiên từ ${VN_UNIVERSE_RULES.minMedianVol10.toLocaleString('vi-VN')} CP và vốn hoá từ ${DEFAULT_MIN_CAP_B.toLocaleString('vi-VN')} tỷ).`,
           });
         } else if (newItem.isStage2Eligible) {
           setScanFeedback({
@@ -404,14 +413,12 @@ export const MarkMinerviniScreener: React.FC = () => {
 
       return mergedItem;
     }).filter((item) => {
-      // Loại bỏ cổ phiếu GTGD thấp hoặc vốn hóa nhỏ khỏi toàn bộ Bộ lọc, Top Leaders & Top Ngành (ngay cả khi RS = 99)
-      const avgValueB =
-        typeof item.avgVal20B === 'number' ? item.avgVal20B : ((item.avgVol20 ?? 0) * (item.price / 1000)) / 1_000_000;
-      if (minAvgVal20B > 0 && avgValueB < minAvgVal20B) return false;
+      // Loại cổ phiếu khối lượng thấp hoặc vốn hóa nhỏ khỏi toàn bộ Bộ lọc, Top Leaders & Top Ngành (ngay cả khi RS = 99)
+      if (minAvgVol20 > 0 && (item.liqVol20 ?? item.avgVol20 ?? 0) < minAvgVol20) return false;
       if (minMktCapT > 0 && (item.mktCapT || 0) < minMktCapT) return false;
       return true;
     });
-  }, [items, ticks, minAvgVal20B, minMktCapT]);
+  }, [items, ticks, minAvgVol20, minMktCapT]);
 
   // Quyết định mua lấy từ CÙNG nguồn với trang chi tiết mã (utils/screenerDecision.ts), chỉ cho mã từ 7/8 trở lên
   const decisionSymbols = useMemo(
@@ -630,6 +637,8 @@ export const MarkMinerviniScreener: React.FC = () => {
             <h2 className="text-lg font-bold text-zinc-100">Bộ lọc cổ phiếu xu hướng tăng</h2>
             <p className="mt-1 text-xs text-zinc-400">
               {scanMeta?.scannedAtText ? `Quét lúc ${scanMeta.scannedAtText}` : 'Đang tải bản quét'}
+              {scanMeta?.isRefreshing ? <span className="text-amber-300"> (đang cập nhật bản mới)</span> : null}
+              {scanMeta?.refreshFailed ? <span className="text-rose-300"> (chưa cập nhật được, đang dùng bản cũ)</span> : null}
               {' · '}
               <span className="text-emerald-300 font-semibold">{stage2Count} mã đạt 8/8</span>
               {' · '}
@@ -724,7 +733,7 @@ export const MarkMinerviniScreener: React.FC = () => {
                   </span>
                 </div>
                 <p className="text-xs text-zinc-400 font-sans">
-                  Sức mạnh ngành trung bình (Average RS) & Các mã dẫn sóng (Leaders) đạt chuẩn Minervini (Cập nhật trực tiếp DNSE Entrade · Lọc thanh khoản tỷ VND)
+                  Sức mạnh ngành trung bình (Average RS) & Các mã dẫn sóng (Leaders) đạt chuẩn Minervini (Cập nhật trực tiếp DNSE Entrade · Lọc thanh khoản theo khối lượng)
                 </p>
               </div>
             </div>
@@ -1189,16 +1198,16 @@ export const MarkMinerviniScreener: React.FC = () => {
               <button
                 onClick={() => setShowAdvancedFilters(!showAdvancedFilters)}
                 className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-mono font-bold transition-all border cursor-pointer ${
-                  showAdvancedFilters || selectedExchange !== 'all' || minAvgVal20B !== DEFAULT_MIN_VALUE_B || minMktCapT !== DEFAULT_MIN_CAP_B || volSignalFilter !== 'all' || minRs !== 70 || (!onlyStage2 && minScore !== 7)
+                  showAdvancedFilters || selectedExchange !== 'all' || minAvgVol20 !== DEFAULT_MIN_VOL || minMktCapT !== DEFAULT_MIN_CAP_B || volSignalFilter !== 'all' || minRs !== 70 || (!onlyStage2 && minScore !== 7)
                     ? 'bg-amber-400/15 text-amber-300 border-amber-400/40 shadow-sm'
                     : 'bg-zinc-900 text-zinc-400 border-zinc-800 hover:text-zinc-200'
                 }`}
-                title="Mở tuỳ chỉnh nâng cao (Giá trị giao dịch, Vốn hóa, RS, Điểm tiêu chí, Sàn, Dòng tiền)"
+                title="Mở tuỳ chỉnh nâng cao (Khối lượng, Vốn hóa, RS, Điểm tiêu chí, Sàn, Dòng tiền)"
               >
                 <Funnel className="w-3.5 h-3.5" />
                 <span>Tuỳ chỉnh lọc</span>
                 <span className="text-[10px] opacity-75">
-                  ({onlyStage2 ? '8/8' : `≥${minScore}/8`} · RS≥{minRs} · GTGD≥{minAvgVal20B}tỷ · V.Hoá≥{(minMktCapT / 1000).toFixed(0)}kTỷ)
+                  ({onlyStage2 ? '8/8' : `≥${minScore}/8`} · RS≥{minRs} · KL≥{minAvgVol20 / 1000}K · V.Hoá≥{(minMktCapT / 1000).toFixed(0)}kTỷ)
                 </span>
               </button>
             </div>
@@ -1213,19 +1222,19 @@ export const MarkMinerviniScreener: React.FC = () => {
                   Tuỳ chỉnh nâng cao:
                 </span>
 
-                {/* Minimum 20-Day Average Traded Value Filter (tỷ VND/phiên) */}
+                {/* Khối lượng TB 20 phiên tối thiểu (CP/phiên) */}
                 <div className="flex items-center gap-1.5 bg-zinc-900 border border-zinc-800 px-2.5 py-1 rounded-xl">
-                  <span className="text-zinc-500">GTGD TB20 &gt;=</span>
+                  <span className="text-zinc-500">KL TB20 &gt;=</span>
                   <select
-                    value={minAvgVal20B}
-                    onChange={(e) => setMinAvgVal20B(Number(e.target.value))}
+                    value={minAvgVol20}
+                    onChange={(e) => setMinAvgVol20(Number(e.target.value))}
                     className="bg-transparent text-cyan-400 font-bold focus:outline-none cursor-pointer"
                   >
-                    <option value={DEFAULT_MIN_VALUE_B}>{DEFAULT_MIN_VALUE_B} tỷ/phiên (Mặc định)</option>
-                    <option value="10">10 tỷ/phiên</option>
-                    <option value="20">20 tỷ/phiên</option>
-                    <option value="50">50 tỷ/phiên</option>
-                    <option value="100">100 tỷ/phiên</option>
+                    <option value={DEFAULT_MIN_VOL}>{DEFAULT_MIN_VOL.toLocaleString('vi-VN')} CP/phiên (Mặc định)</option>
+                    <option value="200000">200.000 CP/phiên</option>
+                    <option value="300000">300.000 CP/phiên</option>
+                    <option value="500000">500.000 CP/phiên</option>
+                    <option value="1000000">1 triệu CP/phiên</option>
                   </select>
                 </div>
 
@@ -1313,7 +1322,7 @@ export const MarkMinerviniScreener: React.FC = () => {
               <button
                 onClick={() => {
                   setSelectedExchange('all');
-                  setMinAvgVal20B(DEFAULT_MIN_VALUE_B);
+                  setMinAvgVol20(DEFAULT_MIN_VOL);
                   setMinMktCapT(DEFAULT_MIN_CAP_B);
                   setVolSignalFilter('all');
                   setActionFilter('ALL');
@@ -1587,13 +1596,13 @@ export const MarkMinerviniScreener: React.FC = () => {
                                 <span>Bấm vào đây để Quét & Xét chuẩn Minervini cho mã [{searchQuery.toUpperCase()}] ngay ⚡</span>
                               </button>
                             )}
-                            {(selectedSector !== 'all' || selectedExchange !== 'all' || minAvgVal20B !== DEFAULT_MIN_VALUE_B || volSignalFilter !== 'all' || actionFilter !== 'ALL' || minRs !== 70 || minScore !== 7 || onlyStage2 || searchQuery) && (
+                            {(selectedSector !== 'all' || selectedExchange !== 'all' || minAvgVol20 !== DEFAULT_MIN_VOL || volSignalFilter !== 'all' || actionFilter !== 'ALL' || minRs !== 70 || minScore !== 7 || onlyStage2 || searchQuery) && (
                               <div className="flex flex-wrap items-center justify-center gap-2">
                                 <button
                                   onClick={() => {
                                     setSelectedSector('all');
                                     setSelectedExchange('all');
-                                    setMinAvgVal20B(DEFAULT_MIN_VALUE_B);
+                                    setMinAvgVol20(DEFAULT_MIN_VOL);
                                     setVolSignalFilter('all');
                                     setActionFilter('ALL');
                                     setMinRs(70);
@@ -1603,13 +1612,13 @@ export const MarkMinerviniScreener: React.FC = () => {
                                   }}
                                   className="px-3.5 py-1.5 rounded-xl bg-amber-400/10 border border-amber-400/30 text-amber-300 text-xs font-bold hover:bg-amber-400/20 transition-all inline-flex items-center gap-1.5 cursor-pointer"
                                 >
-                                  <span>Đặt lại mặc định (Điểm &gt;= 7/8, RS &gt;= 70, GTGD &gt;= {DEFAULT_MIN_VALUE_B} tỷ)</span>
+                                  <span>Đặt lại mặc định (Điểm &gt;= 7/8, RS &gt;= 70, KL &gt;= {DEFAULT_MIN_VOL / 1000}K)</span>
                                 </button>
                                 <button
                                   onClick={() => {
                                     setSelectedSector('all');
                                     setSelectedExchange('all');
-                                    setMinAvgVal20B(DEFAULT_MIN_VALUE_B);
+                                    setMinAvgVol20(DEFAULT_MIN_VOL);
                                     setVolSignalFilter('all');
                                     setActionFilter('ALL');
                                     setMinRs(0);
@@ -1691,7 +1700,7 @@ export const MarkMinerviniScreener: React.FC = () => {
                               </span>
                               {item.avgVol20 !== undefined && (
                                 <span className="text-[9px] text-zinc-500 font-mono">
-                                  TB20: {(item.avgVol20 / 1000).toFixed(0)}K{item.avgVal20B ? ` (${item.avgVal20B}Tỷ)` : ''}
+                                  TB20: {((item.liqVol20 ?? item.avgVol20) / 1000).toFixed(0)}K
                                 </span>
                               )}
                             </div>

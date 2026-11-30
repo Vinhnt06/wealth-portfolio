@@ -1,13 +1,6 @@
-import { NextResponse } from 'next/server';
-import fs from 'fs';
-import path from 'path';
-import stockDatabase from '../../../../../features/market/data/stockDatabase.json';
+import { NextResponse, after } from 'next/server';
 import { MinerviniScreenerItem } from '../../../../../features/market/types/minervini.types';
-import {
-  SECTOR_MAPPING,
-  SECTOR_LEADER_UNIVERSE,
-  getSymbolsBySector,
-} from '../../../../../features/market/data/sectorMapping';
+import { SECTOR_MAPPING, getSymbolsBySector } from '../../../../../features/market/data/sectorMapping';
 import financialsData from '../../../../../features/market/data/financialsDatabase.json';
 import {
   analyzeRawStockCandles,
@@ -20,76 +13,25 @@ import {
 } from '../../../../../features/market/utils/minerviniEvaluator';
 import { recomputeLiveVolMetrics } from '../../../../../features/market/utils/screenerActionPlanner';
 import { createSnapshotMemory, parseEventTime } from '../../../../../features/market/utils/tickGuard';
+import { getMarketSymbols } from '../../../../../features/market/utils/marketSymbols';
+import {
+  canAutoRefresh,
+  isScanRunning,
+  isScanStale,
+  loadLatestScan,
+  publishScan,
+  refreshScan,
+  ScanPayload,
+} from '../../../../../features/market/utils/marketScan';
 
 export const runtime = 'nodejs';
 export const preferredRegion = 'sin1';
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
-
-const ALL_MARKET_SYMBOLS = Array.from(
-  new Set([
-    ...SECTOR_LEADER_UNIVERSE,
-    ...(stockDatabase as any[])
-      .map((s) => (s.symbol || '').trim().toUpperCase())
-      .filter((sym) => /^[A-Z0-9]{3}$/.test(sym)),
-  ])
-);
-const DEFAULT_UNIVERSE = ALL_MARKET_SYMBOLS;
-
-function getScanFilePath() {
-  const possiblePaths = [
-    path.resolve(process.cwd(), 'src/features/market/data/lastMinerviniScan.json'),
-    path.resolve(process.cwd(), 'frontend/src/features/market/data/lastMinerviniScan.json'),
-  ];
-  for (const p of possiblePaths) {
-    if (fs.existsSync(p)) return p;
-  }
-  return possiblePaths[0];
-}
-
-function loadExistingScanData(): { meta: any; items: MinerviniScreenerItem[] } {
-  const candidates: any[] = [];
-
-  // Tầng 1: Global Memory Cache (giữa các lần gọi Serverless trên Cloud)
-  const memPayload = (globalThis as any).__YOURFIN_MINERVINI_SCAN__;
-  if (memPayload && Array.isArray(memPayload.data) && memPayload.data.length > 0) {
-    candidates.push(memPayload);
-  }
-
-  // Tầng 2: /tmp/lastMinerviniScan.json (Writable trên Vercel / Cloud Serverless khi Cron chạy)
-  if (fs.existsSync('/tmp/lastMinerviniScan.json')) {
-    try {
-      const tmpParsed = JSON.parse(fs.readFileSync('/tmp/lastMinerviniScan.json', 'utf8'));
-      if (Array.isArray(tmpParsed.data) && tmpParsed.data.length > 0) {
-        candidates.push(tmpParsed);
-      }
-    } catch {}
-  }
-
-  // Tầng 3: Bundled lastMinerviniScan.json (Cập nhật tự động bởi GitHub Actions Cron & Local)
-  const scanFile = getScanFilePath();
-  if (fs.existsSync(scanFile)) {
-    try {
-      const raw = fs.readFileSync(scanFile, 'utf8');
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed.data) && parsed.data.length > 0) {
-        candidates.push(parsed);
-      }
-    } catch {}
-  }
-
-  if (candidates.length > 0) {
-    // Chọn bản quét mới nhất theo timestamp scannedAt
-    candidates.sort((a, b) => (b.scannedAt || 0) - (a.scannedAt || 0));
-    const newest = candidates[0];
-    return { meta: newest, items: newest.data };
-  }
-
-  return { meta: null, items: [] };
-}
+export const maxDuration = 60;
 
 // In-memory cache for screener results (60 seconds TTL)
-let cachedUniverseData: { timestamp: number; items: MinerviniScreenerItem[]; meta?: any } | null = null;
+let cachedUniverseData: { timestamp: number; items: MinerviniScreenerItem[]; scan: ScanPayload } | null = null;
 const CACHE_TTL_MS = 60 * 1000;
 
 interface LiveTick {
@@ -119,6 +61,7 @@ async function getLiveSsiTicks(): Promise<Map<string, LiveTick>> {
 
   // 1. Try Vietcap Live API first (Runs in ~200ms, zero IP blocks on Vercel Singapore Datacenter)
   try {
+    const symbols = (await getMarketSymbols()).map((x) => x.symbol);
     const vRes = await fetch('https://trading.vietcap.com.vn/api/price/symbols/getList', {
       method: 'POST',
       headers: {
@@ -127,7 +70,7 @@ async function getLiveSsiTicks(): Promise<Map<string, LiveTick>> {
         Origin: 'https://trading.vietcap.com.vn',
         Referer: 'https://trading.vietcap.com.vn/',
       },
-      body: JSON.stringify({ symbols: ALL_MARKET_SYMBOLS }),
+      body: JSON.stringify({ symbols }),
       cache: 'no-store',
       signal: AbortSignal.timeout(3500),
     });
@@ -276,77 +219,35 @@ function enrichWithLiveTicks(
 }
 
 /**
- * Upsert danh sách cổ phiếu mới quét vào tệp lastMinerviniScan.json
- * và tái chuẩn hóa RS Rating (Percentile 1-99) trên toàn bộ rổ cổ phiếu.
+ * Ghép các mã vừa quét lẻ vào bản quét mới nhất và xếp lại RS.
+ * Giữ nguyên thời điểm quét: quét vài mã không làm cả danh sách thành "mới".
  */
-function upsertScanFile(itemsToUpsert: MinerviniScreenerItem[]): {
-  fileJson: any;
-  mergedItems: MinerviniScreenerItem[];
-} | null {
-  if (!itemsToUpsert || itemsToUpsert.length === 0) return null;
-  const scanFile = getScanFilePath();
-  try {
-    const vnTime = new Date().toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' });
-    const vnDate = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Ho_Chi_Minh' }));
-    const isMorning = vnDate.getHours() < 13;
+function upsertScan(itemsToUpsert: MinerviniScreenerItem[]): { payload: ScanPayload; mergedItems: MinerviniScreenerItem[] } | null {
+  const base = loadLatestScan();
+  if (!base || itemsToUpsert.length === 0) return null;
+  const itemMap = new Map<string, MinerviniScreenerItem>();
+  const put = (it: MinerviniScreenerItem) => {
+    const sym = it.symbol.toUpperCase();
+    itemMap.set(sym, { ...it, mktCapT: calcMarketCapT(sym, (it.price || 0) / 1000, it.listedSharesM) });
+  };
+  base.data.map(withListedShares).filter(passesVnInvestableUniverse).forEach(put);
+  itemsToUpsert
+    .map(withListedShares)
+    .filter((it) => it.isVnLiquidStandard)
+    .forEach(put);
 
-    let fileJson: any = {
-      success: true,
-      scannedAt: Date.now(),
-      scannedAtText: vnTime,
-      session: isMorning ? 'MORNING' : 'AFTERNOON',
-      sessionLabel: isMorning ? 'Phiên Sáng (11:30)' : 'Phiên Chiều (15:00)',
-      source: '100% REAL DNSE ENTRADE API (730D IBD PERCENTILE)',
-      data: [],
-    };
-    if (fs.existsSync(scanFile)) {
-      try {
-        fileJson = JSON.parse(fs.readFileSync(scanFile, 'utf8'));
-      } catch {}
-    }
-    const existingList: MinerviniScreenerItem[] = Array.isArray(fileJson.data) ? fileJson.data : [];
-    const itemMap = new Map<string, MinerviniScreenerItem>();
-    existingList.forEach((raw) => {
-      const it = withListedShares(raw);
-      if (passesVnInvestableUniverse(it)) {
-        const sym = it.symbol.toUpperCase();
-        itemMap.set(sym, { ...it, mktCapT: calcMarketCapT(sym, (it.price || 0) / 1000, it.listedSharesM) });
-      }
-    });
-    itemsToUpsert.forEach((raw) => {
-      const it = withListedShares(raw);
-      if (it.isVnLiquidStandard) {
-        const sym = it.symbol.toUpperCase();
-        itemMap.set(sym, { ...it, mktCapT: calcMarketCapT(sym, (it.price || 0) / 1000, it.listedSharesM) });
-      }
-    });
-
-    // Tái chuẩn hóa RS Percentile 1-99 trên toàn bộ rổ sau khi merge
-    const mergedItems = assignCrossSectionalRsAndEvaluate(Array.from(itemMap.values()));
-
-    fileJson.data = mergedItems;
-    fileJson.totalScanned = mergedItems.length;
-    fileJson.stage2Count = mergedItems.filter((s) => s.isStage2).length;
-    fileJson.nearStage2Count = mergedItems.filter((s) => s.score === 7).length;
-    fileJson.leadersCount = mergedItems.filter((s) => s.rsRating >= 90).length;
-    fileJson.scannedAt = Date.now();
-    fileJson.scannedAtText = vnTime;
-    fileJson.source = '100% REAL DNSE ENTRADE API (730D IBD PERCENTILE)';
-
-    (globalThis as any).__YOURFIN_MINERVINI_SCAN__ = fileJson;
-    try {
-      fs.writeFileSync('/tmp/lastMinerviniScan.json', JSON.stringify(fileJson), 'utf8');
-    } catch {}
-    try {
-      fs.writeFileSync(scanFile, JSON.stringify(fileJson, null, 2), 'utf8');
-    } catch {}
-
-    cachedUniverseData = { timestamp: Date.now(), items: mergedItems, meta: fileJson };
-    return { fileJson, mergedItems };
-  } catch (err: any) {
-    console.error('Lỗi upsert scan file:', err.message);
-    return null;
-  }
+  const mergedItems = assignCrossSectionalRsAndEvaluate(Array.from(itemMap.values()));
+  const payload: ScanPayload = {
+    ...base,
+    data: mergedItems,
+    totalScanned: mergedItems.length,
+    stage2Count: mergedItems.filter((s) => s.isStage2).length,
+    nearStage2Count: mergedItems.filter((s) => s.score === 7).length,
+    leadersCount: mergedItems.filter((s) => s.rsRating >= 90).length,
+  };
+  publishScan(payload);
+  cachedUniverseData = null;
+  return { payload, mergedItems };
 }
 
 function applyScreenerFilters(
@@ -391,63 +292,66 @@ export async function GET(request: Request) {
 
   const finMap = (financialsData as any)?.data || {};
 
-  try {
-    // Fast-path 1: Load from in-memory cache or persistent scan file when not forcing refresh
-    if (!forceRefresh && !customSymbolsParam) {
-      let universeItems: MinerviniScreenerItem[] = [];
-      let metaObj: any = null;
+  const filters = { sectorFilter, onlyStage2, minScore, minRS, minVol, minMktCapT };
 
+  /** Trả danh sách từ một bản quét: áp luật rổ hiện hành, xếp lại RS, ghép giá sống */
+  const respondFromScan = (scan: ScanPayload, liveMap: Map<string, LiveTick>, extra: Record<string, unknown>) => {
+    let items: MinerviniScreenerItem[];
+    if (cachedUniverseData && cachedUniverseData.scan === scan && Date.now() - cachedUniverseData.timestamp < CACHE_TTL_MS) {
+      items = cachedUniverseData.items;
+    } else {
+      const eligible = scan.data.map(withListedShares).filter(passesVnInvestableUniverse);
+      const hasRawScores = eligible.some((x) => typeof x.rawRsScore === 'number');
+      items = hasRawScores ? assignCrossSectionalRsAndEvaluate(eligible) : eligible;
+      cachedUniverseData = { timestamp: Date.now(), items, scan };
+    }
+    const enrichedAll = enrichWithLiveTicks(items, liveMap, finMap);
+    const filtered = applyScreenerFilters(enrichedAll, filters).sort((a, b) => b.rsRating - a.rsRating || b.score - a.score);
+    return NextResponse.json({
+      success: true,
+      total: filtered.length,
+      data: filtered,
+      scanMeta: {
+        scannedAt: scan.scannedAt,
+        scannedAtText: scan.scannedAtText,
+        session: scan.session,
+        sessionLabel: scan.sessionLabel,
+        dataDate: scan.dataDate,
+        totalScanned: enrichedAll.length,
+        stage2Count: enrichedAll.filter((s) => s.isStage2).length,
+        nearStage2Count: enrichedAll.filter((s) => s.score === 7).length,
+        leadersCount: enrichedAll.filter((s) => s.rsRating >= 90).length,
+        source: scan.source,
+        isLiveRealtime: true,
+        ...extra,
+      },
+    });
+  };
+
+  try {
+    const fullRefresh = forceRefresh && !customSymbolsParam && sectorFilter === 'all';
+
+    if (!customSymbolsParam && (!forceRefresh || fullRefresh)) {
       // Lấy giá sống trước: đồng thời nạp số CP niêm yết thật để tính vốn hoá
       const liveMap = await getLiveSsiTicks();
+      let scan = loadLatestScan();
+      let refreshFailed = false;
 
-      if (cachedUniverseData && Date.now() - cachedUniverseData.timestamp < CACHE_TTL_MS) {
-        universeItems = cachedUniverseData.items;
-        metaObj = cachedUniverseData.meta;
-      } else {
-        const loaded = loadExistingScanData();
-        if (loaded.items.length > 0) {
-          // Áp lại luật rổ hiện hành (GTGD & vốn hoá thật) cho dữ liệu đã lưu, rồi chuẩn hoá RS Percentile
-          const eligible = loaded.items.map(withListedShares).filter(passesVnInvestableUniverse);
-          const hasRawScores = eligible.some((x) => typeof x.rawRsScore === 'number');
-          universeItems = hasRawScores ? assignCrossSectionalRsAndEvaluate(eligible) : eligible;
-          metaObj = loaded.meta;
-          cachedUniverseData = { timestamp: Date.now(), items: universeItems, meta: metaObj };
-        }
+      if (fullRefresh || !scan) {
+        // Người dùng bấm "Quét lại" (hoặc chưa có bản quét nào): chờ quét xong
+        const fresh = await refreshScan();
+        if (fresh) scan = fresh;
+        else refreshFailed = true;
+      } else if (isScanStale(scan) && canAutoRefresh()) {
+        // Bản đang có đã cũ: trả ngay bản này, quét bản mới ở nền
+        const job = refreshScan();
+        after(() => job);
       }
 
-      if (universeItems.length > 0) {
-        const enrichedAll = enrichWithLiveTicks(universeItems, liveMap, finMap);
-        const stage2Total = enrichedAll.filter((s) => s.isStage2).length;
-        const nearStage2Total = enrichedAll.filter((s) => s.score === 7).length;
-        const leadersTotal = enrichedAll.filter((s) => s.rsRating >= 90).length;
-
-        const filtered = applyScreenerFilters(enrichedAll, {
-          sectorFilter,
-          onlyStage2,
-          minScore,
-          minRS,
-          minVol,
-          minMktCapT,
-        }).sort((a, b) => b.rsRating - a.rsRating || b.score - a.score);
-
-        return NextResponse.json({
-          success: true,
-          total: filtered.length,
-          data: filtered,
-          scanMeta: {
-            scannedAt: metaObj?.scannedAt || Date.now(),
-            scannedAtText: metaObj?.scannedAtText || '',
-            session: metaObj?.session || 'AFTERNOON',
-            sessionLabel: metaObj?.sessionLabel || 'Phiên Sáng (11:30) & Chiều (15:00)',
-            totalScanned: enrichedAll.length,
-            stage2Count: stage2Total,
-            nearStage2Count: nearStage2Total,
-            leadersCount: leadersTotal,
-            source: metaObj?.source || '100% REAL DNSE ENTRADE API (730D IBD PERCENTILE)',
-            isLiveRealtime: true,
-          },
-        });
+      if (!scan) {
+        return NextResponse.json({ success: false, error: 'Chưa quét được thị trường, thử lại sau ít phút' }, { status: 502 });
       }
+      return respondFromScan(scan, liveMap, { isRefreshing: isScanRunning(), refreshFailed });
     }
 
     // Active Live Scan Path (forceRefresh === true OR customSymbolsParam OR empty cache)
@@ -460,15 +364,9 @@ export async function GET(request: Request) {
               .filter(Boolean)
           )
         )
-      : sectorFilter !== 'all'
-      ? (() => {
-          const sectorMatches = getSymbolsBySector(sectorFilter);
-          return sectorMatches.length > 0 ? sectorMatches.slice(0, 80) : DEFAULT_UNIVERSE;
-        })()
-      : DEFAULT_UNIVERSE;
+      : getSymbolsBySector(sectorFilter).slice(0, 80);
 
-    const dbMap = new Map<string, any>();
-    (stockDatabase as any[]).forEach((s) => dbMap.set(s.symbol.toUpperCase(), s));
+    const dbMap = new Map((await getMarketSymbols()).map((x) => [x.symbol, x]));
 
     // Nạp số CP niêm yết thật trước khi quét (vốn hoá là một điều kiện của rổ)
     await getLiveSsiTicks();
@@ -479,14 +377,14 @@ export async function GET(request: Request) {
     const activeCutoffSec = nowSec - 45 * 24 * 3600;
     const rawScannedItems: MinerviniScreenerItem[] = [];
 
-    // Quét theo từng batch 60 mã song song để quét toàn bộ 1.524 mã trong ~5 giây
+    // Quét lẻ vài mã (hoặc một ngành), 60 mã song song mỗi đợt
     const batchSize = 60;
     for (let i = 0; i < symbolsToScan.length; i += batchSize) {
       const batch = symbolsToScan.slice(i, i + batchSize);
       await Promise.all(
         batch.map(async (sym) => {
           try {
-            const info = dbMap.get(sym) || { name: `Công ty CP ${sym}`, exchange: 'HOSE' };
+            const info = dbMap.get(sym) || { name: `Công ty CP ${sym}`, exchange: 'HOSE', sector: undefined };
             const sector = SECTOR_MAPPING[sym] || info.sector || 'Khác';
             const fin = finMap[sym];
 
@@ -534,40 +432,36 @@ export async function GET(request: Request) {
       );
     }
 
-    // Lưu & tái xếp hạng RS Percentile 1-99 trên toàn bộ rổ thị trường
-    let scanMeta: any = null;
+    // Lưu & tái xếp hạng RS Percentile 1-99 cùng với rổ của bản quét mới nhất
+    let scanMeta: Record<string, unknown> | null = null;
     let finalItems: MinerviniScreenerItem[] = [];
 
     if (rawScannedItems.length > 0) {
-      const upserted = upsertScanFile(rawScannedItems);
+      const upserted = upsertScan(rawScannedItems);
+      const merged = upserted?.mergedItems ?? [];
       if (upserted) {
-        const { fileJson, mergedItems } = upserted;
+        const p = upserted.payload;
         scanMeta = {
-          scannedAt: fileJson.scannedAt,
-          scannedAtText: fileJson.scannedAtText,
-          session: fileJson.session,
-          sessionLabel: fileJson.sessionLabel,
-          totalScanned: fileJson.totalScanned,
-          stage2Count: fileJson.stage2Count,
-          nearStage2Count: fileJson.nearStage2Count,
-          leadersCount: fileJson.leadersCount,
-          source: fileJson.source,
-          autoPersisted: true,
+          scannedAt: p.scannedAt,
+          scannedAtText: p.scannedAtText,
+          session: p.session,
+          sessionLabel: p.sessionLabel,
+          totalScanned: p.totalScanned,
+          stage2Count: p.stage2Count,
+          nearStage2Count: p.nearStage2Count,
+          leadersCount: p.leadersCount,
+          source: p.source,
         };
-
-        if (customSymbolsParam) {
-          const requestedSet = new Set(symbolsToScan);
-          const inMerged = mergedItems.filter((it) => requestedSet.has(it.symbol.toUpperCase()));
-          const universeScores = mergedItems
-            .map((x) => x.rawRsScore)
-            .filter((v): v is number => typeof v === 'number');
-          const unpersistedCustom = rawScannedItems
-            .filter((it) => !inMerged.some((m) => m.symbol.toUpperCase() === it.symbol.toUpperCase()))
-            .map((it) => {
-              const { rsRating, rank, total } = computePercentileRsAgainstUniverse(
-                it.rawRsScore ?? 0,
-                universeScores
-              );
+      }
+      const requested = new Set(symbolsToScan);
+      const inMerged = merged.filter((it) => requested.has(it.symbol.toUpperCase()));
+      const universeScores = merged.map((x) => x.rawRsScore).filter((v): v is number => typeof v === 'number');
+      // Mã không đủ chuẩn rổ: vẫn trả kết quả, chấm RS so với rổ
+      const outside = rawScannedItems.filter((it) => !inMerged.some((m) => m.symbol.toUpperCase() === it.symbol.toUpperCase()));
+      const rated =
+        universeScores.length > 0
+          ? outside.map((it) => {
+              const { rsRating, rank, total } = computePercentileRsAgainstUniverse(it.rawRsScore ?? 0, universeScores);
               const evalRes = evaluateMinerviniCriteria({
                 priceK: it.price / 1000,
                 sma50: it.sma50,
@@ -591,52 +485,9 @@ export async function GET(request: Request) {
                 isStage2Eligible: evalRes.isStage2Eligible,
                 failedCriteria: evalRes.failedCriteria,
               };
-            });
-          finalItems = [...inMerged, ...unpersistedCustom];
-        } else {
-          finalItems = mergedItems;
-        }
-      } else {
-        // Fallback nếu không ghi được file (ví dụ môi trường read-only serverless)
-        const existing = loadExistingScanData().items;
-        const universeScores = existing
-          .map((x) => x.rawRsScore)
-          .filter((v): v is number => typeof v === 'number');
-
-        if (customSymbolsParam && universeScores.length > 0) {
-          finalItems = rawScannedItems.map((it) => {
-            const { rsRating, rank, total } = computePercentileRsAgainstUniverse(
-              it.rawRsScore ?? 0,
-              universeScores
-            );
-            const evalRes = evaluateMinerviniCriteria({
-              priceK: it.price / 1000,
-              sma50: it.sma50,
-              sma150: it.sma150,
-              sma200: it.sma200,
-              sma200SlopeUp: it.sma200SlopeUp,
-              high52W: it.high52W,
-              low52W: it.low52W,
-              distHigh: it.distHigh,
-              distLow: it.distLow,
-              rsRating,
-            });
-            return {
-              ...it,
-              rsRating,
-              rsRank: rank,
-              rsUniverseTotal: total,
-              score: evalRes.score,
-              criteriaPassed: evalRes.criteriaPassed,
-              isStage2: evalRes.isStage2,
-              isStage2Eligible: evalRes.isStage2Eligible,
-              failedCriteria: evalRes.failedCriteria,
-            };
-          });
-        } else {
-          finalItems = assignCrossSectionalRsAndEvaluate(rawScannedItems);
-        }
-      }
+            })
+          : assignCrossSectionalRsAndEvaluate(outside);
+      finalItems = [...inMerged, ...rated];
     }
 
     const liveMap = await getLiveSsiTicks();

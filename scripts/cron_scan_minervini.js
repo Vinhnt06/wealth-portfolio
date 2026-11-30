@@ -27,6 +27,30 @@ const UNIVERSE_RULES = JSON.parse(
   fs.readFileSync(path.resolve(__dirname, '../frontend/src/features/market/data/screenerUniverseRules.json'), 'utf8')
 );
 
+// Danh sách cổ phiếu đang niêm yết lấy trực tiếp từ Vietcap để mã mới tự vào bộ lọc (giống utils/marketSymbols.ts).
+// Nguồn lỗi hoặc trả dưới 1.000 mã → dùng stockDatabase.json + danh sách dẫn dắt
+async function fetchListedSymbols() {
+  try {
+    const res = await fetch('https://trading.vietcap.com.vn/api/price/symbols/getAll', {
+      headers: { 'User-Agent': 'Mozilla/5.0', Origin: 'https://trading.vietcap.com.vn', Referer: 'https://trading.vietcap.com.vn/' },
+      signal: AbortSignal.timeout(15000),
+    });
+    if (!res.ok) return [];
+    const list = (await res.json()).filter(
+      (r) => r.type === 'STOCK' && ['HSX', 'HNX', 'UPCOM'].includes(r.board) && /^[A-Z0-9]{3}$/.test(r.symbol || '')
+    );
+    if (list.length < 1000) return [];
+    for (const r of list) {
+      const db = stockMap.get(r.symbol);
+      stockMap.set(r.symbol, { ...db, symbol: r.symbol, name: db?.name || r.organName || r.symbol, exchange: r.board === 'HSX' ? 'HOSE' : r.board });
+    }
+    return list.map((r) => r.symbol);
+  } catch (err) {
+    console.warn('⚠️  Không lấy được danh sách mã từ Vietcap, dùng danh sách trong repo:', err.message);
+    return [];
+  }
+}
+
 // Số CP niêm yết thật (triệu CP) từ bảng giá Vietcap; lỗi thì Map rỗng → dùng bảng ghi cứng OUTSTANDING_SHARES_M
 async function fetchListedSharesM(symbols) {
   const out = new Map();
@@ -199,11 +223,14 @@ async function runMinerviniScan() {
   const sessionType = isMorning ? 'MORNING' : 'AFTERNOON';
   const sessionLabel = isMorning ? 'Phiên Sáng (11:30)' : 'Phiên Chiều (15:00)';
 
-  // Quét TOÀN BỘ THỊ TRƯỜNG (tất cả ~1.522 mã trên HOSE, HNX, UPCOM trong stockDatabase.json + danh sách dẫn dắt)
+  // Quét TOÀN BỘ THỊ TRƯỜNG: mọi cổ phiếu đang niêm yết trên HOSE, HNX, UPCOM
+  const listedSymbols = await fetchListedSymbols();
   const allDbSymbols = stockDatabase
     .map((s) => (s.symbol || '').trim().toUpperCase())
     .filter((sym) => /^[A-Z0-9]{3}$/.test(sym));
-  const uniqueUniverse = Array.from(new Set([...SECTOR_LEADER_UNIVERSE, ...allDbSymbols]));
+  const uniqueUniverse = listedSymbols.length
+    ? listedSymbols
+    : Array.from(new Set([...SECTOR_LEADER_UNIVERSE, ...allDbSymbols]));
   console.log(`🚀 [MINERVINI CRON] Bắt đầu quét TOÀN BỘ THỊ TRƯỜNG ${uniqueUniverse.length} mã (HOSE/HNX/UPCOM - ${sessionLabel}) lúc ${vnTime}...`);
 
   const nowSec = Math.floor(Date.now() / 1000);
@@ -215,6 +242,8 @@ async function runMinerviniScan() {
   const rawResults = [];
   // Lợi suất 3 tháng của MỌI mã đủ thanh khoản tối thiểu → tính sức mạnh ngành (thuận/ngược gió) trong app
   const sectorRows = [];
+  let lastBarSec = 0;
+  let usable = 0; // số mã có đủ nến và còn giao dịch
   const listedSharesM = await fetchListedSharesM(uniqueUniverse);
   console.log(`   - Số CP niêm yết thật: ${listedSharesM.size} mã (còn lại dùng bảng ghi cứng)`);
 
@@ -240,9 +269,11 @@ async function runMinerviniScan() {
           const len = d.c.length;
           // Kiểm tra mã còn đang giao dịch thực tế (tránh mã hủy niêm yết / đình chỉ)
           if (Array.isArray(d.t) && d.t[len - 1] && d.t[len - 1] < activeCutoffSec) return;
+          lastBarSec = Math.max(lastBarSec, d.t?.[len - 1] || 0);
 
           const priceK = d.c[len - 1];
           if (!priceK || priceK <= 0) return;
+          usable++;
 
           const prevK = len > 1 ? d.c[len - 2] : priceK;
           const chgPct = prevK > 0 ? Math.round(((priceK - prevK) / prevK) * 10000) / 100 : 0;
@@ -353,31 +384,26 @@ async function runMinerviniScan() {
           const sharesM = listedM > 0 ? listedM : OUTSTANDING_SHARES_M[sym] || 15;
           const mktCapT = Math.round(sharesM * priceK);
 
-          // RỔ ĐỦ CHUẨN CHỐNG THAO TÚNG — đo bằng GIÁ TRỊ giao dịch (tỷ VND/phiên), đặc thù TTCK Việt Nam
-          // (đo bằng số CP thì mã penny dễ lọt, mã giá cao bị loại oan). Ngưỡng: screenerUniverseRules.json
+          // RỔ ĐỦ CHUẨN: thanh khoản đo bằng KHỐI LƯỢNG (cổ phiếu/phiên), ngưỡng ở screenerUniverseRules.json —
+          // TB 20 phiên, trung vị 10 phiên, 10 phiên gần nhất đều khớp lệnh, và vốn hoá thật.
           // Phiên hôm nay chưa đóng cửa thì không tính vào thanh khoản.
           const liqEnd = isLastBarInProgress(d.t && d.t[len - 1]) && len > 21 ? len - 1 : len;
-          const dayValueB = (idx) => ((d.v[idx] || 0) * d.c[idx]) / 1e6;
-          const valuesOver = (n) => {
-            const out = [];
-            for (let idx = Math.max(0, liqEnd - n); idx < liqEnd; idx++) out.push(dayValueB(idx));
-            return out;
-          };
+          const lastVols = (n) => d.v.slice(Math.max(0, liqEnd - n), liqEnd).map((v) => v || 0);
           const mean = (arr) => arr.reduce((a, b) => a + b, 0) / Math.max(1, arr.length);
-          const val10 = valuesOver(10);
-          const avgValue20B = mean(valuesOver(20));
-          const avgValue10B = mean(val10);
-          const medianValue10B = [...val10].sort((a, b) => a - b)[Math.floor(val10.length / 2)] || 0;
-          const minValue5B = Math.min(...valuesOver(5));
-          let noZeroVolLiq = true;
-          for (let idx = Math.max(0, liqEnd - 10); idx < liqEnd; idx++) if ((d.v[idx] || 0) <= 0) noZeroVolLiq = false;
+          const meanValueB = (n) => {
+            const from = Math.max(0, liqEnd - n);
+            return mean(d.c.slice(from, liqEnd).map((close, k) => ((d.v[from + k] || 0) * close) / 1e6));
+          };
+          const avgValue20B = meanValueB(20);
+          const avgValue10B = meanValueB(10);
+          const vol10 = lastVols(10);
+          const liqVol20 = mean(lastVols(20));
+          const medianVol10 = [...vol10].sort((a, b) => a - b)[Math.floor(vol10.length / 2)] || 0;
 
           const isVnLiquidStandard =
-            noZeroVolLiq &&
-            avgValue20B >= UNIVERSE_RULES.minAvgValue20B &&
-            avgValue10B >= UNIVERSE_RULES.minAvgValue10B &&
-            medianValue10B >= UNIVERSE_RULES.minMedianValue10B &&
-            minValue5B >= UNIVERSE_RULES.minSessionValue5B &&
+            vol10.every((v) => v > 0) &&
+            liqVol20 >= UNIVERSE_RULES.minAvgVol20 &&
+            medianVol10 >= UNIVERSE_RULES.minMedianVol10 &&
             mktCapT >= UNIVERSE_RULES.minMktCapB;
 
           if (len > 63 && avgValue20B >= UNIVERSE_RULES.sectorMinAvgValue20B && sector && sector !== 'Khác') {
@@ -403,6 +429,7 @@ async function runMinerviniScan() {
             changePct: chgPct,
             volume: vol,
             avgVol20: Math.round(avgVol20),
+            liqVol20: Math.round(liqVol20),
             avgVal20B: Math.round(avgValue20B * 100) / 100,
             avgVal10B: Math.round(avgValue10B * 100) / 100,
             listedSharesM: listedM > 0 ? Math.round(listedM * 100) / 100 : undefined,
@@ -450,8 +477,13 @@ async function runMinerviniScan() {
     );
   }
 
+  // Nguồn trả thiếu thì dừng, không ghi đè bản quét tốt (bình thường khoảng 85% mã có đủ dữ liệu)
+  if (usable < uniqueUniverse.length * 0.7 || listedSharesM.size < uniqueUniverse.length * 0.8 || rawResults.length < 50) {
+    throw new Error(`Dữ liệu thiếu: ${usable}/${uniqueUniverse.length} mã có giá, ${listedSharesM.size} mã có số CP, rổ ${rawResults.length} mã. Giữ bản quét cũ.`);
+  }
+
   // Bước 2: Xếp hạng chéo (Cross-Sectional Percentile Rank 1 - 99) theo chuẩn William O'Neil / IBD,
-  // so với chính rổ đủ chuẩn (mọi mã trong rawResults đã qua lọc GTGD & vốn hoá) — khớp cách app xếp hạng
+  // so với chính rổ đủ chuẩn (mọi mã trong rawResults đã qua lọc khối lượng & vốn hoá) — khớp cách app xếp hạng
   rawResults.sort((a, b) => b.rawRsScore - a.rawRsScore);
   const refScores = rawResults.map((it) => it.rawRsScore);
   const refTotal = refScores.length;
@@ -547,6 +579,8 @@ async function runMinerviniScan() {
     scannedAtText: vnTime,
     session: sessionType,
     sessionLabel,
+    rulesVersion: UNIVERSE_RULES.version,
+    dataDate: lastBarSec ? new Date(lastBarSec * 1000 + 7 * 3600000).toISOString().slice(0, 10) : undefined,
     totalScanned: results.length,
     stage2Count,
     nearStage2Count,
