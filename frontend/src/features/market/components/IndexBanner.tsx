@@ -292,9 +292,9 @@ export const IndexBanner: React.FC = () => {
                   </div>
 
                   <div className="flex justify-between items-center text-[9px] font-mono text-zinc-500 pt-0.5">
-                    <span className="text-emerald-400/90 font-medium flex items-center gap-1.5">
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                      DNSE Trực tiếp tốc độ cao
+                    <span className={`font-medium flex items-center gap-1.5 ${dnseLive ? 'text-emerald-400/90' : 'text-zinc-500'}`}>
+                      <span className={`w-1.5 h-1.5 rounded-full ${dnseLive ? 'bg-emerald-400 animate-pulse' : 'bg-zinc-600'}`} />
+                      {dnseLive ? 'DNSE trực tiếp' : 'Cập nhật định kỳ'}
                     </span>
                     <span className="font-sans text-zinc-400">{isSelected ? 'Đang chọn' : 'Bấm để xem'}</span>
                   </div>

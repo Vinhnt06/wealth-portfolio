@@ -803,9 +803,9 @@ export const StockDetailSection: React.FC<StockDetailSectionProps> = ({ onBackTo
                     </span>
                   </div>
                   <div className="p-4 rounded-xl bg-zinc-900/50 border border-zinc-800/70">
-                    <span className="text-[10px] font-mono text-zinc-500 block uppercase">Dữ Liệu Trực Tiếp</span>
+                    <span className="text-[10px] font-mono text-zinc-500 block uppercase">Nguồn Dữ Liệu</span>
                     <span className="text-base font-mono font-bold text-zinc-100 mt-1 block">
-                      DNSE Tốc độ cao
+                      DNSE
                     </span>
                   </div>
                 </div>

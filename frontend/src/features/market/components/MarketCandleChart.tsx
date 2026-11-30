@@ -7690,8 +7690,8 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
         <div className="flex items-center gap-3 text-[11px]">
           <span className="text-zinc-500">{currentTimeStr}</span>
           <span className="flex items-center gap-1.5 px-2 py-0.5 rounded bg-zinc-900 border border-zinc-800 text-[10px] text-emerald-400">
-            <span className={`w-1.5 h-1.5 rounded-full ${global ? 'bg-zinc-500' : 'bg-emerald-500 animate-pulse'}`} />
-            {global ? 'Yahoo Finance (có thể trễ)' : 'DNSE Thời gian thực'}
+            <span className="w-1.5 h-1.5 rounded-full bg-zinc-500" />
+            {global ? 'Yahoo Finance (có thể trễ)' : 'Nguồn nến: DNSE'}
           </span>
         </div>
       </div>
