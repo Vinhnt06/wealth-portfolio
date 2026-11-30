@@ -1,4 +1,9 @@
 import { NextResponse } from 'next/server';
+import {
+  joinOlderHistory,
+  needsOlderHistory,
+  trimOlderCandles,
+} from '../../../../features/market/utils/olderHistory';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -80,7 +85,8 @@ async function fetchVietcapGapChart(
   symbol: string,
   isIndex: boolean,
   countBack: number,
-  timeFrame = 'ONE_DAY'
+  timeFrame = 'ONE_DAY',
+  timeoutMs = 3500
 ): Promise<CandleItem[] | null> {
   const vciMap: Record<string, string> = {
     VNINDEX: 'VNINDEX',
@@ -95,7 +101,7 @@ async function fetchVietcapGapChart(
 
   try {
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 3500);
+    const timeout = setTimeout(() => controller.abort(), timeoutMs);
 
     const res = await fetch('https://trading.vietcap.com.vn/api/chart/OHLCChart/gap-chart', {
       method: 'POST',
@@ -144,6 +150,25 @@ async function fetchVietcapGapChart(
   } catch {
     return null;
   }
+}
+
+// Giá trước mốc của Entrade gần như không đổi nên giữ lâu; lỗi thì chỉ nhớ ngắn để thử lại
+const olderCache = new Map<string, { until: number; candles: CandleItem[] }>();
+const OLDER_TTL_MS = 12 * 3600_000;
+const OLDER_RETRY_MS = 5 * 60_000;
+const OLDER_CACHE_MAX = 60;
+
+async function getOlderCandles(symbol: string, isIndex: boolean): Promise<CandleItem[]> {
+  const cached = olderCache.get(symbol);
+  if (cached && Date.now() < cached.until) return cached.candles;
+
+  // 10000 phiên là đủ từ ngày mở sàn (2000)
+  const all = await fetchVietcapGapChart(symbol, isIndex, 10000, 'ONE_DAY', 6000);
+  const candles = all ? trimOlderCandles(symbol, isIndex, all) : [];
+  olderCache.delete(symbol);
+  if (olderCache.size >= OLDER_CACHE_MAX) olderCache.delete(olderCache.keys().next().value as string);
+  olderCache.set(symbol, { until: Date.now() + (all ? OLDER_TTL_MS : OLDER_RETRY_MS), candles });
+  return candles;
 }
 
 /**
@@ -205,14 +230,19 @@ export async function GET(request: Request) {
   // Map resolution format
   let dnseRes = '1D';
   let isAggregated = false;
-  let aggregateType: '1M' | '3M' | '6M' | null = null;
+  let aggregateType: '1W' | '1M' | '3M' | '6M' | null = null;
 
   switch (rawRes) {
     case '1m': dnseRes = '1'; break;
     case '5m': dnseRes = '5'; break;
     case '15m': dnseRes = '15'; break;
     case '1h': dnseRes = '1H'; break;
-    case '1W': dnseRes = '1W'; break;
+    // Nến tuần của Entrade chỉ có từ 2021 và thiếu phiên ở vài tuần, nên gộp từ nến ngày
+    case '1W':
+      dnseRes = '1D';
+      isAggregated = true;
+      aggregateType = '1W';
+      break;
     case '1M':
       dnseRes = '1D';
       isAggregated = true;
@@ -283,6 +313,14 @@ export async function GET(request: Request) {
       }
     } catch {
       // Entrade request failed, will use fallback
+    }
+
+    // Toàn bộ lịch sử: nối phần cũ hơn mốc bắt đầu của Entrade (xem utils/olderHistory.ts)
+    let olderBefore: string | null = null;
+    if (fromSec === 0 && dnseRes === '1D' && candles.length > 0 && needsOlderHistory(symbol, isIndex, candles[0].time)) {
+      const joined = joinOlderHistory(candles, await getOlderCandles(symbol, isIndex));
+      candles = joined.candles;
+      olderBefore = joined.joinedBefore;
     }
 
     // 2. FALLBACK: If Entrade returned no candles, query Vietcap gap-chart
@@ -356,7 +394,7 @@ export async function GET(request: Request) {
       });
     }
 
-    // 4. Handle Aggregation (1M, 3M, 6M)
+    // 4. Handle Aggregation (1W, 1M, 3M, 6M)
     if (isAggregated && aggregateType) {
       const groups = new Map<string, CandleItem>();
 
@@ -364,7 +402,12 @@ export async function GET(request: Request) {
         const c = candles[i];
         const d = new Date(c.time * 1000);
         let key = '';
-        if (aggregateType === '1M') {
+        let time = c.time;
+        if (aggregateType === '1W') {
+          // Mốc của nến tuần là thứ Hai (00:00 UTC), giống Entrade
+          time = Math.floor(c.time / 86400) * 86400 - ((d.getUTCDay() + 6) % 7) * 86400;
+          key = String(time);
+        } else if (aggregateType === '1M') {
           key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
         } else if (aggregateType === '3M') {
           const q = Math.floor(d.getMonth() / 3) + 1;
@@ -375,7 +418,7 @@ export async function GET(request: Request) {
         }
 
         if (!groups.has(key)) {
-          groups.set(key, { ...c });
+          groups.set(key, { ...c, time });
         } else {
           const cur = groups.get(key)!;
           cur.high = Math.max(cur.high, c.high);
@@ -391,6 +434,7 @@ export async function GET(request: Request) {
         symbol,
         resolution: rawRes,
         count: aggCandles.length,
+        olderBefore,
         data: aggCandles,
       });
       response.headers.set('Cache-Control', 'public, s-maxage=10, stale-while-revalidate=30');
@@ -402,6 +446,7 @@ export async function GET(request: Request) {
       symbol,
       resolution: rawRes,
       count: candles.length,
+      olderBefore,
       data: candles,
     });
     response.headers.set('Cache-Control', 'public, s-maxage=10, stale-while-revalidate=30');

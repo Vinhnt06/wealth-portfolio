@@ -1347,8 +1347,11 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
     bbLower: LineData<Time>[];
     kama3060?: LineData<Time>[];
     proData: TrendlineProResult | null;
+    olderBefore?: string | null;
     timestamp: number;
   }>>(new Map());
+  // Ghi nguồn khi đoạn đầu biểu đồ được nối từ Vietcap; gắn khoá để không hiện nhầm sang mã khác
+  const [olderNote, setOlderNote] = useState<{ key: string; before: string | null }>({ key: '', before: null });
 
   const { selectedSymbol: storeSymbol, ticks } = useMarketStore();
   const selectedSymbol = global ? global.symbol : storeSymbol;
@@ -3551,6 +3554,8 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
         secondsVisible: false,
         rightOffset: 8,
         barSpacing: 9,
+        // Mặc định 0,5 px/nến chỉ vừa khoảng 1.400 nến; hạ xuống để "Tất cả" hiện đủ từ năm 2000
+        minBarSpacing: 0.05,
         tickMarkFormatter: (time: Time, tickMarkType: TickMarkType) => {
           if (typeof time === 'number') {
             const d = new Date(time * 1000);
@@ -3591,7 +3596,12 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
           }
           if (typeof time === 'string') {
             const parts = time.split('-');
-            if (parts.length === 3) return `${parts[2]}/${parts[1]}`;
+            if (parts.length === 3) {
+              // Xem nhiều năm thì vạch trục phải ghi năm, nếu không không biết đang ở năm nào
+              if (tickMarkType === TickMarkType.Year) return parts[0];
+              if (tickMarkType === TickMarkType.Month) return `${parts[1]}/${parts[0]}`;
+              return `${parts[2]}/${parts[1]}`;
+            }
             return time;
           }
           return null;
@@ -4275,6 +4285,7 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
       }
       loadedCandlesRef.current = cached.candles;
       loadedVolumesRef.current = cached.volumes;
+      setOlderNote({ key: cacheKey, before: cached.olderBefore ?? null });
       if (global) {
         const t = buildGlobalTick(global.symbol, cached.candles, cached.volumes);
         if (t) setGlobalTick({ symbol: global.symbol, tick: t as (typeof ticks)[string] });
@@ -4369,6 +4380,8 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
         const uniqueVolumes = realVolumes.filter((item, idx, arr) => idx === 0 || item.time !== arr[idx - 1].time);
         loadedCandlesRef.current = uniqueCandles;
         loadedVolumesRef.current = uniqueVolumes;
+        const olderBefore: string | null = resData.olderBefore ?? null;
+        setOlderNote({ key: cacheKey, before: olderBefore });
         setDataVersion((v) => v + 1);
         let proData: TrendlineProResult | null = null;
         try {
@@ -4413,6 +4426,7 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
           bbLower: bbLowerData,
           kama3060: realKama3060,
           proData,
+          olderBefore,
           timestamp: Date.now(),
         });
 
@@ -4830,6 +4844,7 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
       timeScale: {
         visible: false,
         borderColor: 'rgba(255, 255, 255, 0.08)',
+        minBarSpacing: 0.05,
       },
     });
 
@@ -7692,6 +7707,8 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
           <span className="flex items-center gap-1.5 px-2 py-0.5 rounded bg-zinc-900 border border-zinc-800 text-[10px] text-emerald-400">
             <span className="w-1.5 h-1.5 rounded-full bg-zinc-500" />
             {global ? 'Yahoo Finance (có thể trễ)' : 'Nguồn nến: DNSE'}
+            {!global && olderNote.before && olderNote.key === `${selectedSymbol}_${resolution}` &&
+              ` · trước ${olderNote.before.split('-').reverse().join('/')}: Vietcap`}
           </span>
         </div>
       </div>
