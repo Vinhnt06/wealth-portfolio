@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabase } from '@/lib/supabase';
+import { dnseTape, TapeTrade } from '../../../../features/market/utils/dnseMarket';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -12,7 +13,10 @@ export interface RealTradeItem {
   volume: number;
   value: number; // order value in VND
   investorType: 'Cá mập' | 'Sói già' | 'Cừu non';
-  type: 'M' | 'B';
+  /** M = mua chủ động, B = bán chủ động, U = nguồn không xác định (không tính vào mua hay bán) */
+  type: 'M' | 'B' | 'U';
+  /** Khối lượng luỹ kế sau lệnh (chỉ có với nguồn DNSE) */
+  seq?: number;
 }
 
 export interface InvestorStats {
@@ -86,10 +90,193 @@ const lastDbWriteTimeMap = new Map<string, number>();
 // 3. Hard Cap: Mỗi mã chỉ lưu tối đa 50 lệnh cá mập lớn nhất trong ngày (~6 KB / mã)
 const MAX_WHALE_TRADES_PER_SYMBOL = 50;
 
+/** Thống kê mua/bán theo quy mô lệnh trên toàn bộ danh sách khớp */
+function summarize(symbol: string, allTrades: RealTradeItem[]): TradesResponseData {
+  // THRESHOLDS DEFINED BY USER:
+  const SHARK_MIN_VALUE = 1_000_000_000;
+  const WOLF_MIN_VALUE = 500_000_000;
+
+  let totalBuyVolume = 0;
+  let totalBuyValue = 0;
+  let totalSellVolume = 0;
+  let totalSellValue = 0;
+
+  let sharkBuyVol = 0;
+  let sharkBuyVal = 0;
+  let sharkBuyCount = 0;
+
+  let wolfBuyVol = 0;
+  let wolfBuyVal = 0;
+  let wolfBuyCount = 0;
+
+  let sheepBuyVol = 0;
+  let sheepBuyVal = 0;
+  let sheepBuyCount = 0;
+
+  let sharkSellVol = 0;
+  let sharkSellVal = 0;
+  let sharkSellCount = 0;
+
+  let wolfSellVol = 0;
+  let wolfSellVal = 0;
+  let wolfSellCount = 0;
+
+  let sheepSellVol = 0;
+  let sheepSellVal = 0;
+  let sheepSellCount = 0;
+
+  for (const trade of allTrades) {
+    if (trade.type === 'M') {
+      totalBuyVolume += trade.volume;
+      totalBuyValue += trade.value;
+      if (trade.investorType === 'Cá mập') {
+        sharkBuyVol += trade.volume;
+        sharkBuyVal += trade.value;
+        sharkBuyCount += 1;
+      } else if (trade.investorType === 'Sói già') {
+        wolfBuyVol += trade.volume;
+        wolfBuyVal += trade.value;
+        wolfBuyCount += 1;
+      } else {
+        sheepBuyVol += trade.volume;
+        sheepBuyVal += trade.value;
+        sheepBuyCount += 1;
+      }
+    } else if (trade.type === 'B') {
+      totalSellVolume += trade.volume;
+      totalSellValue += trade.value;
+      if (trade.investorType === 'Cá mập') {
+        sharkSellVol += trade.volume;
+        sharkSellVal += trade.value;
+        sharkSellCount += 1;
+      } else if (trade.investorType === 'Sói già') {
+        wolfSellVol += trade.volume;
+        wolfSellVal += trade.value;
+        wolfSellCount += 1;
+      } else {
+        sheepSellVol += trade.volume;
+        sheepSellVal += trade.value;
+        sheepSellCount += 1;
+      }
+    }
+  }
+
+  const buyBase = totalBuyVolume || 1;
+  const sellBase = totalSellVolume || 1;
+
+  const sharkNetVol = sharkBuyVol - sharkSellVol;
+  const wolfNetVol = wolfBuyVol - wolfSellVol;
+  const sheepNetVol = sheepBuyVol - sheepSellVol;
+  const netVolume = totalBuyVolume - totalSellVolume;
+
+  const payload: TradesResponseData = {
+    symbol,
+    totalTrades: allTrades.length,
+    totalVolume: totalBuyVolume + totalSellVolume,
+    totalValue: totalBuyValue + totalSellValue,
+    netVolume,
+    thresholds: {
+      sharkMin: SHARK_MIN_VALUE,
+      wolfMin: WOLF_MIN_VALUE,
+      megaWhaleMin: 3_000_000_000,
+      description: 'Cá mập >= 1 Tỷ | Sói già >= 500Tr | Cừu non < 500Tr',
+    },
+    summary: {
+      netVolume,
+      sharkNetVol,
+      wolfNetVol,
+      sheepNetVol,
+      sharkBuyVal,
+      sharkSellVal,
+      sharkNetVal: sharkBuyVal - sharkSellVal,
+      sharkBuyCount,
+      sharkSellCount,
+      wolfBuyVal,
+      wolfSellVal,
+      wolfNetVal: wolfBuyVal - wolfSellVal,
+    },
+    buy: {
+      totalVolume: totalBuyVolume,
+      totalValue: totalBuyValue,
+      shark: {
+        volume: sharkBuyVol,
+        value: sharkBuyVal,
+        count: sharkBuyCount,
+        pct: Number(((sharkBuyVol / buyBase) * 100).toFixed(2)),
+      },
+      wolf: {
+        volume: wolfBuyVol,
+        value: wolfBuyVal,
+        count: wolfBuyCount,
+        pct: Number(((wolfBuyVol / buyBase) * 100).toFixed(2)),
+      },
+      sheep: {
+        volume: sheepBuyVol,
+        value: sheepBuyVal,
+        count: sheepBuyCount,
+        pct: Number(((sheepBuyVol / buyBase) * 100).toFixed(2)),
+      },
+    },
+    sell: {
+      totalVolume: totalSellVolume,
+      totalValue: totalSellValue,
+      shark: {
+        volume: sharkSellVol,
+        value: sharkSellVal,
+        count: sharkSellCount,
+        pct: Number(((sharkSellVol / sellBase) * 100).toFixed(2)),
+      },
+      wolf: {
+        volume: wolfSellVol,
+        value: wolfSellVal,
+        count: wolfSellCount,
+        pct: Number(((wolfSellVol / sellBase) * 100).toFixed(2)),
+      },
+      sheep: {
+        volume: sheepSellVol,
+        value: sheepSellVal,
+        count: sheepSellCount,
+        pct: Number(((sheepSellVol / sellBase) * 100).toFixed(2)),
+      },
+    },
+    trades: allTrades,
+    timestamp: Date.now(),
+  };
+  return payload;
+}
+
+const investorTypeOf = (value: number): RealTradeItem['investorType'] =>
+  value >= 1_000_000_000 ? 'Cá mập' : value >= 500_000_000 ? 'Sói già' : 'Cừu non';
+
+const clock = (ms: number) =>
+  new Date(ms).toLocaleTimeString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+function fromDnse(symbol: string, t: TapeTrade): RealTradeItem {
+  const value = Math.round(t.price * 1000) * t.volume;
+  return { id: `dnse-${symbol}-${t.seq}`, seq: t.seq, time: clock(t.timeMs), price: t.price, volume: t.volume, value, investorType: investorTypeOf(value), type: t.type };
+}
+
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
   const symbol = (searchParams.get('symbol') || 'HPG').toUpperCase().trim();
   const limitParam = Math.max(100, Number(searchParams.get('limit') || 1000));
+  if (!/^[A-Z0-9]{3}$/.test(symbol)) {
+    return NextResponse.json({ success: false, error: 'Mã không hợp lệ' }, { status: 400 });
+  }
+
+  // 0. Ưu tiên DNSE: đủ toàn bộ lệnh khớp trong phiên. `after=<seq>` chỉ trả các lệnh mới hơn.
+  //    DNSE lỗi hoặc chưa cấu hình khoá → đi tiếp nguồn Vietcap bên dưới (chỉ có khoảng 100 lệnh gần nhất).
+  const tape = await dnseTape(symbol);
+  if (tape) {
+    const all = tape.trades.map((t) => fromDnse(symbol, t));
+    const after = searchParams.get('after');
+    const trades = after !== null ? all.filter((t) => (t.seq ?? 0) > Number(after)) : all.slice(0, limitParam);
+    return NextResponse.json({
+      success: true,
+      source: 'dnse',
+      data: { ...summarize(symbol, all), trades, source: 'dnse', sessionDate: tape.date, complete: tape.complete },
+    });
+  }
 
   // Determine current VN trading date (YYYY-MM-DD)
   const todayKey = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date());
@@ -287,162 +474,9 @@ export async function GET(req: NextRequest) {
       }
     }
 
-    // THRESHOLDS DEFINED BY USER:
-    const SHARK_MIN_VALUE = 1_000_000_000;
-    const WOLF_MIN_VALUE = 500_000_000;
-
-    let totalBuyVolume = 0;
-    let totalBuyValue = 0;
-    let totalSellVolume = 0;
-    let totalSellValue = 0;
-
-    let sharkBuyVol = 0;
-    let sharkBuyVal = 0;
-    let sharkBuyCount = 0;
-
-    let wolfBuyVol = 0;
-    let wolfBuyVal = 0;
-    let wolfBuyCount = 0;
-
-    let sheepBuyVol = 0;
-    let sheepBuyVal = 0;
-    let sheepBuyCount = 0;
-
-    let sharkSellVol = 0;
-    let sharkSellVal = 0;
-    let sharkSellCount = 0;
-
-    let wolfSellVol = 0;
-    let wolfSellVal = 0;
-    let wolfSellCount = 0;
-
-    let sheepSellVol = 0;
-    let sheepSellVal = 0;
-    let sheepSellCount = 0;
-
     // Retrieve ALL accumulated trades for this trading day (No trade is deleted or sliced)
-    const allTrades: RealTradeItem[] = Array.from(dailySession.tradesMap.values()).sort((a, b) => {
-      // Sort newest trades first
-      return b.time.localeCompare(a.time);
-    });
-
-    for (const trade of allTrades) {
-      if (trade.type === 'M') {
-        totalBuyVolume += trade.volume;
-        totalBuyValue += trade.value;
-        if (trade.investorType === 'Cá mập') {
-          sharkBuyVol += trade.volume;
-          sharkBuyVal += trade.value;
-          sharkBuyCount += 1;
-        } else if (trade.investorType === 'Sói già') {
-          wolfBuyVol += trade.volume;
-          wolfBuyVal += trade.value;
-          wolfBuyCount += 1;
-        } else {
-          sheepBuyVol += trade.volume;
-          sheepBuyVal += trade.value;
-          sheepBuyCount += 1;
-        }
-      } else {
-        totalSellVolume += trade.volume;
-        totalSellValue += trade.value;
-        if (trade.investorType === 'Cá mập') {
-          sharkSellVol += trade.volume;
-          sharkSellVal += trade.value;
-          sharkSellCount += 1;
-        } else if (trade.investorType === 'Sói già') {
-          wolfSellVol += trade.volume;
-          wolfSellVal += trade.value;
-          wolfSellCount += 1;
-        } else {
-          sheepSellVol += trade.volume;
-          sheepSellVal += trade.value;
-          sheepSellCount += 1;
-        }
-      }
-    }
-
-    const buyBase = totalBuyVolume || 1;
-    const sellBase = totalSellVolume || 1;
-
-    const sharkNetVol = sharkBuyVol - sharkSellVol;
-    const wolfNetVol = wolfBuyVol - wolfSellVol;
-    const sheepNetVol = sheepBuyVol - sheepSellVol;
-    const netVolume = totalBuyVolume - totalSellVolume;
-
-    const responsePayload: TradesResponseData = {
-      symbol,
-      totalTrades: allTrades.length,
-      totalVolume: totalBuyVolume + totalSellVolume,
-      totalValue: totalBuyValue + totalSellValue,
-      netVolume,
-      thresholds: {
-        sharkMin: SHARK_MIN_VALUE,
-        wolfMin: WOLF_MIN_VALUE,
-        megaWhaleMin: 3_000_000_000,
-        description: 'Cá mập >= 1 Tỷ | Sói già >= 500Tr | Cừu non < 500Tr',
-      },
-      summary: {
-        netVolume,
-        sharkNetVol,
-        wolfNetVol,
-        sheepNetVol,
-        sharkBuyVal,
-        sharkSellVal,
-        sharkNetVal: sharkBuyVal - sharkSellVal,
-        sharkBuyCount,
-        sharkSellCount,
-        wolfBuyVal,
-        wolfSellVal,
-        wolfNetVal: wolfBuyVal - wolfSellVal,
-      },
-      buy: {
-        totalVolume: totalBuyVolume,
-        totalValue: totalBuyValue,
-        shark: {
-          volume: sharkBuyVol,
-          value: sharkBuyVal,
-          count: sharkBuyCount,
-          pct: Number(((sharkBuyVol / buyBase) * 100).toFixed(2)),
-        },
-        wolf: {
-          volume: wolfBuyVol,
-          value: wolfBuyVal,
-          count: wolfBuyCount,
-          pct: Number(((wolfBuyVol / buyBase) * 100).toFixed(2)),
-        },
-        sheep: {
-          volume: sheepBuyVol,
-          value: sheepBuyVal,
-          count: sheepBuyCount,
-          pct: Number(((sheepBuyVol / buyBase) * 100).toFixed(2)),
-        },
-      },
-      sell: {
-        totalVolume: totalSellVolume,
-        totalValue: totalSellValue,
-        shark: {
-          volume: sharkSellVol,
-          value: sharkSellVal,
-          count: sharkSellCount,
-          pct: Number(((sharkSellVol / sellBase) * 100).toFixed(2)),
-        },
-        wolf: {
-          volume: wolfSellVol,
-          value: wolfSellVal,
-          count: wolfSellCount,
-          pct: Number(((wolfSellVol / sellBase) * 100).toFixed(2)),
-        },
-        sheep: {
-          volume: sheepSellVol,
-          value: sheepSellVal,
-          count: sheepSellCount,
-          pct: Number(((sheepSellVol / sellBase) * 100).toFixed(2)),
-        },
-      },
-      trades: allTrades, // 100% full intraday session trades (Không xoá hay cắt bớt)
-      timestamp: Date.now(),
-    };
+    const allTrades: RealTradeItem[] = Array.from(dailySession.tradesMap.values()).sort((x, y) => y.time.localeCompare(x.time));
+    const responsePayload = summarize(symbol, allTrades);
 
     memoryCache.set(symbol, {
       data: responsePayload,

@@ -7,6 +7,7 @@ import { useDnseWebSocket } from '../hooks/useDnseWebSocket';
 import { ArrowsClockwise } from '@phosphor-icons/react';
 import { getStockPriceColor } from '../utils/priceColors';
 import { getMarketSessionInfo } from '../utils/marketHours';
+import { VolumeProfilePanel } from './VolumeProfilePanel';
 
 export function OrderBook() {
   const { wsStatus } = useDnseWebSocket();
@@ -45,6 +46,7 @@ export function OrderBook() {
           totalBidVol: d.totalBidVol,
           totalAskVol: d.totalAskVol,
           timestamp: d.timestamp,
+          sessionDate: d.sessionDate,
         });
 
         // Giá khớp do chu kỳ stream 2s (useDnseWebSocket) ghi vào store; ở đây chỉ cần sổ lệnh,
@@ -69,6 +71,11 @@ export function OrderBook() {
 
   const bids = currentQuotes?.bids || [];
   const asks = currentQuotes?.asks || [];
+
+  // HOSE công bố 3 mức, HNX và UPCoM 10 mức (nguồn dự phòng chỉ có 3)
+  const depth = Math.max(3, bids.length, asks.length);
+  const today = new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10);
+  const oldSession = currentQuotes?.sessionDate && currentQuotes.sessionDate !== today ? currentQuotes.sessionDate : null;
 
   const maxVolume = Math.max(
     ...bids.map((b) => b.volume),
@@ -123,7 +130,10 @@ export function OrderBook() {
             </span>
           </h3>
           <div className="flex items-center gap-2 mt-0.5">
-            <p className="text-[11px] text-zinc-400">Độ sâu 3 mức giá</p>
+            <p className="text-[11px] text-zinc-400">
+              Độ sâu {depth} mức giá
+              {oldSession ? ` · phiên ${oldSession.split('-').reverse().slice(0, 2).join('/')}` : ''}
+            </p>
             {lastUpdated && (
               <span className="text-[9px] text-zinc-500 font-mono">({lastUpdated})</span>
             )}
@@ -195,9 +205,9 @@ export function OrderBook() {
         </div>
       </div>
 
-      {/* 3 Depth Rows (3 Mức Giá Tốt Nhất) */}
-      <div className="flex-1 flex flex-col justify-center space-y-2">
-        {[0, 1, 2].map((idx) => {
+      {/* Các mức giá tốt nhất mỗi bên */}
+      <div className={`flex-1 flex flex-col justify-center ${depth > 3 ? 'space-y-1' : 'space-y-2'}`}>
+        {Array.from({ length: depth }, (_, idx) => idx).map((idx) => {
           const bid = bids[idx];
           const ask = asks[idx];
           const bidPct = bid && bid.volume > 0 ? Math.min(100, (bid.volume / maxVolume) * 100) : 0;
@@ -220,7 +230,7 @@ export function OrderBook() {
           return (
             <div 
               key={idx} 
-              className="grid grid-cols-12 gap-1 text-xs font-mono py-1.5 px-1.5 rounded-lg transition-all items-center relative overflow-hidden bg-zinc-900/40 hover:bg-zinc-900/80 border border-zinc-800/40"
+              className={`grid grid-cols-12 gap-1 text-xs font-mono ${depth > 3 ? 'py-0.5' : 'py-1.5'} px-1.5 rounded-lg transition-all items-center relative overflow-hidden bg-zinc-900/40 hover:bg-zinc-900/80 border border-zinc-800/40`}
             >
               {/* Bên Dư Mua (5 Cột) */}
               <div className="col-span-5 relative flex items-center justify-between pr-2 overflow-hidden rounded">
@@ -349,6 +359,8 @@ export function OrderBook() {
           </div>
         </div>
       )}
+
+      <VolumeProfilePanel symbol={selectedSymbol} />
     </div>
   );
 }

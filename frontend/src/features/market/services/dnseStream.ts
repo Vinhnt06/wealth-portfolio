@@ -26,6 +26,10 @@ let checkTimer: ReturnType<typeof setInterval> | null = null;
 let lastDataAt = 0;
 let heartbeatAt = 0;
 const tradeAt = new Map<string, number>();
+const quoteAt = new Map<string, number>();
+
+/** true nếu vừa nhận sổ lệnh của mã này từ DNSE (bảng giá định kỳ chỉ cần đối soát thưa hơn) */
+export const isDnseQuoteFresh = (symbol: string) => Date.now() - (quoteAt.get(symbol) ?? 0) < TRADE_FRESH_MS;
 
 /** true nếu vừa nhận khớp lệnh của mã này từ DNSE (nguồn dự phòng không cần phát lại) */
 export const isDnseTradeFresh = (symbol: string) => Date.now() - (tradeAt.get(symbol) ?? 0) < TRADE_FRESH_MS;
@@ -46,7 +50,10 @@ function apply(message: DnseMessage) {
   markDnseData();
   if (message.T === 'q') {
     const quote = mapDnseQuote(message);
-    if (quote) state.updateQuotes(quote, 'mqtt');
+    if (quote) {
+      quoteAt.set(quote.symbol, Date.now());
+      state.updateQuotes(quote, 'mqtt');
+    }
   } else if (message.T === 't' || message.T === 'te') {
     const tick = mapDnseTick(message, state.ticks[message.symbol || '']);
     if (tick) state.updateTick(tick, 'mqtt');
@@ -54,12 +61,13 @@ function apply(message: DnseMessage) {
     if (trade && trade.symbol === state.selectedSymbol && trade.side && trade.volume > 0) {
       tradeAt.set(trade.symbol, trade.now);
       state.setLastTradeTick({
-        id: `dnse-${trade.symbol}-${trade.eventTime ?? trade.now}-${trade.volume}-${Math.random().toString(36).slice(2, 7)}`,
+        id: trade.seq ? `dnse-${trade.symbol}-${trade.seq}` : `dnse-${trade.symbol}-${trade.eventTime ?? trade.now}-${trade.volume}`,
+        seq: trade.seq,
         symbol: trade.symbol,
         price: trade.price,
         volume: trade.volume,
         matchType: trade.side,
-        timestamp: trade.now,
+        timestamp: trade.eventTime ?? trade.now,
       });
     }
   } else if (message.T === 'mi') {

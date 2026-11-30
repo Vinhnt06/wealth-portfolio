@@ -34,6 +34,8 @@ export interface QuotesData {
   totalBidVol: number;
   totalAskVol: number;
   timestamp: number;
+  /** Ngày của phiên mà sổ lệnh thuộc về (chỉ nguồn DNSE lấy định kỳ có) */
+  sessionDate?: string;
 }
 
 export interface OHLCCandle {

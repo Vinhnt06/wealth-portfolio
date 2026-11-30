@@ -1,8 +1,8 @@
 'use client';
 
-import { useEffect, useRef, useCallback } from 'react';
+import { useEffect } from 'react';
 import { useMarketStore } from '../store/marketStore';
-import { isDnseTradeFresh, markDnseData, registerDnseSymbols, setDnseFocus } from '../services/dnseStream';
+import { isDnseQuoteFresh, isDnseTradeFresh, registerDnseSymbols, setDnseFocus } from '../services/dnseStream';
 
 const DEFAULT_SYMBOLS = [
   // Ngân hàng & Tài chính
@@ -31,7 +31,6 @@ let activeHookCount = 0;
 let liveStreamInterval: NodeJS.Timeout | null = null;
 let currentTrackedSymbol = '';
 let seenTradeFingerprints = new Set<string>();
-let globalMqttClient: any = null;
 // Chỉ cho 1 chu kỳ chạy tại một thời điểm: nếu mạng chậm > 2s, chu kỳ cũ trả về muộn sẽ không còn ghi đè chu kỳ mới
 let streamCycleRunning = false;
 
@@ -54,12 +53,18 @@ async function executeStreamCycle() {
   }
 }
 
+/** Khi sổ lệnh đang về trực tiếp từ DNSE, bảng giá định kỳ chỉ đối soát (tham chiếu, cao/thấp) thưa hơn */
+const LIVE_RECONCILE_MS = 10_000;
+let lastBoardAt = { symbol: '', at: 0 };
+
 async function runStreamCycle(state: ReturnType<typeof useMarketStore.getState>, symbol: string) {
 
-  // 1. Cập nhật Sổ Lệnh (Order Book Depth) 3 mức giá thật từ sàn Vietcap
+  // 1. Sổ lệnh và giá (máy chủ ưu tiên DNSE, dự phòng Vietcap)
+  const skipBoard = isDnseQuoteFresh(symbol) && lastBoardAt.symbol === symbol && Date.now() - lastBoardAt.at < LIVE_RECONCILE_MS;
   try {
-    const obRes = await fetch(`/api/market/orderbook?symbol=${symbol}`);
-    const obJson = await obRes.json();
+    const obRes = skipBoard ? null : await fetch(`/api/market/orderbook?symbol=${symbol}`);
+    const obJson = obRes ? await obRes.json() : { success: false };
+    if (obRes) lastBoardAt = { symbol, at: Date.now() };
     if (obJson.success && obJson.data) {
       const d = obJson.data;
       state.updateQuotes({
@@ -69,6 +74,7 @@ async function runStreamCycle(state: ReturnType<typeof useMarketStore.getState>,
         totalBidVol: d.totalBidVol || 0,
         totalAskVol: d.totalAskVol || 0,
         timestamp: d.timestamp || Date.now(),
+        sessionDate: d.sessionDate,
       });
 
       if (d.price) {
@@ -117,12 +123,13 @@ async function runStreamCycle(state: ReturnType<typeof useMarketStore.getState>,
           trades.slice(0, 40).map((t: any) => `${t.time}_${t.volume}_${t.price}_${t.type}`)
         );
 
-        if (trades.length > 0) {
+        if (trades.length > 0 && trades[0].type !== 'U') {
           const latest = trades[0];
           const rawP = latest.price;
           const priceInVnd = rawP < 500 ? Math.round(rawP * 1000) : Math.round(rawP);
           state.setLastTradeTick({
-            id: `stream-${symbol}-${latest.time}-${latest.volume}`,
+            id: latest.seq ? `dnse-${symbol}-${latest.seq}` : `stream-${symbol}-${latest.time}-${latest.volume}`,
+            seq: latest.seq,
             symbol,
             price: priceInVnd,
             volume: latest.volume,
@@ -142,12 +149,13 @@ async function runStreamCycle(state: ReturnType<typeof useMarketStore.getState>,
         }
 
         // Nếu có lệnh mới, emit lệnh mới nhất để kích hoạt badge 'VỪA KHỚP'
-        if (newTrades.length > 0) {
+        if (newTrades.length > 0 && newTrades[0].type !== 'U') {
           const newest = newTrades[0];
           const rawP = newest.price;
           const priceInVnd = rawP < 500 ? Math.round(rawP * 1000) : Math.round(rawP);
           state.setLastTradeTick({
-            id: `stream-${symbol}-${newest.time}-${newest.volume}-${Date.now()}`,
+            id: newest.seq ? `dnse-${symbol}-${newest.seq}` : `stream-${symbol}-${newest.time}-${newest.volume}-${Date.now()}`,
+            seq: newest.seq,
             symbol,
             price: priceInVnd,
             volume: newest.volume,
@@ -178,286 +186,33 @@ function stopGlobalStreaming() {
 }
 
 export function useDnseWebSocket(symbols: string[] = DEFAULT_SYMBOLS) {
-  const {
-    setWsStatus,
-    updateTick,
-    updateQuotes,
-    updateIndex,
-    setLastHeartbeat,
-    selectedSymbol,
-    setLastTradeTick,
-  } = useMarketStore();
+  const { selectedSymbol, wsStatus } = useMarketStore();
 
-  // Helper to parse incoming DNSE message (hỗ trợ cả chuẩn DNSE MDDS MQTT và WS legacy)
-  const handleMessage = useCallback((event: { data: string }, topic?: string) => {
-    try {
-      const data = typeof event.data === 'string' ? JSON.parse(event.data) : event.data;
-      if (!data) return;
-
-      setLastHeartbeat(Date.now());
-      const rawSymbol = String(data.Symbol || data.symbol || data.indexName || data.MarketID || '').toUpperCase();
-
-      // 2. Xử lý TOP_PRICE (Sổ lệnh OrderBook 3 mức giá Bid / Ask)
-      if (topic?.includes('/TP/') || data.Bid !== undefined || data.Ask !== undefined || data.channel?.startsWith('top_price') || data.bid || data.offer || data.bids) {
-        if (rawSymbol) {
-          const rawBids = data.Bid || data.bid || data.bids || [];
-          const rawAsks = data.Ask || data.offer || data.asks || [];
-
-          const bids = rawBids.map((b: any) => {
-            const rawP = Number(b.Price ?? b.price ?? 0);
-            return {
-              price: rawP > 0 && rawP < 500 ? Math.round(rawP * 1000) : Math.round(rawP),
-              volume: Number(b.Qtty ?? b.quantity ?? b.volume ?? 0),
-            };
-          }).filter((b: any) => b.price > 0);
-
-          const asks = rawAsks.map((a: any) => {
-            const rawP = Number(a.Price ?? a.price ?? 0);
-            return {
-              price: rawP > 0 && rawP < 500 ? Math.round(rawP * 1000) : Math.round(rawP),
-              volume: Number(a.Qtty ?? a.quantity ?? a.volume ?? 0),
-            };
-          }).filter((a: any) => a.price > 0);
-
-          updateQuotes({
-            symbol: rawSymbol,
-            bids,
-            asks,
-            totalBidVol: bids.reduce((acc: number, cur: any) => acc + cur.volume, 0) || Number(data.totalBidQtty ?? data.totalBidVol ?? 0),
-            totalAskVol: asks.reduce((acc: number, cur: any) => acc + cur.volume, 0) || Number(data.totalOfferQtty ?? data.totalAskVol ?? 0),
-            timestamp: Date.now(),
-          }, 'mqtt');
-        }
-      }
-
-      // 3. Xử lý TICK (Khớp lệnh realtime từng giây - Bắn thẳng vào Radar Cá Mập)
-      if (topic?.includes('/tick/') || (data.MatchPrice !== undefined && data.BasicPrice === undefined) || data.channel?.startsWith('tick')) {
-        const rawP = Number(data.MatchPrice ?? data.matchPrice ?? data.price ?? 0);
-        const price = rawP > 0 && rawP < 500 ? Math.round(rawP * 1000) : Math.round(rawP);
-        const vol = Number(data.MatchQtty ?? data.matchQtty ?? data.volume ?? 0);
-        const sideRaw = data.side || data.matchType || (data.MatchSide === 'BUY' ? 'B' : data.MatchSide === 'SELL' ? 'S' : 'B');
-        const matchSide: 'B' | 'S' = sideRaw === 'BUY' || sideRaw === 'B' ? 'B' : 'S';
-
-        if (rawSymbol && price > 0 && vol > 0) {
-          setLastTradeTick({
-            id: `mqtt-${rawSymbol}-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
-            symbol: rawSymbol,
-            price,
-            volume: vol,
-            matchType: matchSide,
-            timestamp: Date.now(),
-          });
-        }
-      }
-
-      // 4. Xử lý STOCK_INFO (Giá tham chiếu, trần, sàn, giá khớp, tổng khối lượng)
-      if (topic?.includes('/SI/') || data.BasicPrice !== undefined || data.CeilingPrice !== undefined || data.basicPrice !== undefined) {
-        // Chỉ lấy GIÁ KHỚP. Trước đây khi bản tin chưa có giá khớp thì lấy luôn giá tham chiếu làm "giá hiện tại"
-        // → giá bị kéo về tham chiếu (0%) rồi nhảy lại ở lần cập nhật sau.
-        const rawP = Number(data.MatchPrice ?? data.matchPrice ?? data.price ?? 0);
-        const price = rawP > 0 && rawP < 500 ? Math.round(rawP * 1000) : Math.round(rawP);
-        const rawRef = Number(data.BasicPrice ?? data.basicPrice ?? data.referencePrice ?? price);
-        const ref = rawRef > 0 && rawRef < 500 ? Math.round(rawRef * 1000) : Math.round(rawRef);
-        const rawCeil = Number(data.CeilingPrice ?? data.ceilingPrice ?? Math.round(ref * 1.07));
-        const ceil = rawCeil > 0 && rawCeil < 500 ? Math.round(rawCeil * 1000) : Math.round(rawCeil);
-        const rawFloor = Number(data.FloorPrice ?? data.floorPrice ?? Math.round(ref * 0.93));
-        const floor = rawFloor > 0 && rawFloor < 500 ? Math.round(rawFloor * 1000) : Math.round(rawFloor);
-        const rawHigh = Number(data.HighestPrice ?? data.highestPrice ?? data.high ?? price);
-        const high = rawHigh > 0 && rawHigh < 500 ? Math.round(rawHigh * 1000) : Math.round(rawHigh);
-        const rawLow = Number(data.LowestPrice ?? data.lowestPrice ?? data.low ?? price);
-        const low = rawLow > 0 && rawLow < 500 ? Math.round(rawLow * 1000) : Math.round(rawLow);
-
-        const change = Number(data.Changed ?? data.change ?? (price - ref));
-        const changePercent = Number(data.ChangedRatio ?? data.changePercent ?? (ref > 0 ? (change / ref) * 100 : 0));
-        const vol = Number(data.MatchQtty ?? data.matchQtty ?? data.volume ?? 0);
-        const totalVolRaw = data.AccumulatedVol ?? data.totalVolumeTraded ?? data.totalVolume;
-        // Bản tin không có tổng KL thì giữ KL đang có, đừng ghi 0 làm KL "tụt" về 0
-        const totalVol =
-          totalVolRaw !== undefined && totalVolRaw !== null
-            ? Number(totalVolRaw)
-            : useMarketStore.getState().ticks[rawSymbol]?.totalVolume ?? 0;
-
-        if (rawSymbol && price > 0) {
-          updateTick({
-            symbol: rawSymbol,
-            price,
-            change: Number(change.toFixed(2)),
-            changePercent: Number(changePercent.toFixed(2)),
-            volume: vol,
-            totalVolume: totalVol,
-            high,
-            low,
-            open: ref,
-            referencePrice: ref,
-            ceilingPrice: ceil,
-            floorPrice: floor,
-            timestamp: Date.now(),
-            matchType: 'B',
-          }, 'mqtt');
-        }
-      }
-
-      // 5. Xử lý MARKET_INDEX (Chỉ số thị trường VNINDEX, VN30, HNX, UPCOM)
-      if (topic?.includes('/MI/') || data.MarketID !== undefined || data.indexValue !== undefined || data.indexName || data.valueIndexes) {
-        const sym = (data.MarketID || data.indexName || data.indexSymbol || data.symbol || 'VNINDEX').toUpperCase();
-        const val = Number(data.indexValue ?? data.valueIndexes ?? data.marketIndex ?? 0);
-        const chg = Number(data.changed ?? data.changedValue ?? data.change ?? 0);
-        const vol = Number(data.totalShareTraded ?? data.totalVolumeTraded ?? data.totalVolume ?? 0);
-        const grossAmount = Number(data.totalValueTraded ?? data.grossTradeAmount ?? data.totalValue ?? 0);
-        const advances = Number(data.advance ?? data.fluctuationUpIssueCount ?? 0);
-        const declines = Number(data.decline ?? data.fluctuationDownIssueCount ?? 0);
-        const noChanges = Number(data.noChange ?? data.fluctuationSteadinessIssueCount ?? 0);
-
-        if (val > 0) {
-          const chgPct = val > 0 && chg ? Number(((chg / (val - chg)) * 100).toFixed(2)) : 0;
-          updateIndex({
-            symbol: sym,
-            name: sym === 'VNINDEX' ? 'VN-INDEX' : sym === 'VN30' ? 'VN30-INDEX' : `${sym}-INDEX`,
-            value: val,
-            change: chg,
-            changePercent: chgPct,
-            totalVolume: vol,
-            totalValue: grossAmount > 0 && grossAmount < 1000000 ? grossAmount * 1000000000 : grossAmount,
-            advances,
-            declines,
-            noChanges,
-            timestamp: Date.now(),
-          });
-        }
-      }
-    } catch {
-      // Bỏ qua khung tin không hợp lệ
-    }
-  }, [updateTick, updateQuotes, updateIndex, setLastHeartbeat, setLastTradeTick]);
-
-  // Không nạp sẵn dữ liệu cũ/giả vào store: giá & chỉ số chỉ đến từ nguồn sống (REST, MQTT, heatmap).
-
-  // Khi selectedSymbol thay đổi, kích hoạt ngay 1 chu kỳ stream để cập nhật ngay lập tức & subscribe MQTT topic
-  useEffect(() => {
-    if (!selectedSymbol) return;
-    executeStreamCycle();
-
-    if (globalMqttClient && globalMqttClient.connected) {
-      try {
-        globalMqttClient.subscribe([
-          `plaintext/quotes/stock/TP/${selectedSymbol}`,
-          `plaintext/quotes/stock/SI/${selectedSymbol}`,
-          `plaintext/quotes/stock/tick/${selectedSymbol}`,
-        ]);
-      } catch {}
-    }
-  }, [selectedSymbol]);
-
-  // Luồng giá trực tiếp DNSE qua máy chủ (/api/market/stream), dùng chung cho cả trang
+  // Giá trực tiếp DNSE qua máy chủ (/api/market/stream), một luồng dùng chung cho cả trang
   useEffect(() => registerDnseSymbols(symbols), [symbols]);
   useEffect(() => setDnseFocus(selectedSymbol || ''), [selectedSymbol]);
 
-  // Main Singleton Connection & Streaming Engine
+  // Chu kỳ lấy định kỳ (sổ lệnh, khớp lệnh) làm nền và dự phòng; không nạp sẵn dữ liệu giả vào store
+  useEffect(() => {
+    if (selectedSymbol) executeStreamCycle();
+  }, [selectedSymbol]);
+
   useEffect(() => {
     activeHookCount++;
-
-    // Khởi động High-Frequency Streaming Engine
     startGlobalStreaming();
 
-    // 1. Thử kết nối trực tiếp DNSE MQTT WebSocket (chuẩn broker EMQX datafeed-lts của DNSE)
-    async function initDnseMqtt() {
-      if (globalMqttClient && globalMqttClient.connected) return;
-      try {
-        const sessionRes = await fetch('/api/market/dnse-session');
-        const sessionJson = await sessionRes.json();
-        if (sessionJson.success && sessionJson.investorId && sessionJson.token) {
-          const mqttModule = await import('mqtt');
-          const mqtt = (mqttModule as any).default || mqttModule;
-          const clientId = `dnse-price-json-mqtt-ws-sub-${sessionJson.investorId}-${Math.random().toString(36).substring(2, 8)}`;
-
-          const client = mqtt.connect('wss://datafeed-lts.dnse.com.vn/wss', {
-            clientId,
-            username: sessionJson.investorId,
-            password: sessionJson.token,
-            protocolVersion: 4,
-            reconnectPeriod: 5000,
-            connectTimeout: 10000,
-          });
-
-          globalMqttClient = client;
-
-          client.on('connect', () => {
-            setWsStatus('connected');
-            const sym = selectedSymbol || 'HPG';
-
-            // Subscribe toàn diện: Cả các wildcard toàn thị trường và mã đang theo dõi
-            const allMarketTopics = [
-              'plaintext/quotes/stock/TP/+',
-              'plaintext/quotes/stock/SI/+',
-              'plaintext/quotes/stock/tick/+',
-              'plaintext/quotes/index/MI/+',
-              'plaintext/quotes/session/+',
-              `plaintext/quotes/stock/TP/${sym}`,
-              `plaintext/quotes/stock/SI/${sym}`,
-              `plaintext/quotes/stock/tick/${sym}`,
-            ];
-
-            client.subscribe(allMarketTopics, (err: any) => {
-              if (!err) {
-                console.log('[DNSE MQTT] Đã kích hoạt toàn bộ luồng dữ liệu thị trường trực tiếp từ DNSE!');
-              }
-            });
-          });
-
-          client.on('message', (topic: string, message: any) => {
-            try {
-              markDnseData();
-              const str = message.toString();
-              handleMessage({ data: str }, topic);
-            } catch {}
-          });
-
-          client.on('error', (err: any) => {
-            // Nếu token hết hạn hoặc lỗi xác thực (Not authorized / code 4, 5)
-            const errMsg = String(err?.message || '');
-            if (errMsg.includes('Not authorized') || errMsg.includes('connack') || err?.code === 4 || err?.code === 5) {
-              console.warn('[DNSE MQTT] Token hết hạn hoặc phiên đăng nhập cần gia hạn. Đang tự động cấp mới...');
-              try { client.end(true); } catch {}
-              globalMqttClient = null;
-              setTimeout(initDnseMqtt, 3000);
-            }
-          });
-        }
-      } catch {
-        // Fallback transparently
-      }
-    }
-
-    initDnseMqtt();
-
-    // Lắng nghe sự kiện chuyển tab: Khi người dùng quay lại tab trình duyệt, lập tức đồng bộ ngay
+    // Quay lại tab thì đồng bộ ngay
     const handleVisibilityChange = () => {
-      if (typeof document !== 'undefined' && !document.hidden) {
-        executeStreamCycle();
-      }
+      if (!document.hidden) executeStreamCycle();
     };
-    if (typeof document !== 'undefined') {
-      document.addEventListener('visibilitychange', handleVisibilityChange);
-    }
+    document.addEventListener('visibilitychange', handleVisibilityChange);
 
     return () => {
       activeHookCount = Math.max(0, activeHookCount - 1);
-      if (typeof document !== 'undefined') {
-        document.removeEventListener('visibilitychange', handleVisibilityChange);
-      }
-      if (activeHookCount === 0) {
-        stopGlobalStreaming();
-        if (globalMqttClient) {
-          try {
-            globalMqttClient.end(true);
-          } catch {}
-          globalMqttClient = null;
-        }
-      }
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      if (activeHookCount === 0) stopGlobalStreaming();
     };
-  }, [symbols, handleMessage, setWsStatus, selectedSymbol]);
+  }, []);
 
-  const { wsStatus } = useMarketStore();
   return { wsStatus, selectedSymbol };
 }
-

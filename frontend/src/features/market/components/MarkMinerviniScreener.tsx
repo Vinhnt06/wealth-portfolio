@@ -29,6 +29,7 @@ import {
   passesVnInvestableUniverse,
 } from '../utils/minerviniEvaluator';
 import { recomputeLiveVolMetrics } from '../utils/screenerActionPlanner';
+import type { SymbolFlag } from '../utils/symbolStatus';
 import { MarketStateKey } from '../utils/marketState';
 import { DECISION_MIN_CRITERIA, ScreenerDecision, toScreenerDecision } from '../utils/screenerDecision';
 import { useScreenerDecisions } from '../hooks/useScreenerDecisions';
@@ -62,6 +63,16 @@ export const MarkMinerviniScreener: React.FC = () => {
   const DEFAULT_MIN_VOL = VN_UNIVERSE_RULES.minAvgVol20;
   const DEFAULT_MIN_CAP_B = VN_UNIVERSE_RULES.minMktCapB;
   const [searchQuery, setSearchQuery] = useState('');
+  // Cờ cảnh báo / kiểm soát / hạn chế của sàn (DNSE); không lấy được thì bảng chỉ thiếu nhãn
+  const [statusFlags, setStatusFlags] = useState<Record<string, SymbolFlag>>({});
+  useEffect(() => {
+    fetch('/api/market/symbol-status')
+      .then((r) => r.json())
+      .then((j) => {
+        if (j?.success) setStatusFlags(j.flags);
+      })
+      .catch(() => {});
+  }, []);
   const [selectedSector, setSelectedSector] = useState<string>('all');
   const [selectedExchange, setSelectedExchange] = useState<string>('all');
   const [minAvgVol20, setMinAvgVol20] = useState<number>(DEFAULT_MIN_VOL);
@@ -1669,6 +1680,20 @@ export const MarkMinerviniScreener: React.FC = () => {
                               <span className="px-1.5 py-0.2 rounded text-[9px] font-mono bg-zinc-800 text-zinc-400 border border-zinc-700/50">
                                 {item.exchange}
                               </span>
+                              {statusFlags[item.symbol] && (
+                                <span
+                                  title={`${statusFlags[item.symbol].detail} (theo DNSE)`}
+                                  className={`whitespace-nowrap rounded border px-1.5 text-[9px] font-bold ${
+                                    statusFlags[item.symbol].level === 'high'
+                                      ? 'border-rose-500/50 bg-rose-500/15 text-rose-300'
+                                      : statusFlags[item.symbol].level === 'medium'
+                                      ? 'border-orange-500/50 bg-orange-500/15 text-orange-300'
+                                      : 'border-amber-500/40 bg-amber-500/10 text-amber-300'
+                                  }`}
+                                >
+                                  {statusFlags[item.symbol].label}
+                                </span>
+                              )}
                             </div>
                             <p className="text-[10px] text-zinc-400 truncate max-w-[150px] font-sans">
                               {item.name}

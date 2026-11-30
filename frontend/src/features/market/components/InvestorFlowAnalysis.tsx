@@ -17,8 +17,21 @@ export interface OrderItem {
   price: number;
   volume: number;
   value: number;
-  type: 'M' | 'B';
+  /** M = mua chủ động, B = bán chủ động, U = nguồn không xác định */
+  type: 'M' | 'B' | 'U';
+  /** Khối lượng luỹ kế sau lệnh (nguồn DNSE, đủ cả phiên) */
+  seq?: number;
 }
+
+/** Danh sách khớp đủ phiên của DNSE giữ trong bộ nhớ; `apiSeq` là lệnh mới nhất đã nhận qua API */
+interface DnseTapeState {
+  symbol: string;
+  date: string;
+  apiSeq: number;
+  trades: Map<string, OrderItem>;
+}
+
+const bySeqDesc = (a: OrderItem, b: OrderItem) => (b.seq ?? 0) - (a.seq ?? 0);
 
 interface TradesData {
   symbol: string;
@@ -140,7 +153,7 @@ export function calculateTapeStats(trades: OrderItem[], symbol: string): TradesD
         sheepBuyVal += trade.value;
         sheepBuyCount++;
       }
-    } else {
+    } else if (trade.type === 'B') {
       totalSellVolume += trade.volume;
       totalSellValue += trade.value;
       if (trade.investorType === 'Cá mập') {
@@ -208,8 +221,10 @@ export function calculateTapeStats(trades: OrderItem[], symbol: string): TradesD
 }
 
 export const InvestorFlowAnalysis: React.FC = () => {
-  const { wsStatus } = useDnseWebSocket();
-  const { selectedSymbol, lastTradeTick } = useMarketStore();
+  useDnseWebSocket();
+  const { selectedSymbol, lastTradeTick, dnseLive } = useMarketStore();
+  const dnseTapeRef = React.useRef<DnseTapeState | null>(null);
+  const [fullSession, setFullSession] = useState<boolean>(false);
   const sessionInfo = getMarketSessionInfo();
   const [timeframe, setTimeframe] = useState<'60' | '1D' | 'ALL'>('1D');
   const [activePage, setActivePage] = useState<1 | 2 | 3>(1);
@@ -230,9 +245,11 @@ export const InvestorFlowAnalysis: React.FC = () => {
   // Nạp log tích lũy từ LocalStorage ngay khi đổi mã để không bị trắng màn hình
   useEffect(() => {
     if (!selectedSymbol) return;
+    dnseTapeRef.current = null;
+    setFullSession(false);
     const cached = loadLocalTape(selectedSymbol);
+    setTradesData(cached.length > 0 ? calculateTapeStats(cached, selectedSymbol) : null);
     if (cached.length > 0) {
-      setTradesData(calculateTapeStats(cached, selectedSymbol));
       setLastUpdated(new Date().toLocaleTimeString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', hour12: false }));
     }
   }, [selectedSymbol]);
@@ -241,24 +258,39 @@ export const InvestorFlowAnalysis: React.FC = () => {
     if (!selectedSymbol) return;
     setLoading(true);
     try {
-      const res = await fetch(`/api/market/trades?symbol=${selectedSymbol}&limit=1000`);
+      const held = dnseTapeRef.current?.symbol === selectedSymbol ? dnseTapeRef.current : null;
+      const res = await fetch(`/api/market/trades?symbol=${selectedSymbol}&limit=1000&after=${held?.apiSeq ?? 0}`);
       const resJson = await res.json();
       if (resJson.success && resJson.data) {
         const apiTrades: OrderItem[] = resJson.data.trades || [];
-        const localTrades = loadLocalTape(selectedSymbol);
+        let nextTrades: OrderItem[];
 
-        // Merge liên tục, deduplicate theo ID hoặc fingerprint - tuyệt đối KHÔNG xoá lệnh
-        const tradeMap = new Map<string, OrderItem>();
-        for (const t of localTrades) {
-          tradeMap.set(getTradeKey(t), t);
-        }
-        for (const t of apiTrades) {
-          tradeMap.set(getTradeKey(t), t);
+        if (resJson.source === 'dnse') {
+          // Sang phiên khác thì bỏ danh sách cũ và tải lại từ đầu
+          if (held && held.date !== resJson.data.sessionDate) {
+            dnseTapeRef.current = null;
+            setTimeout(fetchRealTrades, 0);
+            return;
+          }
+          const tape: DnseTapeState = held ?? { symbol: selectedSymbol, date: resJson.data.sessionDate, apiSeq: 0, trades: new Map() };
+          for (const t of apiTrades) {
+            tape.trades.set(getTradeKey(t), t);
+            if ((t.seq ?? 0) > tape.apiSeq) tape.apiSeq = t.seq ?? 0;
+          }
+          dnseTapeRef.current = tape;
+          setFullSession(Boolean(resJson.data.complete));
+          nextTrades = Array.from(tape.trades.values()).sort(bySeqDesc);
+        } else {
+          // DNSE lỗi tạm thời trong khi đang có danh sách đủ phiên: giữ nguyên, không trộn nguồn
+          if (held) return;
+          // Nguồn dự phòng chỉ trả các lệnh gần nhất: tích lũy trên máy, không xoá lệnh đã có
+          const tradeMap = new Map<string, OrderItem>();
+          for (const t of [...loadLocalTape(selectedSymbol), ...apiTrades]) tradeMap.set(getTradeKey(t), t);
+          nextTrades = Array.from(tradeMap.values()).sort((x, y) => y.time.localeCompare(x.time));
+          saveLocalTape(selectedSymbol, nextTrades);
         }
 
-        const mergedTrades = Array.from(tradeMap.values()).sort((a, b) => b.time.localeCompare(a.time));
-        saveLocalTape(selectedSymbol, mergedTrades);
-        setTradesData(calculateTapeStats(mergedTrades, selectedSymbol));
+        setTradesData(calculateTapeStats(nextTrades, selectedSymbol));
         setLastUpdated(new Date().toLocaleTimeString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', hour12: false }));
       }
     } catch (err) {
@@ -314,7 +346,15 @@ export const InvestorFlowAnalysis: React.FC = () => {
       volume: lastTradeTick.volume,
       value: orderValue,
       type,
+      seq: lastTradeTick.seq,
     };
+
+    // Đang giữ danh sách đủ phiên của DNSE thì chỉ nhận lệnh trực tiếp có mã lệnh DNSE (tránh đếm trùng)
+    const tape = dnseTapeRef.current?.symbol === selectedSymbol ? dnseTapeRef.current : null;
+    if (tape) {
+      if (!newOrder.seq) return;
+      tape.trades.set(getTradeKey(newOrder), newOrder);
+    }
 
     // Đánh dấu tick mới để highlight badge nhấp nháy trên UI
     setRecentLiveIds((prev) => {
@@ -338,9 +378,9 @@ export const InvestorFlowAnalysis: React.FC = () => {
       const newKey = getTradeKey(newOrder);
       if (currentTrades.some((t) => getTradeKey(t) === newKey)) return prev;
 
-      // TUYỆT ĐỐI KHÔNG CẮT BỚT (KHÔNG SLICE), LƯU TRỌN VẸN 100% CẢ PHIÊN
+      // Không cắt bớt: danh sách DNSE đã giữ trong bộ nhớ; nguồn dự phòng thì lưu trên máy
       const nextTrades = [newOrder, ...currentTrades];
-      saveLocalTape(selectedSymbol, nextTrades);
+      if (!tape) saveLocalTape(selectedSymbol, nextTrades);
 
       return calculateTapeStats(nextTrades, selectedSymbol);
     });
@@ -461,7 +501,7 @@ export const InvestorFlowAnalysis: React.FC = () => {
       `"${o.time}"`,
       `"${selectedSymbol}"`,
       `"${o.investorType}"`,
-      `"${o.type === 'M' ? 'MUA CHỦ ĐỘNG' : 'BÁN CHỦ ĐỘNG'}"`,
+      `"${o.type === 'M' ? 'MUA CHỦ ĐỘNG' : o.type === 'B' ? 'BÁN CHỦ ĐỘNG' : 'KHÔNG XÁC ĐỊNH'}"`,
       o.price.toFixed(2),
       o.volume,
       o.value,
@@ -492,22 +532,24 @@ export const InvestorFlowAnalysis: React.FC = () => {
               <span className={`inline-flex items-center gap-1.5 text-[9px] px-2 py-0.5 rounded-full font-mono font-bold transition-all ${
                 sessionInfo.sessionBadge === 'PHIÊN ATC'
                   ? 'bg-amber-500/15 text-amber-300 border border-amber-500/30'
-                  : wsStatus === 'connected'
+                  : dnseLive
                   ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30'
                   : 'bg-zinc-800 text-zinc-400 border border-zinc-700'
               }`}>
                 <span className={`w-1.5 h-1.5 rounded-full ${
                   sessionInfo.sessionBadge === 'PHIÊN ATC'
                     ? 'bg-amber-400 animate-pulse'
-                    : wsStatus === 'connected'
+                    : dnseLive
                     ? 'bg-emerald-400 animate-pulse'
                     : 'bg-zinc-500'
                 }`} />
                 {sessionInfo.sessionBadge === 'PHIÊN ATC'
                   ? 'PHIÊN ĐỊNH KỲ ATC'
-                  : wsStatus === 'connected'
-                  ? 'LUỒNG THỜI GIAN THỰC'
-                  : 'ĐANG KẾT NỐI'}
+                  : !sessionInfo.isOpen
+                  ? 'ĐÃ ĐÓNG CỬA'
+                  : dnseLive
+                  ? 'DNSE TRỰC TIẾP'
+                  : 'CẬP NHẬT ĐỊNH KỲ'}
               </span>
             </h3>
             <div className="group relative cursor-pointer text-[10px] font-mono px-1.5 py-0.2 rounded bg-zinc-800 text-zinc-400 hover:text-zinc-200">
@@ -979,7 +1021,7 @@ export const InvestorFlowAnalysis: React.FC = () => {
                               : 'Không tìm thấy lệnh khớp phù hợp với bộ lọc'}
                           </div>
                           <p className="text-[10px] text-zinc-500 max-w-sm">
-                            Hệ thống đang tích lũy 100% nhật ký khớp lệnh thời gian thực và lưu trữ liên tục.
+                            Danh sách tự cập nhật trong phiên.
                           </p>
                           {filterInvestor === 'shark' && (
                             <button
@@ -1064,10 +1106,10 @@ export const InvestorFlowAnalysis: React.FC = () => {
                           <td className="py-2 pr-3 text-center">
                             <span
                               className={`text-[10px] font-mono font-bold ${
-                                isBuy ? 'text-emerald-400' : 'text-rose-400'
+                                isBuy ? 'text-emerald-400' : order.type === 'B' ? 'text-rose-400' : 'text-zinc-500'
                               }`}
                             >
-                              {isBuy ? 'MUA C.ĐỘNG' : 'BÁN C.ĐỘNG'}
+                              {isBuy ? 'MUA C.ĐỘNG' : order.type === 'B' ? 'BÁN C.ĐỘNG' : '—'}
                             </span>
                           </td>
                         </tr>
@@ -1084,7 +1126,7 @@ export const InvestorFlowAnalysis: React.FC = () => {
             <div className="flex items-center gap-2 text-zinc-400 text-[11px]">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
               <span>
-                Đang hiển thị <strong className="text-emerald-400">{Math.min(visibleOrders.length, filteredOrders.length)}</strong> / <strong className="text-zinc-200">{filteredOrders.length}</strong> lệnh phù hợp (Đã lưu trữ <strong className="text-zinc-100">{orders.length}</strong> lệnh trọn vẹn cả ngày)
+                Đang hiển thị <strong className="text-emerald-400">{Math.min(visibleOrders.length, filteredOrders.length)}</strong> / <strong className="text-zinc-200">{filteredOrders.length}</strong> lệnh phù hợp ({fullSession ? 'DNSE, đủ cả phiên' : 'chưa đủ phiên'}: <strong className="text-zinc-100">{orders.length}</strong> lệnh)
               </span>
             </div>
 

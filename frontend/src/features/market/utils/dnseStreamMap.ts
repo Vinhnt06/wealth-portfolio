@@ -60,7 +60,7 @@ export function mapDnseQuote(m: DnseMessage, now = Date.now()): QuotesData | nul
     (rows ?? [])
       .map((r) => ({ price: vnd(r.price), volume: shares(r.qtty ?? r.quantity) }))
       .filter((r) => r.price > 0)
-      .slice(0, 3);
+      .slice(0, 10); // HOSE 3 mức, HNX và UPCoM 10 mức
   const bids = levels(m.bid);
   const asks = levels(m.offer);
   if (!m.symbol || (bids.length === 0 && asks.length === 0)) return null;
@@ -75,7 +75,8 @@ export function mapDnseTrade(m: DnseMessage, now = Date.now()) {
   const price = vnd(m.matchPrice);
   const volume = shares(m.matchQtty);
   if (!m.symbol || price <= 0) return null;
-  return { symbol: m.symbol, price, volume, side: dnseSide(m.side), eventTime: parseDnseTime(m.time), now };
+  const seq = m.totalVolumeTraded ? shares(m.totalVolumeTraded) : undefined;
+  return { symbol: m.symbol, price, volume, side: dnseSide(m.side), eventTime: parseDnseTime(m.time), seq, now };
 }
 
 /**

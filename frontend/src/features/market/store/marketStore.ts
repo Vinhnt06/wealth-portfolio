@@ -11,6 +11,8 @@ export interface LiveTradeTick {
   volume: number;
   matchType: 'B' | 'S';
   timestamp: number;
+  /** Khối lượng luỹ kế sau lệnh (nguồn DNSE): dùng làm mã lệnh để không đếm trùng */
+  seq?: number;
 }
 
 // ── Cổng kiểm soát ghi giá: một mã có nhiều nguồn (MQTT, REST sổ lệnh, REST báo giá, heatmap, seed…) ──
