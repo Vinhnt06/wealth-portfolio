@@ -63,6 +63,16 @@ export interface TradeBacktestRecord {
   pnlPercent: number; // % Profit / Loss
   holdingCandles: number;
   status: 'WIN' | 'LOSS' | 'HOLDING';
+  /** Lệnh vào từ tín hiệu MUA ★ */
+  confirmed: boolean;
+}
+
+/** Thống kê lệnh đã đóng của một nhóm tín hiệu */
+export interface SignalGroupStats {
+  trades: number;
+  wins: number;
+  winRate: number;
+  avgR: number;
 }
 
 export interface SuperTrendBacktestResult {
@@ -80,8 +90,28 @@ export interface SuperTrendBacktestResult {
   strengthScore: number; // 0 - 100
   strengthRating: 'RẤT MẠNH' | 'MẠNH' | 'TRUNG BÌNH' | 'YẾU';
   strengthSummary: string;
+  /** Tách theo dấu ★ để biết nhóm tín hiệu nào đang hiệu quả trên mã này */
+  star: SignalGroupStats;
+  plain: SignalGroupStats;
   trades: TradeBacktestRecord[];
 }
+
+/** Phí mua 0,15% + phí bán 0,15% + thuế bán 0,1% */
+const ROUND_TRIP_COST = 0.004;
+/** Cổ phiếu mua phiên T về tài khoản chiều T+2: sớm nhất bán ở nến thứ 2 sau nến vào */
+const SETTLEMENT_BARS = 2;
+
+const groupStats = (list: TradeBacktestRecord[]): SignalGroupStats => {
+  const closed = list.filter((t) => t.status !== 'HOLDING');
+  const wins = closed.filter((t) => t.status === 'WIN').length;
+  const n = closed.length;
+  return {
+    trades: n,
+    wins,
+    winRate: n ? Number(((wins / n) * 100).toFixed(1)) : 0,
+    avgR: n ? Number((closed.reduce((a, t) => a + t.pnlR, 0) / n).toFixed(2)) : 0,
+  };
+};
 
 export interface SuperTrendBandPoint {
   time: Time;
@@ -234,6 +264,8 @@ export function calculateSuperTrend(
         strengthScore: 0,
         strengthRating: 'TRUNG BÌNH',
         strengthSummary: 'Chưa có đủ dữ liệu nến.',
+        star: { trades: 0, wins: 0, winRate: 0, avgR: 0 },
+        plain: { trades: 0, wins: 0, winRate: 0, avgR: 0 },
         trades: [],
       },
     };
@@ -453,42 +485,30 @@ function runSuperTrendBacktest(
     let pnlPercent = 0;
     let isFinished = false;
 
-    // Scan subsequent candles until trade hits Target 3R, Target 1.5R, Stop Loss, or Reversal
+    // Duyệt theo luật giao dịch thật (kiểm chứng 30/11/2026): chỉ bán được từ phiên T+2; cùng một nến
+    // thì xét dừng lỗ trước chốt lời; mở cửa vượt qua mốc thì khớp ở giá mở cửa; trừ phí và thuế.
+    const net = (exit: number) => (exit / entryPrice - 1 - ROUND_TRIP_COST) * 100;
     for (let k = startIdx + 1; k < n; k++) {
       holdingCandles++;
-      const high = candles[k].high;
-      const low = candles[k].low;
-      const close = candles[k].close;
+      if (k < startIdx + SETTLEMENT_BARS) continue;
+      const { open, high, low, close } = candles[k];
 
-      // 1. Check if Target 3R reached
-      if (high >= target3R) {
-        exitReason = 'TARGET_3R';
-        exitPrice = target3R;
-        exitDate = candles[k].time;
-        pnlR = 3.0;
-        pnlPercent = Number((((target3R - entryPrice) / entryPrice) * 100).toFixed(2));
-        isFinished = true;
-        break;
-      }
-
-      // 2. Check if Stop Loss touched
+      let exit: number | null = null;
       if (low <= stopLossPrice) {
         exitReason = 'STOP_LOSS';
-        exitPrice = stopLossPrice;
-        exitDate = candles[k].time;
-        pnlR = -1.0;
-        pnlPercent = Number((((stopLossPrice - entryPrice) / entryPrice) * 100).toFixed(2));
-        isFinished = true;
-        break;
-      }
-
-      // 3. Check if Trend flipped to Downtrend
-      if (trend[k] === -1) {
+        exit = Math.min(stopLossPrice, open);
+      } else if (high >= target3R) {
+        exitReason = 'TARGET_3R';
+        exit = Math.max(target3R, open);
+      } else if (trend[k] === -1) {
         exitReason = 'TREND_REVERSAL';
-        exitPrice = close;
+        exit = close;
+      }
+      if (exit !== null) {
+        exitPrice = exit;
         exitDate = candles[k].time;
-        pnlR = Number(((close - entryPrice) / risk).toFixed(2));
-        pnlPercent = Number((((close - entryPrice) / entryPrice) * 100).toFixed(2));
+        pnlPercent = Number(net(exit).toFixed(2));
+        pnlR = Number(((pnlPercent / 100) * entryPrice / risk).toFixed(2));
         isFinished = true;
         break;
       }
@@ -499,8 +519,8 @@ function runSuperTrendBacktest(
       const lastCandle = candles[n - 1];
       exitPrice = lastCandle.close;
       exitDate = lastCandle.time;
-      pnlR = Number(((lastCandle.close - entryPrice) / risk).toFixed(2));
-      pnlPercent = Number((((lastCandle.close - entryPrice) / entryPrice) * 100).toFixed(2));
+      pnlPercent = Number(net(lastCandle.close).toFixed(2));
+      pnlR = Number(((pnlPercent / 100) * entryPrice / risk).toFixed(2));
       exitReason = 'HOLDING';
       openTrades++;
     }
@@ -542,6 +562,7 @@ function runSuperTrendBacktest(
       pnlPercent,
       holdingCandles,
       status,
+      confirmed: sig.confirmed,
     });
   });
 
@@ -592,6 +613,8 @@ function runSuperTrendBacktest(
     strengthScore,
     strengthRating,
     strengthSummary,
+    star: groupStats(trades.filter((t) => t.confirmed)),
+    plain: groupStats(trades.filter((t) => !t.confirmed)),
     trades: trades.reverse(), // Lệnh mới nhất đưa lên đầu
   };
 }

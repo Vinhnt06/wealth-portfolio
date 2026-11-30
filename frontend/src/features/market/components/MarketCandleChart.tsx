@@ -94,7 +94,7 @@ import { MCDXSubChart, MCDXCrosshairData } from './MCDXSubChart';
 import { calculateKAMA } from '../utils/generalEvaluationIndicators';
 import stockDatabase from '../data/stockDatabase.json';
 import { getStockPriceColor } from '../utils/priceColors';
-import { applyLiveQuote, isPeriodResolution, type LiveBarState } from '../utils/liveCandle';
+import { applyLiveQuote, isPeriodResolution, periodKey, type LiveBarState } from '../utils/liveCandle';
 import { VN_MARKET_INDEXES, isMarketIndex, getMarketIndexMeta } from '../constants/marketIndexes';
 
 const STOCK_MAP = new Map<string, { name: string; exchange: string }>();
@@ -1311,6 +1311,23 @@ const ST_KAMA_COLOR = '#c8e04a';
 const ST_LEVEL_EXTEND_BARS = 15;
 const CHART_TEMPLATE_KEY = 'tv_chart_template';
 
+/**
+ * Nến cuối còn đang chạy (chưa chốt giá đóng cửa) hay không. Tín hiệu trên nến này có thể mất khi giá đổi,
+ * nên chỉ coi là "chờ đóng cửa". Nến ngày chốt sau 15:00; nến tuần chốt sau 15:00 thứ Sáu;
+ * nến tháng/quý/nửa năm coi như còn chạy suốt kỳ.
+ */
+function isBarStillOpen(time: Time, resolution: string): boolean {
+  if (typeof time !== 'string' || !isPeriodResolution(resolution)) return false;
+  const nowVn = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Ho_Chi_Minh' }));
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' });
+  if (periodKey(today, resolution) !== periodKey(time, resolution)) return false;
+  const dow = nowVn.getDay();
+  const afterClose = nowVn.getHours() * 60 + nowVn.getMinutes() >= 15 * 60;
+  if (resolution === '1D') return dow !== 0 && dow !== 6 && !afterClose;
+  if (resolution === '1W') return !(dow === 0 || dow === 6 || (dow === 5 && afterClose));
+  return true;
+}
+
 /** Trạng thái nến cuối để ghép giá trực tiếp; null nếu khung đang xem không phải ngày trở lên */
 function createLiveBar(key: string, candle: CandlestickData<Time>, volume: number, lastDay?: { date: string; volume: number }): LiveBarState | null {
   if (typeof candle.time !== 'string') return null;
@@ -1459,6 +1476,8 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
   });
   const [superTrendSettings, setSuperTrendSettings] = useState<SuperTrendSettings>(DEFAULT_SUPERTREND_SETTINGS);
   const [superTrendResult, setSuperTrendResult] = useState<SuperTrendResult | null>(null);
+  /** Tín hiệu mở xu hướng hiện tại nằm trên nến chưa đóng cửa */
+  const [stSignalPending, setStSignalPending] = useState(false);
   const [showSuperTrendModal, setShowSuperTrendModal] = useState<boolean>(false);
 
   const toggleSuperTrend = (val: boolean) => {
@@ -4674,11 +4693,17 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
     kamaSeriesRef.current?.setData(result.kamaLine);
 
     // Markers MUA / BÁN; quy tắc dấu ★ và số liệu kiểm chứng ở SuperTrendSignal.confirmed
-    const markers: any[] = result.allSignals.map((sig) =>
-      sig.type === 'BUY'
-        ? { time: sig.time, position: 'belowBar', color: ST_UP_COLOR, shape: 'arrowUp', text: sig.confirmed ? 'MUA ★' : 'MUA' }
-        : { time: sig.time, position: 'aboveBar', color: ST_DOWN_COLOR, shape: 'arrowDown', text: sig.confirmed ? 'BÁN ★' : 'BÁN' }
-    );
+    const candlesNow = loadedCandlesRef.current;
+    const lastIdx = candlesNow.length - 1;
+    const pending =
+      !!result.activeSignal && result.activeSignal.candleIndex === lastIdx && isBarStillOpen(candlesNow[lastIdx].time, resolution);
+    setStSignalPending(pending);
+    const markers: any[] = result.allSignals.map((sig) => {
+      const wait = pending && sig.candleIndex === lastIdx ? ' (chờ)' : '';
+      return sig.type === 'BUY'
+        ? { time: sig.time, position: 'belowBar', color: ST_UP_COLOR, shape: 'arrowUp', text: `${sig.confirmed ? 'MUA ★' : 'MUA'}${wait}` }
+        : { time: sig.time, position: 'aboveBar', color: ST_DOWN_COLOR, shape: 'arrowDown', text: `${sig.confirmed ? 'BÁN ★' : 'BÁN'}${wait}` };
+    });
 
     try {
       stMarkersPluginRef.current?.setMarkers(markers);
@@ -4698,7 +4723,7 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
     try {
       const up = result.currentTrend === 1;
       const lines = [
-        label(result.currentValue, up ? ST_UP_COLOR : ST_DOWN_COLOR, `${up ? 'ST↑' : 'ST↓'} · dừng ${result.distancePct > 0 ? '+' : ''}${result.distancePct}%`),
+        label(result.currentValue, up ? ST_UP_COLOR : ST_DOWN_COLOR, `${up ? 'ST↑' : 'ST↓'} · cách ${result.distancePct > 0 ? '+' : ''}${result.distancePct}%`),
       ];
       const sig = result.activeSignal;
       if (sig) {
@@ -7442,10 +7467,18 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
                           <span className="w-1.5 h-1.5 rounded-full inline-block" style={{ background: up ? ST_UP_COLOR : ST_DOWN_COLOR }} />
                           <span className="font-bold" style={{ color: ST_UP_COLOR }}>SuperTrend Pro</span>
                           <span className="font-bold" style={{ color: up ? ST_UP_COLOR : ST_DOWN_COLOR }}>
-                            {up ? 'ST↑' : 'ST↓'} · dừng {r.distancePct > 0 ? '+' : ''}{r.distancePct.toFixed(1).replace('.', ',')}%:{vn(r.currentValue)}
+                            {up ? 'ST↑' : 'ST↓'} · cách {r.distancePct > 0 ? '+' : ''}{r.distancePct.toFixed(1).replace('.', ',')}%:{vn(r.currentValue)}
                           </span>
                           {sig && (
                             <>
+                              {stSignalPending && (
+                                <span
+                                  className="px-1 rounded bg-amber-500/15 text-amber-300 border border-amber-500/40 text-[10px] font-bold"
+                                  title="Tín hiệu nằm trên nến chưa đóng cửa, có thể mất nếu giá đổi. Chỉ tin sau khi nến đóng cửa (sau 15:00)."
+                                >
+                                  {sig.type === 'BUY' ? 'MUA' : 'BÁN'} chờ đóng cửa
+                                </span>
+                              )}
                               <span className="text-zinc-300">Vào:<strong>{vn(sig.entryPrice)}</strong></span>
                               <span style={{ color: ST_DOWN_COLOR }}>Dừng:<strong>{vn(sig.stopLossPrice)}</strong></span>
                               <span className="text-emerald-400">Chốt 1.5R:<strong>{vn(sig.target1_5R)}</strong></span>
@@ -7456,9 +7489,9 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
                             type="button"
                             onClick={() => setShowSuperTrendModal(true)}
                             className="px-1.5 rounded bg-zinc-800/90 hover:bg-emerald-500/20 text-zinc-300 hover:text-emerald-300 border border-zinc-700 transition-colors cursor-pointer text-[10px]"
-                            title="Kết quả kiểm chứng lệnh MUA của SuperTrend trên mã này"
+                            title="Kiểm chứng lệnh MUA trên mã này theo luật thật (bán từ T+2, trừ phí 0,4%, dừng cố định, chốt 3R): số lệnh thắng / số lệnh đã đóng"
                           >
-                            Thắng {r.backtest.winRate}%
+                            ★ thắng {r.backtest.star.wins}/{r.backtest.star.trades} · thường {r.backtest.plain.wins}/{r.backtest.plain.trades}
                           </button>
                         </div>
                         {r.currentKama !== undefined && (
