@@ -138,3 +138,20 @@ export function mapDnseIndex(
     timestamp: now,
   };
 }
+
+/**
+ * Ghép sổ lệnh lấy định kỳ (có thể chỉ 3 mức) với sổ trực tiếp sâu hơn của DNSE: các mức đầu lấy bản định kỳ
+ * (mới đối soát), các mức sâu hơn giữ của DNSE nếu giá còn nằm ngoài mức cuối của bản định kỳ.
+ * Nhờ vậy số mức không nhảy qua lại giữa 10 và 3.
+ */
+export function mergeDepth(live: QuotesData, polled: QuotesData): QuotesData {
+  const side = (deep: QuotesData['bids'], top: QuotesData['bids'], isDeeper: (price: number, last: number) => boolean) => {
+    if (top.length === 0 || deep.length <= top.length) return top;
+    const last = top[top.length - 1].price;
+    return [...top, ...deep.filter((level) => isDeeper(level.price, last))].slice(0, 10);
+  };
+  const bids = side(live.bids, polled.bids, (price, last) => price < last);
+  const asks = side(live.asks, polled.asks, (price, last) => price > last);
+  const sum = (rows: QuotesData['bids']) => rows.reduce((a, r) => a + r.volume, 0);
+  return { ...polled, bids, asks, totalBidVol: sum(bids), totalAskVol: sum(asks) };
+}

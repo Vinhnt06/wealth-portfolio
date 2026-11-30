@@ -3,6 +3,7 @@ import { persist } from 'zustand/middleware';
 import { TickData, QuotesData, OHLCCandle, MarketIndexData, WsStatus } from '../types/dnse.types';
 import { isMarketTradingSession } from '../utils/marketHours';
 import { judgeSnapshot, tradingDayKey, TickSource } from '../utils/tickGuard';
+import { mergeDepth } from '../utils/dnseStreamMap';
 
 export interface LiveTradeTick {
   id: string;
@@ -96,6 +97,8 @@ function admitTick(prev: TickData | undefined, incoming: TickData, src: TickSour
 /** Lúc nhận sổ lệnh / chỉ số trực tiếp gần nhất: trong FRESH_WINDOW_MS, bản lấy định kỳ không được đè */
 const liveQuoteAt = new Map<string, number>();
 const liveIndexAt = new Map<string, number>();
+/** Trong khoảng này sổ trực tiếp còn đủ mới để giữ các mức sâu khi ghép với bản lấy định kỳ */
+const LIVE_DEPTH_KEEP_MS = 120_000;
 
 interface MarketState {
   // Connection state
@@ -292,12 +295,12 @@ export const useMarketStore = create<MarketState>()(
     const now = Date.now();
     if (src === 'mqtt') liveQuoteAt.set(quotes.symbol, now);
     else if (now - (liveQuoteAt.get(quotes.symbol) ?? 0) < FRESH_WINDOW_MS) return;
-    set((state) => ({
-      quotes: {
-        ...state.quotes,
-        [quotes.symbol]: quotes,
-      },
-    }));
+    set((state) => {
+      const prev = state.quotes[quotes.symbol];
+      // Đang nhận trực tiếp: bản định kỳ ít mức hơn không được làm mất các mức sâu của DNSE
+      const keepDepth = src !== 'mqtt' && state.dnseLive && prev && now - (liveQuoteAt.get(quotes.symbol) ?? 0) < LIVE_DEPTH_KEEP_MS;
+      return { quotes: { ...state.quotes, [quotes.symbol]: keepDepth ? mergeDepth(prev, quotes) : quotes } };
+    });
   },
 
   appendOHLC: (symbol, resolution, candle) =>

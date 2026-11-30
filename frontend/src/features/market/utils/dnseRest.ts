@@ -13,9 +13,12 @@ const API_VERSION = '2026-07-23';
  * để nguồn dự phòng trả lời ngay thay vì mỗi yêu cầu phải chờ hết giờ.
  */
 const FAILURES_TO_OPEN = 2;
+/** Lần ngắt đầu 5 phút; vẫn không kết nối được thì lâu gấp đôi, tối đa 1 giờ */
 const OPEN_MS = 5 * 60_000;
+const MAX_OPEN_MS = 60 * 60_000;
 let failures = 0;
 let openUntil = 0;
+let openedTimes = 0;
 
 export const isDnseRestDown = () => Date.now() < openUntil;
 
@@ -45,15 +48,18 @@ export async function dnseGet<T>(path: string, query: Record<string, string | nu
       signal: AbortSignal.timeout(timeoutMs),
     });
     failures = 0; // máy chủ có trả lời, kể cả khi báo lỗi
+    openedTimes = 0;
     if (!res.ok) {
       console.error('[dnse rest]', path, res.status);
       return null;
     }
     return (await res.json()) as T;
   } catch (error) {
-    if (++failures >= FAILURES_TO_OPEN) {
-      openUntil = Date.now() + OPEN_MS;
-      failures = 0;
+    // Các yêu cầu đang bay song song cùng lỗi chỉ tính một lần ngắt
+    if (!isDnseRestDown() && ++failures >= FAILURES_TO_OPEN) {
+      openUntil = Date.now() + Math.min(OPEN_MS * 2 ** openedTimes++, MAX_OPEN_MS);
+      // Hết thời gian ngắt, một lần lỗi nữa là ngắt lại ngay
+      failures = FAILURES_TO_OPEN - 1;
       const cause = (error as { cause?: { code?: string } }).cause?.code || (error as Error).name;
       console.error('[dnse rest] không kết nối được, tạm dùng nguồn dự phòng:', cause);
     }
