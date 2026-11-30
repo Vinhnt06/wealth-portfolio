@@ -4283,8 +4283,17 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
     const cacheKey = `${selectedSymbol}_${resolution}`;
     const cached = candleCacheRef.current.get(cacheKey);
 
+    // SuperTrend được vẽ lại ở effect riêng, chạy sau. Nếu còn giữ mốc thời gian của khung hoặc mã trước,
+    // trục thời gian là hợp của cả hai nên khung nhìn đặt bên dưới nhảy về tận đầu chuỗi.
+    const clearStaleOverlays = () => {
+      stUpSeriesRef.current?.setData([]);
+      stDownSeriesRef.current?.setData([]);
+      kamaSeriesRef.current?.setData([]);
+    };
+
     if (cached) {
       // Instant render from memory (0ms lag, no flashing!)
+      clearStaleOverlays();
       candlestickSeries.setData(cached.candles);
       volumeSeries.setData(cached.volumes);
       volumeMaSeries?.setData(cached.volMa20 || []);
@@ -4449,6 +4458,7 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
         });
 
         if (uniqueCandles.length > 0) {
+          clearStaleOverlays();
           candlestickSeries.setData(uniqueCandles);
           volumeSeries.setData(uniqueVolumes);
           volumeMaSeries?.setData(realVolMa20);
