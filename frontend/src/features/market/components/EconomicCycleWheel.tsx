@@ -5,7 +5,6 @@ import { motion, AnimatePresence } from 'framer-motion';
 import {
   Compass,
   TrendUp,
-  TrendDown,
   Flame,
   ChartLineUp,
   Info,
@@ -21,8 +20,9 @@ import {
   CaretUp,
 } from '@phosphor-icons/react';
 import { MinerviniScreenerItem } from '../types/minervini.types';
-import { SECTOR_MAPPING } from '../data/sectorMapping';
 import { CapitalContextPanel } from './CapitalContextPanel';
+import { RotationCyclePanel } from './RotationCyclePanel';
+import { PLAYBOOK_SECTORS, RS_TOP_N, type PlaybookChip, type RegimeFactor, type RotationResult } from '../utils/rotationCycle';
 import { BuyTimingPanel } from './BuyTimingPanel';
 import { CycleShiftPanel } from './CycleShiftPanel';
 import { scorePhases, type CycleInputs, type CyclePhaseKey, type ShiftContext } from '../utils/cyclePhase';
@@ -128,8 +128,8 @@ export const CYCLE_PHASES: Record<CyclePhaseKey, CyclePhaseConfig> = {
     inflationStatus: 'Thấp hoặc đang hạ nhiệt',
     interestRateStatus: 'Thấp / Nới lỏng định lượng',
     exchangeRateStatus: 'Tỷ giá ổn định / Áp lực can thiệp thấp',
-    primarySectors: ['Ngân hàng', 'Dịch vụ tài chính', 'Bất động sản', 'Phân phối, bán lẻ', 'Ô tô, linh kiện'],
-    unfavorableSectors: ['Tiện ích', 'Năng lượng', 'Bảo hiểm'],
+    primarySectors: PLAYBOOK_SECTORS.recovery.lead.map((c) => c.label),
+    unfavorableSectors: PLAYBOOK_SECTORS.recovery.avoid.map((c) => c.label),
     unfavorableReason: 'Các ngành phòng thủ có cổ tức cố định bị rút ròng mạnh khi dòng tiền thông minh chuyển dịch sang nhóm beta cao và tăng trưởng nhạy cảm lãi suất rẻ.',
     description: 'Chính sách tiền tệ mở rộng kích hoạt dòng tiền rẻ, định giá P/E & P/B hồi phục mạnh mẽ từ đáy sâu. Nhóm Tài chính (Bank/Chứng khoán) và Tiêu dùng nhạy cảm lãi suất dẫn dắt nhịp sóng đầu tiên.',
     keyDrivers: ['Hạ lãi suất điều hành & kích cầu tín dụng', 'Thị trường chứng khoán phục hồi thanh khoản', 'Niềm tin tiêu dùng & đơn hàng phục hồi'],
@@ -157,8 +157,8 @@ export const CYCLE_PHASES: Record<CyclePhaseKey, CyclePhaseConfig> = {
     inflationStatus: 'Ổn định / Tăng nhẹ trong tầm kiểm soát',
     interestRateStatus: 'Trung tính / Duy trì hỗ trợ tăng trưởng',
     exchangeRateStatus: 'Thặng dư FDI & Xuất siêu cao / Tỷ giá vững vàng',
-    primarySectors: ['Phần mềm', 'Hàng hóa công nghiệp', 'Nguyên vật liệu', 'Vận tải', 'Viễn thông'],
-    unfavorableSectors: ['Tiện ích', 'Dược phẩm', 'Thực phẩm, đồ uống'],
+    primarySectors: PLAYBOOK_SECTORS.expansion.lead.map((c) => c.label),
+    unfavorableSectors: PLAYBOOK_SECTORS.expansion.avoid.map((c) => c.label),
     unfavorableReason: 'Tụ hậu sâu so với tốc độ bứt phá của thị trường; dòng tiền đầu cơ và dòng vốn tổ chức tập trung toàn lực vào nhóm sản xuất và công nghệ bứt phá.',
     description: 'Pha mạnh nhất và kéo dài nhất của chu kỳ kinh tế theo mô hình Merrill Lynch & Fidelity. Lợi nhuận EPS và doanh thu doanh nghiệp bứt phá ngoạn mục. Dòng tiền cuộn sóng vào các ngành công nghệ, sản xuất, xuất khẩu và logistic.',
     keyDrivers: ['GDP tăng trưởng 7-8% vượt kế hoạch', 'Xuất siêu kỷ lục, chuỗi cung ứng mở rộng', 'Đầu tư công và dòng vốn FDI giải ngân tăng tốc'],
@@ -186,8 +186,8 @@ export const CYCLE_PHASES: Record<CyclePhaseKey, CyclePhaseConfig> = {
     inflationStatus: 'Tăng cao / Chạm trần mục tiêu',
     interestRateStatus: 'Bắt đầu nâng lãi suất / Thắt chặt',
     exchangeRateStatus: 'Áp lực tỷ giá gia tăng do chênh lệch lãi suất',
-    primarySectors: ['Năng lượng', 'Nguyên vật liệu', 'Hàng tiêu dùng'],
-    unfavorableSectors: ['Bất động sản', 'Dịch vụ tài chính', 'Phân phối, bán lẻ'],
+    primarySectors: PLAYBOOK_SECTORS.late.lead.map((c) => c.label),
+    unfavorableSectors: PLAYBOOK_SECTORS.late.avoid.map((c) => c.label),
     unfavorableReason: 'Lạm phát leo thang và lãi suất điều hành bị thắt chặt làm chi phí vốn tăng vọt, biên lợi nhuận bị ép nghẹt và sức mua của người tiêu dùng suy kiệt.',
     description: 'Nền kinh tế có dấu hiệu quá nhiệt, chi phí nguyên liệu và nhân công tăng đẩy lạm phát lên cao. Lợi nhuận doanh nghiệp bắt đầu bị bào mòn bởi chi phí vốn. Dòng tiền xoay tua tìm đến hàng hóa cơ bản, năng lượng và dầu khí.',
     keyDrivers: ['Giá dầu thô & hàng hóa neo cao', 'Lạm phát tiệm cận ngưỡng cảnh báo', 'Chính sách tiền tệ chuyển sang kiểm soát rủi ro'],
@@ -215,8 +215,8 @@ export const CYCLE_PHASES: Record<CyclePhaseKey, CyclePhaseConfig> = {
     inflationStatus: 'Hạ nhiệt nhanh / Nguy cơ thiểu phát',
     interestRateStatus: 'Bắt đầu chu kỳ nới lỏng cứu trợ',
     exchangeRateStatus: 'Biến động mạnh / Can thiệp dự trữ ngoại hối',
-    primarySectors: ['Tiện ích', 'Dược phẩm', 'Thực phẩm, đồ uống', 'Bảo hiểm'],
-    unfavorableSectors: ['Bất động sản', 'Dịch vụ tài chính', 'Hàng hóa công nghiệp', 'Phần mềm'],
+    primarySectors: PLAYBOOK_SECTORS.recession.lead.map((c) => c.label),
+    unfavorableSectors: PLAYBOOK_SECTORS.recession.avoid.map((c) => c.label),
     unfavorableReason: 'Áp lực nợ xấu và khủng hoảng thanh khoản diện rộng; định giá P/E bị nén hạ (de-rating), doanh thu và lợi nhuận sụt giảm theo đà suy giảm của nền kinh tế.',
     description: 'Doanh nghiệp gặp khó khăn dòng tiền, người tiêu dùng thắt chặt hầu bao. Nhà đầu tư tìm kiếm sự an toàn tại các doanh nghiệp có dòng tiền đều đặn, cổ tức tiền mặt cao, không phụ thuộc chu kỳ kinh tế.',
     keyDrivers: ['Doanh thu bán lẻ & xuất khẩu sụt giảm', 'Tỷ lệ nợ xấu ngân hàng gia tăng', 'Dòng tiền rút về tài sản phòng thủ'],
@@ -279,14 +279,9 @@ interface EconomicCycleWheelProps {
   onSelectSector?: (sector: string) => void;
 }
 
-export const EconomicCycleWheel: React.FC<EconomicCycleWheelProps> = ({
-  items,
-  onSelectSector,
-}) => {
+export const EconomicCycleWheel: React.FC<EconomicCycleWheelProps> = ({ onSelectSector }) => {
   const [hoveredPhase, setHoveredPhase] = useState<CyclePhaseKey | null>(null);
   const [pinnedPhase, setPinnedPhase] = useState<CyclePhaseKey | null>(null);
-  const [internalItems, setInternalItems] = useState<MinerviniScreenerItem[]>(items || []);
-  const [isLoading, setIsLoading] = useState<boolean>(!items || items.length === 0);
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
   const [isClient, setIsClient] = useState<boolean>(false);
@@ -452,34 +447,15 @@ export const EconomicCycleWheel: React.FC<EconomicCycleWheelProps> = ({
     }
   }, []);
 
-  const fetchScreenerOnly = useCallback(async (isBackground = false) => {
-    if (!isBackground) setIsLoading(true);
-    try {
-      const screenerRes = await fetch('/api/market/minervini/screener?stage2=false&minRS=1');
-      const data = await screenerRes.json();
-      if (data.success && Array.isArray(data.data)) {
-        setInternalItems(data.data);
-        setLastUpdated(new Date());
-      }
-    } catch (err) {
-      console.error('Error fetching screener items for cycle wheel:', err);
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
-
   const handleManualRefresh = useCallback(async () => {
     setIsRefreshing(true);
     try {
-      await Promise.all([
-        fetchMacroData(),
-        !items || items.length === 0 ? fetchScreenerOnly(true) : Promise.resolve(),
-      ]);
+      await fetchMacroData();
       setLastUpdated(new Date());
     } finally {
       setIsRefreshing(false);
     }
-  }, [fetchMacroData, fetchScreenerOnly, items]);
+  }, [fetchMacroData]);
 
   useEffect(() => {
     setIsClient(true);
@@ -489,61 +465,23 @@ export const EconomicCycleWheel: React.FC<EconomicCycleWheelProps> = ({
     return () => clearInterval(macroInterval);
   }, [fetchMacroData]);
 
+
+  // Dòng tiền xoay tua: pha theo nhóm dẫn dắt + RS 6 tháng của từng nhóm cẩm nang (utils/rotationCycle.ts)
+  const [rotation, setRotation] = useState<{ rotation: RotationResult; factors: RegimeFactor[] } | null>(null);
+  const [rotationFailed, setRotationFailed] = useState(false);
   useEffect(() => {
-    if (items && items.length > 0) {
-      setInternalItems(items);
-      setIsLoading(false);
-      return;
-    }
-    fetchScreenerOnly(false);
-    const interval = setInterval(() => fetchScreenerOnly(true), 30_000);
-    return () => clearInterval(interval);
-  }, [items, fetchScreenerOnly]);
+    let alive = true;
+    fetch('/api/macro/rotation')
+      .then((r) => r.json())
+      .then((j) => alive && (j.success && j.rotation?.sectors ? setRotation({ rotation: j.rotation, factors: j.factors ?? [] }) : setRotationFailed(true)))
+      .catch(() => alive && setRotationFailed(true));
+    return () => {
+      alive = false;
+    };
+  }, []);
+  /** RS 6 tháng (hơn/kém VN-Index, điểm %) của một nhóm; null khi chưa có số */
+  const chipRs = useCallback((c: PlaybookChip) => rotation?.rotation.chipRs[c.label] ?? null, [rotation]);
 
-  // 1. Live Quantitative Sector RS & Stage 2 Computation (from real screener data)
-  const sectorLiveStats = useMemo(() => {
-    const statsMap: Record<
-      string,
-      {
-        sector: string;
-        count: number;
-        stage2Count: number;
-        avgRs: number;
-        avgChange: number;
-        topLeaders: string[];
-      }
-    > = {};
-
-    internalItems.forEach((item) => {
-      const sec = item.sector || SECTOR_MAPPING[item.symbol] || 'Khác';
-      if (!statsMap[sec]) {
-        statsMap[sec] = {
-          sector: sec,
-          count: 0,
-          stage2Count: 0,
-          avgRs: 0,
-          avgChange: 0,
-          topLeaders: [],
-        };
-      }
-      statsMap[sec].count++;
-      if (item.isStage2Eligible) statsMap[sec].stage2Count++;
-      statsMap[sec].avgRs += item.rsRating || 0;
-      statsMap[sec].avgChange += item.changePct || 0;
-      if (statsMap[sec].topLeaders.length < 3) {
-        statsMap[sec].topLeaders.push(item.symbol);
-      }
-    });
-
-    return Object.values(statsMap)
-      .map((s) => ({
-        ...s,
-        avgRs: s.count > 0 ? Math.round(s.avgRs / s.count) : 0,
-        avgChange: s.count > 0 ? Math.round((s.avgChange / s.count) * 100) / 100 : 0,
-        stage2Pct: s.count > 0 ? Math.round((s.stage2Count / s.count) * 100) : 0,
-      }))
-      .sort((a, b) => b.avgRs - a.avgRs);
-  }, [internalItems]);
 
   // 2. Quantitative Macro Fundamentals Extraction (Real Data)
   const nf = (v: number) => (Number.isFinite(v) ? v : '—');
@@ -832,7 +770,7 @@ export const EconomicCycleWheel: React.FC<EconomicCycleWheelProps> = ({
   const shiftContext: ShiftContext = useMemo(() => ({ bondPast, longIsBond: bond10Y !== null }), [bondPast, bond10Y]);
   const macroPillarScores = useMemo(() => scorePhases(cycleInputs), [cycleInputs]);
 
-  // 5. Quantitative Dual-Engine Scoring: 70% Macro Fundamentals + 30% Sector Momentum (RS & Stage 2)
+  // 5. Điểm pha: CHỈ từ số liệu vĩ mô. Sức mạnh nhóm ngành (theo cẩm nang xoay tua) chỉ để đối chiếu, không cộng vào điểm.
   const phaseScores = useMemo(() => {
     const scores: Record<
       CyclePhaseKey,
@@ -859,19 +797,12 @@ export const EconomicCycleWheel: React.FC<EconomicCycleWheelProps> = ({
     };
 
     (Object.keys(CYCLE_PHASES) as CyclePhaseKey[]).forEach((pKey) => {
-      const cfg = CYCLE_PHASES[pKey];
-      cfg.primarySectors.forEach((secName) => {
-        const found = sectorLiveStats.find(
-          (s) => s.sector.trim().toLowerCase() === secName.trim().toLowerCase()
-        );
-        if (found) {
-          scores[pKey].totalRs += found.avgRs * found.count;
-          scores[pKey].totalStage2 += found.stage2Count;
-          scores[pKey].count += found.count;
-        }
-      });
+      // RS 6 tháng trung bình của các nhóm dẫn dắt theo cẩm nang (Pha 4 không có nhóm dẫn)
+      const vals = PLAYBOOK_SECTORS[pKey].lead.map(chipRs).filter((v): v is number => v !== null);
+      scores[pKey].count = vals.length;
+      scores[pKey].totalRs = vals.reduce((a, b) => a + b, 0);
 
-      const avgRs = scores[pKey].count > 0 ? Math.round(scores[pKey].totalRs / scores[pKey].count) : 0;
+      const avgRs = scores[pKey].count > 0 ? Math.round((scores[pKey].totalRs / scores[pKey].count) * 10) / 10 : 0;
       const stage2Ratio = scores[pKey].count > 0 ? Math.round((scores[pKey].totalStage2 / scores[pKey].count) * 100) : 0;
       scores[pKey].avgRs = avgRs;
       scores[pKey].stage2Ratio = stage2Ratio;
@@ -895,7 +826,7 @@ export const EconomicCycleWheel: React.FC<EconomicCycleWheelProps> = ({
     });
 
     return scores;
-  }, [sectorLiveStats, macroPillarScores]);
+  }, [chipRs, macroPillarScores]);
 
   // Pha có điểm cao nhất. Không neo cứng vào pha nào; nếu pha thứ hai sát nút (≤ 3 điểm) thì báo "giao thoa"
   // để người dùng biết kết luận chưa rõ ràng, thay vì giả vờ chắc chắn.
@@ -1011,6 +942,14 @@ export const EconomicCycleWheel: React.FC<EconomicCycleWheelProps> = ({
         <CapitalContextPanel />
       </div>
 
+      {/* ── Chu kỳ theo dòng tiền xoay tua giữa các nhóm ngành (cẩm nang 2020–2026) ── */}
+      <RotationCyclePanel
+        data={rotation}
+        failed={rotationFailed}
+        wheelPhase={detectedActivePhaseKey}
+        wheelPhaseName={CYCLE_PHASES[detectedActivePhaseKey].title.toLowerCase()}
+      />
+
       {/* ── 1. Vòng Tròn Vĩ Mô & Ngưỡng Chuyển Pha (Gọn trong 1 màn hình) ── */}
       <div className="p-4 sm:p-5 rounded-2xl bg-zinc-950/95 border border-zinc-800/80 relative overflow-hidden space-y-4">
         {/* Slim Header */}
@@ -1083,7 +1022,7 @@ export const EconomicCycleWheel: React.FC<EconomicCycleWheelProps> = ({
             </button>
             <button
               onClick={handleManualRefresh}
-              disabled={isRefreshing || isLoading}
+              disabled={isRefreshing}
               className="p-1.5 rounded-lg bg-zinc-900 border border-zinc-800 text-zinc-400 hover:text-emerald-400 hover:border-emerald-500/40 transition-colors cursor-pointer disabled:opacity-50"
               title="Làm mới dữ liệu vĩ mô"
             >
@@ -1318,7 +1257,10 @@ export const EconomicCycleWheel: React.FC<EconomicCycleWheelProps> = ({
                       {phaseScores[detectedActivePhaseKey].score} điểm
                     </span>
                     <span className="text-[9px] font-mono text-zinc-400 mt-0.5">
-                      RS ngành: {phaseScores[detectedActivePhaseKey].avgRs}
+                      Nhóm dẫn vs VNI 6T:{' '}
+                      {phaseScores[detectedActivePhaseKey].count
+                        ? `${phaseScores[detectedActivePhaseKey].avgRs > 0 ? '+' : ''}${String(phaseScores[detectedActivePhaseKey].avgRs).replace('.', ',')}%`
+                        : '--'}
                     </span>
                   </div>
                 </div>
@@ -1366,8 +1308,10 @@ export const EconomicCycleWheel: React.FC<EconomicCycleWheelProps> = ({
                       </span>
                     </div>
                     <div className="flex items-center justify-between text-[8px] text-zinc-500 font-mono mt-0.5">
-                      <span>RS ngành</span>
-                      <span className="text-zinc-400 font-medium">RS {pData.avgRs}</span>
+                      <span>Nhóm dẫn vs VNI 6T</span>
+                      <span className={`font-medium ${pData.avgRs > 0 ? 'text-emerald-400' : 'text-zinc-400'}`}>
+                        {pData.count ? `${pData.avgRs > 0 ? '+' : ''}${String(pData.avgRs).replace('.', ',')}%` : 'không có'}
+                      </span>
                     </div>
                   </button>
                 );
@@ -1448,73 +1392,89 @@ export const EconomicCycleWheel: React.FC<EconomicCycleWheelProps> = ({
               </div>
             </div>
 
-            {/* 3. Nhóm ngành theo pha (Hưởng lợi & Không hưởng lợi) */}
+            {/* 3. Nhóm đang hưởng lợi theo RS 6 tháng (dữ liệu thật) + kỳ vọng theo pha (lý thuyết, có ✓/✗) */}
             <div className="pt-4 border-t border-zinc-800/80 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <TrendUp className="w-4 h-4 text-emerald-400 shrink-0" weight="bold" />
-                  <h3 className="text-xs font-mono font-bold text-zinc-100 uppercase tracking-wide">
-                    Nhóm Ngành Theo Pha
-                  </h3>
+                  <h3 className="text-xs font-mono font-bold text-zinc-100 uppercase tracking-wide">Nhóm ngành hưởng lợi</h3>
                 </div>
-                <span className="text-[10px] font-mono text-zinc-400">
-                  Bấm ngành để lọc cổ phiếu
-                </span>
+                <span className="text-[10px] font-mono text-zinc-400">Số: hơn/kém VN-Index 6 tháng · bấm để lọc</span>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                {(
-                  [
-                    {
-                      title: 'Hưởng lợi (Dẫn sóng)',
-                      sectors: activeCfg.primarySectors,
-                      icon: <TrendUp className="w-3.5 h-3.5 text-emerald-400" weight="bold" />,
-                      titleCls: 'text-emerald-400',
-                      chipCls: 'bg-zinc-900/80 hover:bg-zinc-900 border-zinc-800 hover:border-emerald-500/45 text-zinc-100',
-                      rsCls: 'text-emerald-400',
-                    },
-                    {
-                      title: 'Không hưởng lợi (Nên tránh)',
-                      sectors: activeCfg.unfavorableSectors,
-                      icon: <TrendDown className="w-3.5 h-3.5 text-rose-400" weight="bold" />,
-                      titleCls: 'text-rose-400',
-                      chipCls: 'bg-zinc-900/50 hover:bg-zinc-900 border-zinc-800/80 hover:border-rose-500/40 text-zinc-300',
-                      rsCls: 'text-rose-400/90',
-                    },
-                  ] as const
-                ).map((group) => (
-                  <div
-                    key={group.title}
-                    className="p-3 rounded-xl bg-zinc-900/45 border border-zinc-800/80 space-y-2"
-                  >
-                    <div className={`inline-flex items-center gap-1.5 text-[11px] font-mono font-bold ${group.titleCls}`}>
-                      {group.icon}
-                      <span>{group.title}</span>
+              {!rotation ? (
+                <p className="text-xs text-zinc-500">{rotationFailed ? 'Chưa lấy được RS các nhóm.' : 'Đang tính RS các nhóm…'}</p>
+              ) : (
+                <>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    {(
+                      [
+                        ['Mạnh nhất 6 tháng (đang hưởng lợi)', rotation.rotation.sectors.slice(0, RS_TOP_N), 'text-emerald-400', 'border-emerald-500/40 bg-emerald-500/10'],
+                        ['Yếu nhất 6 tháng', rotation.rotation.sectors.slice(-RS_TOP_N).reverse(), 'text-rose-400', 'border-rose-500/30 bg-rose-500/5'],
+                      ] as const
+                    ).map(([title, list, tone, chipTone]) => (
+                      <div key={title} className="p-3 rounded-xl bg-zinc-900/45 border border-zinc-800/80 space-y-2">
+                        <div className={`text-[11px] font-mono font-bold ${tone}`}>
+                          {title}
+                        </div>
+                        <div className="flex flex-wrap gap-1.5">
+                          {list.map((g) => (
+                            <button
+                              key={g.label}
+                              type="button"
+                              title={`${g.symbols.join(', ')} · bấm để lọc ngành ${g.sector}`}
+                              onClick={() => onSelectSector?.(g.sector)}
+                              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs text-zinc-100 cursor-pointer ${chipTone}`}
+                            >
+                              <span className="font-medium">{g.label}</span>
+                              <span className={`font-mono text-[10px] font-bold tabular-nums ${tone}`}>
+                                {g.rs > 0 ? '+' : ''}
+                                {g.rs.toFixed(1).replace('.', ',')}%
+                              </span>
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  {rotation.rotation.sectors[0].rs < 0 && (
+                    <p className="text-[11px] text-amber-300">Hiện không nhóm nào hơn VN-Index trong 6 tháng: nhóm mạnh nhất chỉ là giảm ít hơn.</p>
+                  )}
+                  <div className="p-3 rounded-xl bg-zinc-900/30 border border-zinc-800/60 space-y-1.5">
+                    <div className="text-[11px] font-mono text-zinc-400">
+                      Kỳ vọng theo pha <b style={{ color: activeCfg.color }}>{activeCfg.title.toLowerCase()}</b> (lý thuyết cẩm nang) · ✓ đang hơn VN-Index
                     </div>
                     <div className="flex flex-wrap gap-1.5">
-                      {group.sectors.map((sec) => {
-                        const matchStat = sectorLiveStats.find(
-                          (s) => s.sector.trim().toLowerCase() === sec.trim().toLowerCase()
-                        );
-                        const hasData = !!matchStat && matchStat.avgRs > 0;
+                      {PLAYBOOK_SECTORS[activePhaseKey].lead.length === 0 && (
+                        <span className="text-xs text-zinc-400">Không nhóm nào dẫn dắt: ưu tiên tiền mặt, giảm margin.</span>
+                      )}
+                      {PLAYBOOK_SECTORS[activePhaseKey].lead.map((chip) => {
+                        const v = chipRs(chip);
                         return (
                           <button
-                            key={sec}
+                            key={chip.label}
                             type="button"
-                            onClick={() => onSelectSector?.(sec)}
-                            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs transition-colors cursor-pointer ${group.chipCls}`}
+                            title={`${chip.symbols.join(', ')} · bấm để lọc ngành ${chip.sector}`}
+                            onClick={() => onSelectSector?.(chip.sector)}
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-zinc-800 bg-zinc-900/60 text-xs text-zinc-300 cursor-pointer hover:border-zinc-600"
                           >
-                            <span className="font-medium">{sec}</span>
-                            <span className={`font-mono text-[10px] font-bold tabular-nums ${group.rsCls}`}>
-                              {hasData ? `RS ${matchStat.avgRs}` : '--'}
+                            <span className={v !== null && v > 0 ? 'text-emerald-400' : 'text-rose-400'}>{v !== null && v > 0 ? '✓' : '✗'}</span>
+                            <span>{chip.label}</span>
+                            <span className="font-mono text-[10px] tabular-nums text-zinc-500">
+                              {v === null ? '--' : `${v > 0 ? '+' : ''}${v.toFixed(1).replace('.', ',')}%`}
                             </span>
                           </button>
                         );
                       })}
                     </div>
                   </div>
-                ))}
-              </div>
+                  <p className="text-[10px] text-zinc-500">
+                    Kiểm chứng 2017–2026: 2 nhóm RS 6 tháng cao nhất hơn 2 nhóm thấp nhất khoảng 4,9 điểm % trong quý sau đó (8/10 năm). Chỉ để chọn
+                    nhóm cần xem kỹ, không phải tín hiệu mua.
+                  </p>
+                </>
+              )}
             </div>
           </div>
         </div>
