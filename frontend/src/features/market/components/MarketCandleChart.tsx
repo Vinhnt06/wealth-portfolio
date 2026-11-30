@@ -94,6 +94,7 @@ import { MCDXSubChart, MCDXCrosshairData } from './MCDXSubChart';
 import { calculateKAMA } from '../utils/generalEvaluationIndicators';
 import stockDatabase from '../data/stockDatabase.json';
 import { getStockPriceColor } from '../utils/priceColors';
+import { applyLiveQuote, isPeriodResolution, type LiveBarState } from '../utils/liveCandle';
 import { VN_MARKET_INDEXES, isMarketIndex, getMarketIndexMeta } from '../constants/marketIndexes';
 
 const STOCK_MAP = new Map<string, { name: string; exchange: string }>();
@@ -1303,6 +1304,19 @@ function buildGlobalTick(symbol: string, candles: CandlestickData<Time>[], volum
   };
 }
 
+/** Trạng thái nến cuối để ghép giá trực tiếp; null nếu khung đang xem không phải ngày trở lên */
+function createLiveBar(key: string, candle: CandlestickData<Time>, volume: number, lastDay?: { date: string; volume: number }): LiveBarState | null {
+  if (typeof candle.time !== 'string') return null;
+  const { open, high, low, close, time } = candle;
+  return {
+    key,
+    bar: { time, open, high, low, close, volume },
+    // Nến ngày thì phiên cuối chính là nến đó; nến gộp thì máy chủ cho biết
+    day: lastDay?.date ?? time,
+    dayVolume: lastDay?.volume ?? volume,
+  };
+}
+
 /** Tài sản quốc tế (Yahoo Finance): giá theo đơn vị gốc, không nhân 1000, không có tick realtime */
 export interface GlobalChartAsset {
   symbol: string;
@@ -1333,6 +1347,7 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
   const stMarkersPluginRef = useRef<ISeriesMarkersPluginApi<Time> | null>(null);
   const stPriceLinesRef = useRef<IPriceLine[]>([]);
   const lastCandleRef = useRef<{ time: Time; open: number; high: number; low: number; close: number } | null>(null);
+  const liveBarRef = useRef<LiveBarState | null>(null);
   const loadedCandlesRef = useRef<CandlestickData<Time>[]>([]);
   const redrawCanvasRef = useRef<() => void>(() => {});
   const candleCacheRef = useRef<Map<string, {
@@ -1348,6 +1363,7 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
     kama3060?: LineData<Time>[];
     proData: TrendlineProResult | null;
     olderBefore?: string | null;
+    lastDay?: { date: string; volume: number };
     timestamp: number;
   }>>(new Map());
   // Ghi nguồn khi đoạn đầu biểu đồ được nối từ Vietcap; gắn khoá để không hiện nhầm sang mã khác
@@ -4318,6 +4334,7 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
           low: last.low,
           close: last.close,
         };
+        liveBarRef.current = createLiveBar(cacheKey, last, cached.volumes[cached.volumes.length - 1]?.value ?? 0, cached.lastDay);
       }
       requestAnimationFrame(() => redrawCanvasRef.current());
       // Return early only if cache is fresh (< 30 seconds)
@@ -4427,6 +4444,7 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
           kama3060: realKama3060,
           proData,
           olderBefore,
+          lastDay: resData.lastDay,
           timestamp: Date.now(),
         });
 
@@ -4469,6 +4487,7 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
             low: last.low,
             close: last.close,
           };
+          liveBarRef.current = createLiveBar(cacheKey, last, uniqueVolumes[uniqueVolumes.length - 1]?.value ?? 0, resData.lastDay);
 
           const prevCandle = uniqueCandles.length > 1 ? uniqueCandles[uniqueCandles.length - 2] : last;
           if (global) {
@@ -4675,7 +4694,6 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
         return;
       }
 
-      const isDaily = resolution === '1D' || resolution === '1W' || resolution === '1M' || resolution === '3M' || resolution === '6M';
       const nowVn = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Ho_Chi_Minh' }));
       const dayOfWeek = nowVn.getDay();
       const isWeekend = dayOfWeek === 0 || dayOfWeek === 6;
@@ -4685,32 +4703,43 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
         return;
       }
 
-      const todayDateStr = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' });
-      const lastCandleTime = String(lastCandleRef.current.time);
+      // Khung ngày trở lên: quy tắc ghép ở utils/liveCandle.ts
+      if (isPeriodResolution(resolution)) {
+        const state = liveBarRef.current;
+        if (!state || state.key !== `${selectedSymbol}_${resolution}`) return;
+        const vnDay = (ms: number) => new Date(ms).toLocaleDateString('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' });
+        const toK = (v: number) => Math.round((v / 1000) * 100) / 100;
+        const next = applyLiveQuote(
+          state,
+          {
+            price: livePriceK,
+            open: toK(currentTick.open || 0),
+            high: toK(currentTick.high || 0),
+            low: toK(currentTick.low || 0),
+            dayVolume: currentTick.totalVolume || 0,
+            eventDay: currentTick.eventTime ? vnDay(currentTick.eventTime) : undefined,
+          },
+          { day: vnDay(Date.now()), minutes: nowVn.getHours() * 60 + nowVn.getMinutes() },
+          resolution
+        );
+        if (!next) return;
+        liveBarRef.current = next;
 
-      if (isDaily && todayDateStr > lastCandleTime) {
-        // We have a new day's tick! Add new candle for today instead of mutating past candle
-        const newCandle = {
-          time: todayDateStr as unknown as Time,
-          open: livePriceK,
-          high: livePriceK,
-          low: livePriceK,
-          close: livePriceK,
-        };
-        lastCandleRef.current = newCandle;
-        candleSeriesRef.current.update(newCandle);
+        const { volume, time, ...prices } = next.bar;
+        const barTime = time as unknown as Time;
+        lastCandleRef.current = { time: barTime, ...prices };
+        candleSeriesRef.current.update(lastCandleRef.current);
         volumeSeriesRef.current.update({
-          time: todayDateStr as unknown as Time,
-          value: tickVol,
-          color: 'rgba(16, 185, 129, 0.4)',
+          time: barTime,
+          value: volume,
+          color: prices.close >= prices.open ? 'rgba(16, 185, 129, 0.4)' : 'rgba(244, 63, 94, 0.4)',
         });
         if (volumeMaSeriesRef.current && loadedVolumesRef.current.length >= 20) {
-          const last19 = loadedVolumesRef.current.slice(-19);
-          const sum20 = last19.reduce((acc, v) => acc + v.value, 0) + tickVol;
-          volumeMaSeriesRef.current.update({
-            time: todayDateStr as unknown as Time,
-            value: Math.round(sum20 / 20),
-          });
+          const loaded = loadedVolumesRef.current;
+          // Nến vừa thêm trực tiếp chưa nằm trong dữ liệu đã nạp
+          const prior19 = String(loaded[loaded.length - 1].time) === time ? loaded.slice(-20, -1) : loaded.slice(-19);
+          const sum20 = prior19.reduce((acc, v) => acc + v.value, 0) + volume;
+          volumeMaSeriesRef.current.update({ time: barTime, value: Math.round(sum20 / 20) });
         }
         requestAnimationFrame(() => redrawCanvasRef.current?.());
         return;
@@ -4753,7 +4782,7 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
     } catch (err) {
       console.warn('Silent tick update error ignored:', err);
     }
-  }, [currentTick, resolution]);
+  }, [currentTick, resolution, selectedSymbol, global]);
 
   // ── 5. Sub-Chart Mount and Sync (RSI, MACD, MFI, OBV) ───────────────────
   useEffect(() => {
@@ -7273,7 +7302,11 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
                       <div className="flex items-center gap-1.5">
                         <span>Vol:</span>
                         <span className="text-emerald-400 font-bold">
-                          {(hoveredData?.volume || (loadedCandlesRef.current.length > 0 ? (currentTick?.totalVolume || 0) : 0)).toLocaleString()}
+                          {(hoveredData?.volume || (loadedCandlesRef.current.length === 0 ? 0
+                            // Nến tuần trở lên: khối lượng của cả kỳ, không phải riêng phiên hôm nay
+                            : resolution !== '1D' && isPeriodResolution(resolution)
+                              ? (liveBarRef.current?.bar.volume ?? 0)
+                              : (currentTick?.totalVolume || 0))).toLocaleString()}
                         </span>
                       </div>
                       {activeVolMa20 !== undefined && (

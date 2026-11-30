@@ -396,6 +396,12 @@ export async function GET(request: Request) {
 
     // 4. Handle Aggregation (1W, 1M, 3M, 6M)
     if (isAggregated && aggregateType) {
+      // Phiên cuối đã gộp vào nến cuối: biểu đồ cần để cộng khối lượng đúng khi có giá trực tiếp
+      const tail = candles[candles.length - 1];
+      const lastDay = {
+        date: new Date(tail.time * 1000).toLocaleDateString('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }),
+        volume: tail.volume,
+      };
       const groups = new Map<string, CandleItem>();
 
       for (let i = 0; i < candles.length; i++) {
@@ -435,6 +441,7 @@ export async function GET(request: Request) {
         resolution: rawRes,
         count: aggCandles.length,
         olderBefore,
+        lastDay,
         data: aggCandles,
       });
       response.headers.set('Cache-Control', 'public, s-maxage=10, stale-while-revalidate=30');
