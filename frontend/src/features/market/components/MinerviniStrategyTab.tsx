@@ -25,6 +25,8 @@ import {
 } from '../i18n/decision';
 import { EXIT_RULE_TEXT, exitStopPrice, roundVnTickK } from '../utils/exitPlan';
 import { MARKET_STATE_TEXT } from '../utils/marketState';
+import { SuperTrendKamaCard } from './SuperTrendKamaCard';
+import { isMarketIndex } from '../constants/marketIndexes';
 import {
   TREND_LABEL_EN,
   WYCKOFF_LABEL_EN,
@@ -649,6 +651,7 @@ export const MinerviniStrategyTab: React.FC<{ data: MinerviniAnalysisResult | nu
   return (
     <div className="space-y-3">
       <SummaryCard data={data} />
+      {!isMarketIndex(data.symbol) && <SuperTrendKamaCard symbol={data.symbol} />}
       <MinerviniCard data={data} />
       <WyckoffShortCard data={data} />
     </div>

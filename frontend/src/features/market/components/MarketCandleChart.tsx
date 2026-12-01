@@ -94,7 +94,7 @@ import { MCDXSubChart, MCDXCrosshairData } from './MCDXSubChart';
 import { calculateKAMA } from '../utils/generalEvaluationIndicators';
 import stockDatabase from '../data/stockDatabase.json';
 import { getStockPriceColor } from '../utils/priceColors';
-import { applyLiveQuote, isPeriodResolution, periodKey, type LiveBarState } from '../utils/liveCandle';
+import { applyLiveQuote, isBarStillOpen, isPeriodResolution, type LiveBarState } from '../utils/liveCandle';
 import { VN_MARKET_INDEXES, isMarketIndex, getMarketIndexMeta } from '../constants/marketIndexes';
 
 const STOCK_MAP = new Map<string, { name: string; exchange: string }>();
@@ -1312,22 +1312,6 @@ const ST_LEVEL_EXTEND_BARS = 15;
 const CHART_TEMPLATE_KEY = 'tv_chart_template';
 const INTRADAY_SECONDS: Record<string, number> = { '1m': 60, '5m': 300, '15m': 900, '1h': 3600 };
 
-/**
- * Nến cuối còn đang chạy (chưa chốt giá đóng cửa) hay không. Tín hiệu trên nến này có thể mất khi giá đổi,
- * nên chỉ coi là "chờ đóng cửa". Nến ngày chốt sau 15:00; nến tuần chốt sau 15:00 thứ Sáu;
- * nến tháng/quý/nửa năm coi như còn chạy suốt kỳ.
- */
-function isBarStillOpen(time: Time, resolution: string): boolean {
-  if (typeof time !== 'string' || !isPeriodResolution(resolution)) return false;
-  const nowVn = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Ho_Chi_Minh' }));
-  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' });
-  if (periodKey(today, resolution) !== periodKey(time, resolution)) return false;
-  const dow = nowVn.getDay();
-  const afterClose = nowVn.getHours() * 60 + nowVn.getMinutes() >= 15 * 60;
-  if (resolution === '1D') return dow !== 0 && dow !== 6 && !afterClose;
-  if (resolution === '1W') return !(dow === 0 || dow === 6 || (dow === 5 && afterClose));
-  return true;
-}
 
 /** Trạng thái nến cuối để ghép giá trực tiếp; null nếu khung đang xem không phải ngày trở lên */
 function createLiveBar(key: string, candle: CandlestickData<Time>, volume: number, lastDay?: { date: string; volume: number }): LiveBarState | null {

@@ -113,3 +113,20 @@ export function applyLiveQuote(
     },
   };
 }
+
+/**
+ * Nến cuối còn đang chạy (chưa chốt giá đóng cửa) hay không. Tín hiệu trên nến này có thể mất khi giá đổi,
+ * nên chỉ coi là "chờ đóng cửa". Nến ngày chốt sau 15:00; nến tuần chốt sau 15:00 thứ Sáu;
+ * nến tháng/quý/nửa năm coi như còn chạy suốt kỳ.
+ */
+export function isBarStillOpen(time: unknown, resolution: string): boolean {
+  if (typeof time !== 'string' || !isPeriodResolution(resolution)) return false;
+  const nowVn = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Ho_Chi_Minh' }));
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' });
+  if (periodKey(today, resolution) !== periodKey(time, resolution)) return false;
+  const dow = nowVn.getDay();
+  const afterClose = nowVn.getHours() * 60 + nowVn.getMinutes() >= 15 * 60;
+  if (resolution === '1D') return dow !== 0 && dow !== 6 && !afterClose;
+  if (resolution === '1W') return !(dow === 0 || dow === 6 || (dow === 5 && afterClose));
+  return true;
+}

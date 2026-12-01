@@ -1,4 +1,4 @@
-import { CandlestickData, Time, LineData } from 'lightweight-charts';
+import type { CandlestickData, Time, LineData } from 'lightweight-charts';
 
 export interface SuperTrendSettings {
   period: number; // ATR Period (default 10)
