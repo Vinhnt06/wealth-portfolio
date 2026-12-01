@@ -37,11 +37,15 @@ jobs:
         run: |
           node scripts/cron_update_macro.js
 
+      - name: Record deposit rate changes
+        run: |
+          node scripts/cron_deposit_rates.mjs
+
       - name: Commit updated macroDatabase.json
         run: |
           git config --local user.email "github-actions[bot]@users.noreply.github.com"
           git config --local user.name "github-actions[bot]"
-          git add frontend/src/features/market/data/macroDatabase.json frontend/src/features/market/data/bondYield10Y.json
+          git add frontend/src/features/market/data/macroDatabase.json frontend/src/features/market/data/bondYield10Y.json frontend/src/features/market/data/depositRates.json
           if git diff --staged --quiet; then
             echo "Không có số liệu vĩ mô mới."
           else

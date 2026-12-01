@@ -8,6 +8,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useLanguage } from '../LanguageContext';
 import { LanguageSwitcher } from '../LanguageSwitcher';
 import { MarketSearch } from '@/features/market/components/MarketSearch';
+import { DepositRateBell } from '@/features/market/components/DepositRateBell';
 import { useMarketStore } from '@/features/market/store/marketStore';
 import {
     House,
@@ -15,7 +16,6 @@ import {
     List,
     X,
     TrendUp,
-    Bell,
     Newspaper,
     Gear,
     ChartBar,
@@ -140,6 +140,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
                     <LanguageSwitcher />
+                    {isMobile && <DepositRateBell />}
                     <button
                         onClick={() => setIsSidebarOpen(!isSidebarOpen)}
                         className="p-2 rounded-lg hover:bg-white/5 transition-colors active:scale-95"
@@ -306,10 +307,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
 
                     <div className="flex items-center gap-5">
                         <LanguageSwitcher />
-                        <button className="text-zinc-500 hover:text-white transition-colors relative">
-                            <Bell size={18} />
-                            <span className="absolute -top-0.5 -right-0.5 w-1.5 h-1.5 bg-emerald-500 rounded-full" />
-                        </button>
+                        {!isMobile && <DepositRateBell />}
                         <div className="relative">
                             <button
                                 onClick={() => setIsUserMenuOpen(!isUserMenuOpen)}
