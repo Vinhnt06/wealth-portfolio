@@ -96,6 +96,7 @@ import stockDatabase from '../data/stockDatabase.json';
 import { getStockPriceColor } from '../utils/priceColors';
 import { applyLiveQuote, isBarStillOpen, isPeriodResolution, type LiveBarState } from '../utils/liveCandle';
 import { VN_MARKET_INDEXES, isMarketIndex, getMarketIndexMeta } from '../constants/marketIndexes';
+import { EXIT_STOP_PCT } from '../utils/exitPlan';
 
 const STOCK_MAP = new Map<string, { name: string; exchange: string }>();
 (stockDatabase as any[]).forEach((item) => {
@@ -196,6 +197,31 @@ const TOOL_LABELS: Record<DrawingTool, string> = {
 };
 
 const PALETTE = ['#10b981', '#f43f5e', '#f59e0b', '#0ea5e9', '#f4f4f5'];
+
+const isPositionTool = (t: DrawingTool): boolean => t === 'long_position' || t === 'short_position';
+
+/** Computes consistent Entry, Target Profit (p2), and independent Stop Loss (p3) levels for Position R:R drawings. */
+const resolvePositionLevels = (
+  item: Pick<DrawingItem, 'type' | 'p1' | 'p2' | 'p3'>,
+  overrideTargetPrice?: number,
+) => {
+  const isLong = item.type === 'long_position';
+  const entry = item.p1.price;
+  const rawTp = overrideTargetPrice ?? item.p2?.price ?? entry;
+  const target = isLong ? Math.max(entry, rawTp) : Math.min(entry, rawTp);
+
+  const defaultStop = isLong
+    ? Math.max(0.01, Math.round(entry * (1 - EXIT_STOP_PCT / 100) * 100) / 100)
+    : Math.round(entry * (1 + EXIT_STOP_PCT / 100) * 100) / 100;
+  const rawSl = item.p3 ? item.p3.price : defaultStop;
+  const stop = isLong ? Math.min(entry, rawSl) : Math.max(entry, rawSl);
+
+  const profitDiff = Math.max(0, Math.abs(target - entry));
+  const lossDiff = Math.max(0, Math.abs(entry - stop));
+  const rrRatio = lossDiff > 0 ? (profitDiff / lossDiff).toFixed(2) : '0.00';
+
+  return { isLong, entry, target, stop, profitDiff, lossDiff, rrRatio };
+};
 
 export interface TrendlineProResult {
   resistance: number;
@@ -2029,10 +2055,15 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
             if (distToSegment(x, y, c1.x, c1.y - dy, c2.x, c2.y - dy) <= 14) return item;
           }
         } else if (item.type === 'long_position' || item.type === 'short_position') {
-          if (c1.x !== null && c1.y !== null && c2 && c2.x !== null && c2.y !== null) {
+          if (c1.x !== null && c1.y !== null && c2 && c2.x !== null) {
+            const { target, stop } = resolvePositionLevels(item);
+            const tpY = series.priceToCoordinate(target);
+            const slY = series.priceToCoordinate(stop);
             const leftX = Math.min(c1.x, c2.x);
-            const rightX = Math.max(c1.x, c2.x) + 60;
-            if (x >= leftX - 10 && x <= rightX + 10 && Math.abs(y - c1.y) <= 50) return item;
+            const rightX = Math.max(leftX + 90, Math.max(c1.x, c2.x));
+            const topY = Math.min(c1.y, tpY ?? c1.y, slY ?? c1.y);
+            const botY = Math.max(c1.y, tpY ?? c1.y, slY ?? c1.y);
+            if (x >= leftX - 10 && x <= rightX + 10 && y >= topY - 10 && y <= botY + 10) return item;
           }
         } else {
           // Dot, Text, Rocket, Price Label, Callout
@@ -2672,40 +2703,80 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
             ctx.fillText(calloutText, c2.x, c2.y);
           }
         } else if ((item.type === 'long_position' || item.type === 'short_position') && c2 && item.p2) {
-          if (c1.x !== null && c1.y !== null && c2.x !== null && c2.y !== null) {
-            const entryPrice = item.p1.price;
-            const targetPrice = isDraft && series && draftDrawing?.mouseCoord ? (series.coordinateToPrice(draftDrawing.mouseCoord.y) ?? item.p2.price) : item.p2.price;
-            const isLong = item.type === 'long_position';
-            const riskPrice = isLong ? entryPrice - Math.abs(targetPrice - entryPrice) * 0.5 : entryPrice + Math.abs(targetPrice - entryPrice) * 0.5;
-            const riskY = series.priceToCoordinate(riskPrice);
+          if (c1.x !== null && c1.y !== null && c2.x !== null) {
+            const draftTpRaw =
+              isDraft && series && draftDrawing?.mouseCoord
+                ? (series.coordinateToPrice(draftDrawing.mouseCoord.y) ?? item.p2.price)
+                : item.p2.price;
+            const { isLong, entry, target, stop, profitDiff, lossDiff, rrRatio } = resolvePositionLevels(
+              item,
+              draftTpRaw,
+            );
+
+            const tpY = series.priceToCoordinate(target);
+            const slY = series.priceToCoordinate(stop);
+            const eY = c1.y;
 
             const leftX = Math.min(c1.x, c2.x);
-            const rightX = Math.max(c1.x, c2.x) + 60;
-            const boxW = Math.max(80, rightX - leftX);
+            const rightX = Math.max(leftX + 90, Math.max(c1.x, c2.x));
+            const boxW = rightX - leftX;
 
-            const pY = c2.y;
-            const eY = c1.y;
-            ctx.fillStyle = isLong ? 'rgba(16, 185, 129, 0.2)' : 'rgba(244, 63, 94, 0.2)';
-            ctx.fillRect(leftX, Math.min(eY, pY), boxW, Math.abs(pY - eY));
-            ctx.strokeStyle = isLong ? '#10b981' : '#f43f5e';
-            ctx.strokeRect(leftX, Math.min(eY, pY), boxW, Math.abs(pY - eY));
+            // Profit Zone (Entry -> Target): ALWAYS Emerald Green
+            if (tpY !== null) {
+              const pTop = Math.min(eY, tpY);
+              const pH = Math.max(1, Math.abs(tpY - eY));
+              ctx.fillStyle = 'rgba(16, 185, 129, 0.18)';
+              ctx.fillRect(leftX, pTop, boxW, pH);
+              ctx.strokeStyle = '#10b981';
+              ctx.lineWidth = 1.5;
+              ctx.strokeRect(leftX, pTop, boxW, pH);
 
-            if (riskY !== null) {
-              ctx.fillStyle = isLong ? 'rgba(244, 63, 94, 0.2)' : 'rgba(16, 185, 129, 0.2)';
-              ctx.fillRect(leftX, Math.min(eY, riskY), boxW, Math.abs(riskY - eY));
-              ctx.strokeStyle = isLong ? '#f43f5e' : '#10b981';
-              ctx.strokeRect(leftX, Math.min(eY, riskY), boxW, Math.abs(riskY - eY));
+              if (pH >= 18 && entry > 0) {
+                const tpPct = (profitDiff / entry) * 100;
+                ctx.fillStyle = '#34d399';
+                ctx.font = 'bold 10px JetBrains Mono, monospace';
+                ctx.textAlign = 'left';
+                ctx.textBaseline = isLong ? 'top' : 'bottom';
+                ctx.fillText(
+                  `TP ${isLong ? '+' : '-'}${tpPct.toFixed(1)}% (${target.toFixed(2)})`,
+                  leftX + 8,
+                  isLong ? pTop + 6 : pTop + pH - 6,
+                );
+              }
             }
 
-            const profitDiff = Math.abs(targetPrice - entryPrice);
-            const lossDiff = Math.abs(entryPrice - riskPrice);
-            const rrRatio = lossDiff > 0 ? (profitDiff / lossDiff).toFixed(2) : '2.00';
+            // Stop Loss Zone (Entry -> Stop): ALWAYS Crimson Red
+            if (slY !== null) {
+              const sTop = Math.min(eY, slY);
+              const sH = Math.max(1, Math.abs(slY - eY));
+              ctx.fillStyle = 'rgba(244, 63, 94, 0.18)';
+              ctx.fillRect(leftX, sTop, boxW, sH);
+              ctx.strokeStyle = '#f43f5e';
+              ctx.lineWidth = 1.5;
+              ctx.strokeRect(leftX, sTop, boxW, sH);
+
+              if (sH >= 18 && entry > 0) {
+                const slPct = (lossDiff / entry) * 100;
+                ctx.fillStyle = '#fb7185';
+                ctx.font = 'bold 10px JetBrains Mono, monospace';
+                ctx.textAlign = 'left';
+                ctx.textBaseline = isLong ? 'bottom' : 'top';
+                ctx.fillText(
+                  `SL ${isLong ? '-' : '+'}${slPct.toFixed(1)}% (${stop.toFixed(2)})`,
+                  leftX + 8,
+                  isLong ? sTop + sH - 6 : sTop + 6,
+                );
+              }
+            }
+
+            // Crisp Entry Divider Line & Dynamic R:R Pill
             ctx.fillStyle = '#09090b';
-            ctx.fillRect(leftX + boxW / 2 - 40, eY - 11, 80, 22);
+            ctx.fillRect(leftX + boxW / 2 - 48, eY - 11, 96, 22);
             ctx.strokeStyle = '#38bdf8';
-            ctx.strokeRect(leftX + boxW / 2 - 40, eY - 11, 80, 22);
+            ctx.lineWidth = 1.25;
+            ctx.strokeRect(leftX + boxW / 2 - 48, eY - 11, 96, 22);
             ctx.fillStyle = '#38bdf8';
-            ctx.font = 'bold 9px JetBrains Mono, monospace';
+            ctx.font = 'bold 10px JetBrains Mono, monospace';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
             ctx.fillText(`R:R = 1 : ${rrRatio}`, leftX + boxW / 2, eY);
@@ -2733,25 +2804,43 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
           ctx.shadowColor = '#06b6d4';
           ctx.shadowBlur = 10;
 
-          if (c1.x !== null && c1.y !== null) {
-            ctx.beginPath();
-            ctx.arc(c1.x, c1.y, 5, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.stroke();
-          }
+          if (isPositionTool(item.type)) {
+            const { target, stop } = resolvePositionLevels(item);
+            const tpY = series.priceToCoordinate(target);
+            const slY = series.priceToCoordinate(stop);
+            const posHandles = [
+              c1.x !== null && c1.y !== null ? { x: c1.x, y: c1.y } : null,
+              c2 && c2.x !== null && tpY !== null ? { x: c2.x, y: tpY } : null,
+              c1.x !== null && slY !== null ? { x: c1.x, y: slY } : null,
+            ];
+            posHandles.forEach((pt) => {
+              if (!pt) return;
+              ctx.beginPath();
+              ctx.arc(pt.x, pt.y, 5.5, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.stroke();
+            });
+          } else {
+            if (c1.x !== null && c1.y !== null) {
+              ctx.beginPath();
+              ctx.arc(c1.x, c1.y, 5, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.stroke();
+            }
 
-          if (c2 && c2.x !== null && c2.y !== null) {
-            ctx.beginPath();
-            ctx.arc(c2.x, c2.y, 5, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.stroke();
-          }
+            if (c2 && c2.x !== null && c2.y !== null) {
+              ctx.beginPath();
+              ctx.arc(c2.x, c2.y, 5, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.stroke();
+            }
 
-          if (c3 && c3.x !== null && c3.y !== null) {
-            ctx.beginPath();
-            ctx.arc(c3.x, c3.y, 5, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.stroke();
+            if (c3 && c3.x !== null && c3.y !== null) {
+              ctx.beginPath();
+              ctx.arc(c3.x, c3.y, 5, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.stroke();
+            }
           }
 
           if (item.type === 'horizontal') {
@@ -3924,16 +4013,29 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
           if (c1.x !== null && c1.y !== null && Math.hypot(x - c1.x, y - c1.y) <= 18) {
             return { item, part: 'p1' as const };
           }
-          if (item.p2) {
-            const c2 = resolvePointCoordinate(chart, series, item.p2, candles);
+          if (isPositionTool(item.type) && item.p2) {
+            const { target, stop } = resolvePositionLevels(item);
+            const c2 = resolvePointCoordinate(chart, series, { ...item.p2, price: target }, candles);
             if (c2.x !== null && c2.y !== null && Math.hypot(x - c2.x, y - c2.y) <= 18) {
               return { item, part: 'p2' as const };
             }
-          }
-          if (item.p3) {
-            const c3 = resolvePointCoordinate(chart, series, item.p3, candles);
+            const stopAnchor = { ...item.p1, price: stop };
+            const c3 = resolvePointCoordinate(chart, series, stopAnchor, candles);
             if (c3.x !== null && c3.y !== null && Math.hypot(x - c3.x, y - c3.y) <= 18) {
               return { item, part: 'p3' as const };
+            }
+          } else {
+            if (item.p2) {
+              const c2 = resolvePointCoordinate(chart, series, item.p2, candles);
+              if (c2.x !== null && c2.y !== null && Math.hypot(x - c2.x, y - c2.y) <= 18) {
+                return { item, part: 'p2' as const };
+              }
+            }
+            if (item.p3) {
+              const c3 = resolvePointCoordinate(chart, series, item.p3, candles);
+              if (c3.x !== null && c3.y !== null && Math.hypot(x - c3.x, y - c3.y) <= 18) {
+                return { item, part: 'p3' as const };
+              }
             }
           }
         }
@@ -3994,6 +4096,39 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
           setDrawings((prev) => {
             const next = prev.map((d) => {
               if (d.id !== dragItem.id) return d;
+
+              if (isPositionTool(d.type)) {
+                const { isLong, entry, target, stop } = resolvePositionLevels(d);
+                if (handleHit.part === 'p1') {
+                  const boundedEntry = isLong
+                    ? Math.min(target - 0.01, Math.max(stop + 0.01, safePrice))
+                    : Math.max(target + 0.01, Math.min(stop - 0.01, safePrice));
+                  return {
+                    ...d,
+                    p1: { ...d.p1, price: Math.round(boundedEntry * 100) / 100, time: curTime, logical: safeLogical },
+                    p3: { ...(d.p3 ?? d.p1), price: stop, time: curTime, logical: safeLogical },
+                  };
+                }
+                if (handleHit.part === 'p2' && d.p2) {
+                  const boundedTp = isLong ? Math.max(entry + 0.01, safePrice) : Math.min(entry - 0.01, safePrice);
+                  return {
+                    ...d,
+                    p2: { ...d.p2, price: Math.round(boundedTp * 100) / 100, time: curTime, logical: safeLogical },
+                    p3: d.p3 ?? { ...d.p1, price: stop },
+                  };
+                }
+                if (handleHit.part === 'p3') {
+                  const boundedSl = isLong
+                    ? Math.max(0.01, Math.min(entry - 0.01, safePrice))
+                    : Math.max(entry + 0.01, safePrice);
+                  return {
+                    ...d,
+                    p3: { ...d.p1, price: Math.round(boundedSl * 100) / 100 },
+                  };
+                }
+                return d;
+              }
+
               if (handleHit.part === 'p1') {
                 return {
                   ...d,
@@ -4073,11 +4208,12 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
 
         let p3BaseLogical: number | null = null;
         let p3BasePrice: number | null = null;
-        if (hit.p3) {
-          const c3 = resolvePointCoordinate(chart, series, hit.p3, candles);
+        const effectiveHitP3 = hit.p3 ?? (isPositionTool(hit.type) ? { ...hit.p1, price: resolvePositionLevels(hit).stop } : undefined);
+        if (effectiveHitP3) {
+          const c3 = resolvePointCoordinate(chart, series, effectiveHitP3, candles);
           p3BaseLogical = (c3.x !== null ? chart.timeScale().coordinateToLogical(c3.x) : null)
-            ?? (hit.p3.logical !== undefined ? hit.p3.logical : (startLogical + 8));
-          p3BasePrice = hit.p3.price;
+            ?? (effectiveHitP3.logical !== undefined ? effectiveHitP3.logical : (startLogical + 8));
+          p3BasePrice = effectiveHitP3.price;
         }
 
         const onWindowMouseMove = (moveEvent: MouseEvent) => {
@@ -4134,8 +4270,8 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
               if (d.p2 && newP2Logical !== null && newP2Price !== null && newP2Time !== null) {
                 updated.p2 = { ...d.p2, price: newP2Price, time: newP2Time, logical: newP2Logical };
               }
-              if (d.p3 && newP3Logical !== null && newP3Price !== null && newP3Time !== null) {
-                updated.p3 = { ...d.p3, price: newP3Price, time: newP3Time, logical: newP3Logical };
+              if ((d.p3 || isPositionTool(d.type)) && newP3Logical !== null && newP3Price !== null && newP3Time !== null) {
+                updated.p3 = { ...(d.p3 ?? d.p1), price: newP3Price, time: newP3Time, logical: newP3Logical };
               }
               return updated;
             });
@@ -5546,8 +5682,17 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
       return;
     }
 
-    // 2-Click Tools (Trendline, Fib, Channels, Shapes, R:R Measure) & 3-Click Fib Extension
+    // 2-Click Tools (Trendline, Fib, Channels, Shapes, R:R Position) & 3-Click Fib Extension
     if (!draftDrawing) {
+      const initPosStop = isPositionTool(activeTool)
+        ? {
+            ...point,
+            price:
+              activeTool === 'long_position'
+                ? Math.max(0.01, Math.round(point.price * (1 - EXIT_STOP_PCT / 100) * 100) / 100)
+                : Math.round(point.price * (1 + EXIT_STOP_PCT / 100) * 100) / 100,
+          }
+        : undefined;
       setDraftDrawing({
         id: `draw_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
         type: activeTool,
@@ -5556,6 +5701,7 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
         width: activeWidth,
         p1: point,
         p2: point,
+        ...(initPosStop ? { p3: initPosStop } : {}),
         mouseCoord: { x, y },
         text: activeTool === 'callout' ? 'Ghi chú kỹ thuật' : undefined,
       });
@@ -5571,9 +5717,38 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
       // Bước cuối: Hoàn tất vẽ nét
       setUndoStack((prev) => [...prev, drawings]);
       setRedoStack([]);
+      let finalPoint: DrawingItem['p1'] = point;
+      if (isPositionTool(draftDrawing.type)) {
+        const isLong = draftDrawing.type === 'long_position';
+        const entry = draftDrawing.p1.price;
+        const rawDiff = Math.abs(point.price - entry);
+        // If user clicked almost flat or on wrong side, seed sensible 2.5R TP from -7% SL so handles start clean
+        const defaultTp = isLong
+          ? Math.round(entry * (1 + (EXIT_STOP_PCT * 2.5) / 100) * 100) / 100
+          : Math.max(0.01, Math.round(entry * (1 - (EXIT_STOP_PCT * 2.5) / 100) * 100) / 100);
+        const targetPrice =
+          rawDiff < 0.01
+            ? defaultTp
+            : isLong
+              ? Math.max(entry + 0.01, point.price)
+              : Math.max(0.01, Math.min(entry - 0.01, point.price));
+        const p1Log = draftDrawing.p1.logical;
+        const p2Log = point.logical;
+        const nextLogical =
+          p1Log !== undefined && p2Log !== undefined && p2Log < p1Log + 5 ? p1Log + 8 : p2Log;
+        const nextTime =
+          nextLogical !== undefined && nextLogical !== p2Log
+            ? logicalToTime(nextLogical, loadedCandlesRef.current)
+            : point.time;
+        finalPoint = {
+          time: nextTime,
+          price: Math.round(targetPrice * 100) / 100,
+          logical: nextLogical as typeof point.logical,
+        };
+      }
       const finalDrawing: DrawingItem = {
         ...draftDrawing,
-        ...(draftDrawing.type === 'fib_extension' && draftDrawing.p3 ? { p3: point } : { p2: point }),
+        ...(draftDrawing.type === 'fib_extension' && draftDrawing.p3 ? { p3: point } : { p2: finalPoint }),
         mouseCoord: undefined,
       };
       const updated = [...drawings, finalDrawing];
