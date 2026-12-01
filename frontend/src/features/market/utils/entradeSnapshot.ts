@@ -6,6 +6,8 @@
  * giá tham chiếu là giá đóng cửa của nến ngày liền trước phiên đang hiển thị.
  */
 
+import { fetchOhlc } from './ohlcSource';
+
 export interface OhlcSeries {
   t?: number[];
   o?: number[];
@@ -99,13 +101,8 @@ export async function fetchEntradeSnapshot(
   inSession: boolean
 ): Promise<SessionSnapshot | null> {
   const nowSec = Math.floor(Date.now() / 1000);
-  const load = async (from: number, resolution: '1D' | '1'): Promise<OhlcSeries | null> => {
-    const res = await fetch(
-      `https://services.entrade.com.vn/chart-api/v2/ohlcs/${kind}?from=${from}&to=${nowSec}&resolution=${resolution}&symbol=${encodeURIComponent(symbol)}`,
-      { headers: { 'User-Agent': 'Mozilla/5.0' }, cache: 'no-store', signal: AbortSignal.timeout(3500) }
-    );
-    return res.ok ? res.json() : null;
-  };
+  const load = (from: number, resolution: '1D' | '1'): Promise<OhlcSeries | null> =>
+    fetchOhlc({ kind, symbol, from, to: nowSec, resolution });
 
   try {
     const [daily, minute] = await Promise.all([

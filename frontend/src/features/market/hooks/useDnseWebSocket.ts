@@ -3,6 +3,7 @@
 import { useEffect } from 'react';
 import { useMarketStore } from '../store/marketStore';
 import { isDnseQuoteFresh, isDnseTradeFresh, registerDnseSymbols, setDnseFocus } from '../services/dnseStream';
+import { vnDateOf } from '../utils/tradeSession';
 
 const DEFAULT_SYMBOLS = [
   // Ngân hàng & Tài chính
@@ -113,7 +114,9 @@ async function runStreamCycle(state: ReturnType<typeof useMarketStore.getState>,
   try {
     const trRes = await fetch(`/api/market/trades?symbol=${symbol}&limit=50`);
     const trJson = await trRes.json();
-    if (trJson.success && trJson.data?.trades) {
+    // Đầu phiên nguồn còn trả lệnh của phiên trước: không phát lại thành khớp lệnh trực tiếp
+    const session: string | undefined = trJson.data?.sessionDate;
+    if (trJson.success && trJson.data?.trades && (!session || session === vnDateOf(Date.now()))) {
       const trades = trJson.data.trades;
 
       // Khi đổi mã cổ phiếu mới: reset danh sách đã xem & emit tick đầu tiên

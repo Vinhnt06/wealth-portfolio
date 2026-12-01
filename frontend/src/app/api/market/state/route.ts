@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { computeWeeklyStates, Series, WeeklyState, MARKET_STATE_EVIDENCE } from '../../../../features/market/utils/marketState';
+import { fetchOhlc } from '../../../../features/market/utils/ohlcSource';
 
 /**
  * Trạng thái thị trường (Thuận lợi / Trung tính / Bất lợi) — xem utils/marketState.ts.
@@ -15,24 +16,12 @@ let cache: { at: number; data: unknown } | null = null;
 const TTL_MS = 3600_000;
 
 async function candles(symbol: string, kind: 'stock' | 'index', fromSec: number, toSec: number): Promise<Series | null> {
-  for (let attempt = 0; attempt < 2; attempt++) {
-    try {
-      const res = await fetch(
-        `https://services.entrade.com.vn/chart-api/v2/ohlcs/${kind}?from=${fromSec}&to=${toSec}&symbol=${encodeURIComponent(symbol)}&resolution=1D`,
-        { headers: { 'User-Agent': 'Mozilla/5.0' }, cache: 'no-store', signal: AbortSignal.timeout(10_000) }
-      );
-      if (!res.ok) continue;
-      const d = await res.json();
-      if (!Array.isArray(d?.t) || !Array.isArray(d?.c) || d.t.length === 0) continue;
-      return {
-        dates: d.t.map((t: number) => new Date((t + 7 * 3600) * 1000).toISOString().slice(0, 10)),
-        closes: d.c.map(Number),
-      };
-    } catch {
-      // thử lại
-    }
-  }
-  return null;
+  const d = await fetchOhlc({ kind, symbol, from: fromSec, to: toSec, resolution: '1D', timeoutMs: 10_000 });
+  if (!d || d.t.length === 0) return null;
+  return {
+    dates: d.t.map((t) => new Date((t + 7 * 3600) * 1000).toISOString().slice(0, 10)),
+    closes: d.c.map(Number),
+  };
 }
 
 export async function GET(req: Request) {

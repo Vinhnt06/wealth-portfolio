@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { fetchOhlc } from '../../../../features/market/utils/ohlcSource';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -14,156 +15,15 @@ interface IntradayCandles {
   v: number[];
 }
 
-/**
- * Fetch 5-minute candles with primary Entrade feed and automatic Vietcap fallback
- */
+/** Nến 5 phút 45 ngày và nến ngày 65 ngày (xem utils/ohlcSource.ts) */
 async function fetch5mCandles(symbol: string): Promise<IntradayCandles | null> {
   const nowSec = Math.floor(Date.now() / 1000);
-  const fromIntraSec = nowSec - 45 * 86400; // 45 calendar days
-
-  // 1. Try Entrade primary feed
-  try {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 4000);
-    const res = await fetch(
-      `https://services.entrade.com.vn/chart-api/v2/ohlcs/stock?from=${fromIntraSec}&to=${nowSec}&symbol=${encodeURIComponent(
-        symbol
-      )}&resolution=5`,
-      {
-        headers: { 'User-Agent': 'Mozilla/5.0', Accept: 'application/json' },
-        cache: 'no-store',
-        signal: controller.signal,
-      }
-    );
-    clearTimeout(timer);
-
-    if (res.ok) {
-      const data: IntradayCandles = await res.json();
-      if (data.t && data.t.length > 0 && data.v && data.v.length > 0) {
-        return data;
-      }
-    }
-  } catch (err) {
-    console.warn(`[VolumePace] Entrade 5m fetch failed for ${symbol}, falling back to Vietcap:`, err);
-  }
-
-  // 2. Fallback to Vietcap gap-chart (FIVE_MINUTES)
-  try {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 4000);
-    const res = await fetch('https://trading.vietcap.com.vn/api/chart/OHLCChart/gap-chart', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Referer: 'https://trading.vietcap.com.vn/',
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)',
-      },
-      body: JSON.stringify({
-        timeFrame: 'FIVE_MINUTES',
-        symbols: [symbol],
-        to: nowSec + 86400,
-        countBack: 1200, // ~1200 5m candles = ~30 trading days
-      }),
-      cache: 'no-store',
-      signal: controller.signal,
-    });
-    clearTimeout(timer);
-
-    if (res.ok) {
-      const json = await res.json();
-      if (Array.isArray(json) && json.length > 0 && json[0].t && json[0].t.length > 0) {
-        const item = json[0];
-        return {
-          t: item.t.map(Number),
-          o: item.o || [],
-          h: item.h || [],
-          l: item.l || [],
-          c: item.c || [],
-          v: item.v || [],
-        };
-      }
-    }
-  } catch (err) {
-    console.error(`[VolumePace] Vietcap 5m fallback also failed for ${symbol}:`, err);
-  }
-
-  return null;
+  return fetchOhlc({ kind: 'stock', symbol, from: nowSec - 45 * 86400, to: nowSec, resolution: '5' });
 }
 
-/**
- * Fetch daily candles with primary Entrade feed and automatic Vietcap fallback
- */
 async function fetchDailyCandles(symbol: string): Promise<IntradayCandles | null> {
   const nowSec = Math.floor(Date.now() / 1000);
-  const fromDailySec = nowSec - 65 * 86400; // 65 calendar days
-
-  // 1. Try Entrade primary feed
-  try {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 4000);
-    const res = await fetch(
-      `https://services.entrade.com.vn/chart-api/v2/ohlcs/stock?from=${fromDailySec}&to=${nowSec}&symbol=${encodeURIComponent(
-        symbol
-      )}&resolution=1D`,
-      {
-        headers: { 'User-Agent': 'Mozilla/5.0', Accept: 'application/json' },
-        cache: 'no-store',
-        signal: controller.signal,
-      }
-    );
-    clearTimeout(timer);
-
-    if (res.ok) {
-      const data: IntradayCandles = await res.json();
-      if (data.t && data.t.length > 0 && data.v && data.v.length > 0) {
-        return data;
-      }
-    }
-  } catch (err) {
-    console.warn(`[VolumePace] Entrade 1D fetch failed for ${symbol}, falling back to Vietcap:`, err);
-  }
-
-  // 2. Fallback to Vietcap gap-chart (ONE_DAY)
-  try {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 4000);
-    const res = await fetch('https://trading.vietcap.com.vn/api/chart/OHLCChart/gap-chart', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Referer: 'https://trading.vietcap.com.vn/',
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)',
-      },
-      body: JSON.stringify({
-        timeFrame: 'ONE_DAY',
-        symbols: [symbol],
-        to: nowSec + 86400,
-        countBack: 65,
-      }),
-      cache: 'no-store',
-      signal: controller.signal,
-    });
-    clearTimeout(timer);
-
-    if (res.ok) {
-      const json = await res.json();
-      if (Array.isArray(json) && json.length > 0 && json[0].t && json[0].t.length > 0) {
-        const item = json[0];
-        return {
-          t: item.t.map(Number),
-          o: item.o || [],
-          h: item.h || [],
-          l: item.l || [],
-          c: item.c || [],
-          v: item.v || [],
-        };
-      }
-    }
-  } catch (err) {
-    console.error(`[VolumePace] Vietcap 1D fallback also failed for ${symbol}:`, err);
-  }
-
-  return null;
+  return fetchOhlc({ kind: 'stock', symbol, from: nowSec - 65 * 86400, to: nowSec, resolution: '1D' });
 }
 
 export async function GET(req: NextRequest) {

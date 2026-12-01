@@ -23,6 +23,7 @@ import {
   refreshScan,
   ScanPayload,
 } from '../../../../../features/market/utils/marketScan';
+import { fetchOhlc } from '../../../../../features/market/utils/ohlcSource';
 
 export const runtime = 'nodejs';
 export const preferredRegion = 'sin1';
@@ -388,18 +389,8 @@ export async function GET(request: Request) {
             const sector = SECTOR_MAPPING[sym] || info.sector || 'Khác';
             const fin = finMap[sym];
 
-            const url = `https://services.entrade.com.vn/chart-api/v2/ohlcs/stock?from=${fromSec}&to=${nowSec}&symbol=${encodeURIComponent(
-              sym
-            )}&resolution=1D`;
-
-            const res = await fetch(url, {
-              headers: { 'User-Agent': 'Mozilla/5.0', Accept: 'application/json' },
-              cache: 'no-store',
-              signal: AbortSignal.timeout(6000),
-            });
-
-            if (!res.ok) return;
-            const d = await res.json();
+            const d = await fetchOhlc({ kind: 'stock', symbol: sym, from: fromSec, to: nowSec, resolution: '1D', timeoutMs: 6000 });
+            if (!d) return;
             if (!d.c || d.c.length < 50) return;
             if (!customSymbolsParam && Array.isArray(d.t) && d.t[d.c.length - 1] && d.t[d.c.length - 1] < activeCutoffSec) {
               return;

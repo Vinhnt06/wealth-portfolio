@@ -8,6 +8,7 @@ import {
   RRGDataset,
   RRGQuadrant,
 } from '@/features/market/utils/rrgCalculator';
+import { fetchOhlc, type OhlcResolution } from '@/features/market/utils/ohlcSource';
 
 interface CandlePoint {
   date: string;
@@ -21,6 +22,17 @@ interface RRGCacheItem {
 
 const cacheStore: Record<string, RRGCacheItem> = {};
 const CACHE_TTL_MS = 60 * 1000; // 60 seconds cache
+
+/** Gộp giá đóng cửa ngày thành tuần, ghi ngày thứ Hai (nến tuần của Entrade chỉ có từ 2021 và thiếu phiên) */
+function toWeekly(points: CandlePoint[]): CandlePoint[] {
+  const weeks = new Map<string, number>();
+  for (const p of points) {
+    const d = new Date(`${p.date}T00:00:00Z`);
+    d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
+    weeks.set(d.toISOString().slice(0, 10), p.close);
+  }
+  return Array.from(weeks, ([date, close]) => ({ date, close }));
+}
 
 /** Tải nến; thử lại 1 lần nếu lỗi/hết giờ — thiếu một mã sẽ làm lệch chỉ số ngành */
 async function fetchEntradeCandles(symbol: string, isIndex: boolean, resolution: string = '1D'): Promise<CandlePoint[]> {
@@ -36,35 +48,10 @@ async function fetchEntradeCandlesOnce(symbol: string, isIndex: boolean, resolut
   const daysBack = resolution === '1W' ? 730 : 180;
   const from = now - daysBack * 24 * 3600;
 
-  try {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 8000);
-
-    const res = await fetch(
-      `https://services.entrade.com.vn/chart-api/v2/ohlcs/${type}?from=${from}&to=${now}&symbol=${encodeURIComponent(
-        symbol
-      )}&resolution=${resolution}`,
-      {
-        headers: {
-          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)',
-          Accept: 'application/json',
-        },
-        signal: controller.signal,
-      }
-    );
-    clearTimeout(timeout);
-
-    if (!res.ok) return [];
-    const json = await res.json();
-    if (!json.t || !json.c || !Array.isArray(json.t)) return [];
-
-    return json.t.map((t: number, i: number) => ({
-      date: new Date(t * 1000).toISOString().split('T')[0],
-      close: json.c[i],
-    }));
-  } catch {
-    return [];
-  }
+  const json = await fetchOhlc({ kind: type, symbol, from, to: now, resolution: resolution === '1W' ? '1D' : (resolution as OhlcResolution), timeoutMs: 8000 });
+  if (!json) return [];
+  const points = json.t.map((t, i) => ({ date: new Date(t * 1000).toISOString().split('T')[0], close: json.c[i] }));
+  return resolution === '1W' ? toWeekly(points) : points;
 }
 
 /**

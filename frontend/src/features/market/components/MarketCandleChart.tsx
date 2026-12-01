@@ -1387,11 +1387,12 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
     kama3060?: LineData<Time>[];
     proData: TrendlineProResult | null;
     olderBefore?: string | null;
+    candleSource?: string;
     lastDay?: { date: string; volume: number };
     timestamp: number;
   }>>(new Map());
   // Ghi nguồn khi đoạn đầu biểu đồ được nối từ Vietcap; gắn khoá để không hiện nhầm sang mã khác
-  const [olderNote, setOlderNote] = useState<{ key: string; before: string | null }>({ key: '', before: null });
+  const [olderNote, setOlderNote] = useState<{ key: string; before: string | null; source?: string }>({ key: '', before: null });
 
   const { selectedSymbol: storeSymbol, ticks } = useMarketStore();
   const selectedSymbol = global ? global.symbol : storeSymbol;
@@ -4393,7 +4394,7 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
       }
       loadedCandlesRef.current = cached.candles;
       loadedVolumesRef.current = cached.volumes;
-      setOlderNote({ key: cacheKey, before: cached.olderBefore ?? null });
+      setOlderNote({ key: cacheKey, before: cached.olderBefore ?? null, source: cached.candleSource });
       if (global) {
         const t = buildGlobalTick(global.symbol, cached.candles, cached.volumes);
         if (t) setGlobalTick({ symbol: global.symbol, tick: t as (typeof ticks)[string] });
@@ -4490,7 +4491,7 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
         loadedCandlesRef.current = uniqueCandles;
         loadedVolumesRef.current = uniqueVolumes;
         const olderBefore: string | null = resData.olderBefore ?? null;
-        setOlderNote({ key: cacheKey, before: olderBefore });
+        setOlderNote({ key: cacheKey, before: olderBefore, source: resData.candleSource });
         setDataVersion((v) => v + 1);
         let proData: TrendlineProResult | null = null;
         try {
@@ -4536,6 +4537,7 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
           kama3060: realKama3060,
           proData,
           olderBefore,
+          candleSource: resData.candleSource,
           lastDay: resData.lastDay,
           timestamp: Date.now(),
         });
@@ -7818,7 +7820,11 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
           <span className="text-zinc-500">{currentTimeStr}</span>
           <span className="flex items-center gap-1.5 px-2 py-0.5 rounded bg-zinc-900 border border-zinc-800 text-[10px] text-emerald-400">
             <span className="w-1.5 h-1.5 rounded-full bg-zinc-500" />
-            {global ? 'Yahoo Finance (có thể trễ)' : 'Nguồn nến: DNSE'}
+            {global
+              ? 'Yahoo Finance (có thể trễ)'
+              : olderNote.source === 'vietcap' && olderNote.key === `${selectedSymbol}_${resolution}`
+              ? 'Nguồn nến: Vietcap (dự phòng)'
+              : 'Nguồn nến: DNSE'}
             {!global && olderNote.before && olderNote.key === `${selectedSymbol}_${resolution}` &&
               ` · trước ${olderNote.before.split('-').reverse().join('/')}: Vietcap`}
           </span>

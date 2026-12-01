@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabase } from '@/lib/supabase';
 import { dnseTape, TapeTrade } from '../../../../features/market/utils/dnseMarket';
+import { dbRowPrefix, fromDbRowId, latestSession, toDbRowId, vnDateOf } from '../../../../features/market/utils/tradeSession';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -89,6 +90,50 @@ let supabaseCircuitBreakerUntil = 0;
 const lastDbWriteTimeMap = new Map<string, number>();
 // 3. Hard Cap: Mỗi mã chỉ lưu tối đa 50 lệnh cá mập lớn nhất trong ngày (~6 KB / mã)
 const MAX_WHALE_TRADES_PER_SYMBOL = 50;
+
+/** Kho lệnh của đúng một phiên; sang phiên khác thì tạo mới. Phiên mới tạo được nạp lại lệnh lớn đã lưu trong DB */
+async function openSession(symbol: string, date: string): Promise<DailyTapeSession> {
+  let session = intradayTapeStore.get(symbol);
+  if (!session || session.dateKey !== date) {
+    session = { dateKey: date, tradesMap: new Map<string, RealTradeItem>(), dbLoaded: false, whaleCount: 0 };
+    intradayTapeStore.set(symbol, session);
+  }
+
+  // Chỉ nạp nếu Circuit Breaker an toàn
+  if (!session.dbLoaded && Date.now() >= supabaseCircuitBreakerUntil) {
+    session.dbLoaded = true;
+    try {
+      const { data: dbTrades, error: dbErr } = await supabase
+        .from('intraday_trades')
+        .select('id, trade_time, price, volume, value, investor_type, match_type')
+        .eq('symbol', symbol)
+        .eq('trading_date', date)
+        .like('id', `${dbRowPrefix(date)}%`)
+        .order('trade_time', { ascending: false })
+        .limit(MAX_WHALE_TRADES_PER_SYMBOL);
+
+      if (!dbErr && Array.isArray(dbTrades) && dbTrades.length > 0) {
+        session.whaleCount = dbTrades.length;
+        for (const r of dbTrades) {
+          const id = fromDbRowId(date, String(r.id));
+          session.tradesMap.set(id, {
+            id,
+            time: r.trade_time,
+            price: Number(r.price),
+            volume: Number(r.volume),
+            value: Number(r.value),
+            investorType: r.investor_type as any,
+            type: r.match_type as any,
+          });
+        }
+      }
+    } catch {
+      // Tự ngắt kết nối DB trong 5 phút nếu có lỗi
+      supabaseCircuitBreakerUntil = Date.now() + 5 * 60 * 1000;
+    }
+  }
+  return session;
+}
 
 /** Thống kê mua/bán theo quy mô lệnh trên toàn bộ danh sách khớp */
 function summarize(symbol: string, allTrades: RealTradeItem[]): TradesResponseData {
@@ -278,53 +323,7 @@ export async function GET(req: NextRequest) {
     });
   }
 
-  // Determine current VN trading date (YYYY-MM-DD)
-  const todayKey = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date());
-
-  let dailySession = intradayTapeStore.get(symbol);
-  if (!dailySession || dailySession.dateKey !== todayKey) {
-    dailySession = {
-      dateKey: todayKey,
-      tradesMap: new Map<string, RealTradeItem>(),
-      dbLoaded: false,
-      whaleCount: 0,
-    };
-    intradayTapeStore.set(symbol, dailySession);
-  }
-
-  // 1. Tự động nạp dữ liệu từ Database Supabase nếu phiên RAM vừa khởi tạo (Chỉ nạp nếu Circuit Breaker an toàn)
-  if (!dailySession.dbLoaded && Date.now() >= supabaseCircuitBreakerUntil) {
-    dailySession.dbLoaded = true;
-    try {
-      const { data: dbTrades, error: dbErr } = await supabase
-        .from('intraday_trades')
-        .select('id, trade_time, price, volume, value, investor_type, match_type')
-        .eq('symbol', symbol)
-        .eq('trading_date', todayKey)
-        .order('trade_time', { ascending: false })
-        .limit(MAX_WHALE_TRADES_PER_SYMBOL);
-
-      if (!dbErr && Array.isArray(dbTrades) && dbTrades.length > 0) {
-        dailySession.whaleCount = dbTrades.length;
-        for (const r of dbTrades) {
-          dailySession.tradesMap.set(r.id, {
-            id: r.id,
-            time: r.trade_time,
-            price: Number(r.price),
-            volume: Number(r.volume),
-            value: Number(r.value),
-            investorType: r.investor_type as any,
-            type: r.match_type as any,
-          });
-        }
-      }
-    } catch {
-      // Tự ngắt kết nối DB trong 5 phút nếu có lỗi
-      supabaseCircuitBreakerUntil = Date.now() + 5 * 60 * 1000;
-    }
-  }
-
-  // 2. Check short-lived cache
+  // 1. Check short-lived cache
   const cached = memoryCache.get(symbol);
   if (cached && cached.expiry > Date.now()) {
     return NextResponse.json({
@@ -351,7 +350,8 @@ export async function GET(req: NextRequest) {
         limit: limitParam,
       }),
       signal: controller.signal,
-      next: { revalidate: 3 },
+      // Không dùng bộ đệm dữ liệu: bản cũ trả lại có thể là của phiên trước
+      cache: 'no-store',
     });
     clearTimeout(timeout);
 
@@ -360,11 +360,18 @@ export async function GET(req: NextRequest) {
     }
 
     const list = await res.json();
-    if (Array.isArray(list) && list.length > 0) {
+    // Chỉ lấy lệnh của phiên mới nhất trong danh sách, và không lùi về phiên cũ hơn phiên đang giữ
+    const latest = latestSession(Array.isArray(list) ? list : []);
+    const held = intradayTapeStore.get(symbol);
+    const stale = !!held && (!latest.date || latest.date < held.dateKey);
+    const sessionDate = stale ? held.dateKey : latest.date ?? vnDateOf(Date.now());
+    const dailySession = await openSession(symbol, sessionDate);
+
+    if (!stale && latest.items.length > 0) {
       const newRowsToUpsert: any[] = [];
 
       // Ingest & merge all incoming ticks into the persistent day store
-      for (const item of list) {
+      for (const { item, ms } of latest.items) {
         const rawPrice = Number(item.matchPrice || 0);
         const rawVol = Number(item.matchVol || item.volume || 0);
         if (rawPrice <= 0 || rawVol <= 0) continue;
@@ -386,29 +393,13 @@ export async function GET(req: NextRequest) {
         const isSell = sideRaw === 's' || sideRaw === 'sell';
         const type: 'M' | 'B' = isBuy ? 'M' : isSell ? 'B' : 'M';
 
-        let timeStr = '14:30:00';
-        let rawTimestamp = Date.now();
-        if (item.createdAt) {
-          const d = new Date(item.createdAt);
-          rawTimestamp = d.getTime();
-          timeStr = d.toLocaleTimeString('vi-VN', {
-            timeZone: 'Asia/Ho_Chi_Minh',
-            hour12: false,
-            hour: '2-digit',
-            minute: '2-digit',
-            second: '2-digit',
-          });
-        } else if (item.truncTime) {
-          const d = new Date(Number(item.truncTime) * 1000);
-          rawTimestamp = d.getTime();
-          timeStr = d.toLocaleTimeString('vi-VN', {
-            timeZone: 'Asia/Ho_Chi_Minh',
-            hour12: false,
-            hour: '2-digit',
-            minute: '2-digit',
-            second: '2-digit',
-          });
-        }
+        const timeStr = new Date(ms).toLocaleTimeString('vi-VN', {
+          timeZone: 'Asia/Ho_Chi_Minh',
+          hour12: false,
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+        });
 
         const tradeItem: RealTradeItem = {
           id: item.id ? String(item.id) : `${timeStr}_${rawVol}_${rawPrice}_${type}`,
@@ -432,9 +423,9 @@ export async function GET(req: NextRequest) {
         ) {
           dailySession.whaleCount++;
           newRowsToUpsert.push({
-            id: uniqueKey,
+            id: toDbRowId(sessionDate, uniqueKey),
             symbol,
-            trading_date: todayKey,
+            trading_date: sessionDate,
             trade_time: timeStr,
             price: tradeItem.price,
             volume: tradeItem.volume,
@@ -476,7 +467,7 @@ export async function GET(req: NextRequest) {
 
     // Retrieve ALL accumulated trades for this trading day (No trade is deleted or sliced)
     const allTrades: RealTradeItem[] = Array.from(dailySession.tradesMap.values()).sort((x, y) => y.time.localeCompare(x.time));
-    const responsePayload = summarize(symbol, allTrades);
+    const responsePayload = { ...summarize(symbol, allTrades), sessionDate };
 
     memoryCache.set(symbol, {
       data: responsePayload,

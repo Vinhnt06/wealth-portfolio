@@ -31,6 +31,7 @@ import {
   calcStrictSMA,
   computePercentileRsAgainstUniverse,
 } from '../../../../../features/market/utils/minerviniEvaluator';
+import { fetchOhlc } from '../../../../../features/market/utils/ohlcSource';
 
 export const runtime = 'nodejs';
 export const preferredRegion = 'sin1';
@@ -90,11 +91,7 @@ async function getMarketUp(): Promise<boolean | null> {
   try {
     const to = Math.floor(now / 1000);
     const from = to - 500 * 24 * 3600;
-    const res = await fetch(
-      `https://services.entrade.com.vn/chart-api/v2/ohlcs/index?from=${from}&to=${to}&symbol=VNINDEX&resolution=1D`,
-      { headers: { 'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', Accept: 'application/json' }, cache: 'no-store' }
-    );
-    const j = await res.json();
+    const j = await fetchOhlc({ kind: 'index', symbol: 'VNINDEX', from, to, resolution: '1D' });
     const c: number[] = j?.c || [];
     if (c.length < 200) throw new Error('not enough index candles');
     const avg = (n: number) => c.slice(-n).reduce((a, b) => a + b, 0) / n;
@@ -126,23 +123,9 @@ export async function GET(request: Request) {
     // Fetch 2 years of daily OHLC candles from DNSE (no-store for realtime accuracy)
     const fromSec = nowSec - 730 * 24 * 3600;
     const endpointType = isIndex ? 'index' : 'stock';
-    const dnseUrl = `https://services.entrade.com.vn/chart-api/v2/ohlcs/${endpointType}?from=${fromSec}&to=${nowSec}&symbol=${encodeURIComponent(
-      symbol
-    )}&resolution=1D`;
+    const data = await fetchOhlc({ kind: endpointType, symbol, from: fromSec, to: nowSec, resolution: '1D' });
+    if (!data) throw new Error('Không lấy được nến từ cả DNSE và Vietcap');
 
-    const res = await fetch(dnseUrl, {
-      headers: {
-        'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)',
-        Accept: 'application/json',
-      },
-      cache: 'no-store',
-    });
-
-    if (!res.ok) {
-      throw new Error(`DNSE status ${res.status}`);
-    }
-
-    const data = await res.json();
     if (!data.t || !Array.isArray(data.t) || data.t.length < 50) {
       return NextResponse.json({
         success: false,

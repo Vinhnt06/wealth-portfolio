@@ -4,6 +4,7 @@ import {
   needsOlderHistory,
   trimOlderCandles,
 } from '../../../../features/market/utils/olderHistory';
+import { fetchOhlc, type OhlcResolution } from '../../../../features/market/utils/ohlcSource';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -93,7 +94,7 @@ async function fetchVietcapGapChart(
     VN30: 'VN30',
     HNX: 'HNXIndex',
     HNX30: 'HNX30',
-    UPCOM: 'UpcomIndex',
+    UPCOM: 'HNXUpcomIndex',
   };
 
   const vciSymbol = isIndex ? vciMap[symbol] || symbol : symbol;
@@ -278,59 +279,20 @@ export async function GET(request: Request) {
   try {
     let candles: CandleItem[] = [];
 
-    // 1. PRIMARY SOURCE: Fetch from Entrade Lightspeed API (Fast & comprehensive)
-    try {
-      const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 4000);
-
-      const url = `https://services.entrade.com.vn/chart-api/v2/ohlcs/${endpointType}?from=${fromSec}&to=${nowSec}&symbol=${encodeURIComponent(
-        symbol
-      )}&resolution=${dnseRes}`;
-
-      const res = await fetch(url, {
-        headers: {
-          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)',
-          Accept: 'application/json',
-        },
-        signal: controller.signal,
-      });
-      clearTimeout(timeout);
-
-      if (res.ok) {
-        const data = await res.json();
-        if (data.t && Array.isArray(data.t) && data.t.length > 0) {
-          for (let i = 0; i < data.t.length; i++) {
-            candles.push({
-              time: data.t[i],
-              open: data.o[i],
-              high: data.h[i],
-              low: data.l[i],
-              close: data.c[i],
-              volume: data.v[i] || 0,
-            });
-          }
-        }
+    // 1. Entrade (DNSE) trước, Vietcap dự phòng đúng khung và đủ lịch sử (xem utils/ohlcSource.ts)
+    const ohlc = await fetchOhlc({ kind: endpointType, symbol, from: fromSec, to: nowSec, resolution: dnseRes as OhlcResolution });
+    if (ohlc) {
+      for (let i = 0; i < ohlc.t.length; i++) {
+        candles.push({ time: ohlc.t[i], open: ohlc.o[i], high: ohlc.h[i], low: ohlc.l[i], close: ohlc.c[i], volume: ohlc.v[i] || 0 });
       }
-    } catch {
-      // Entrade request failed, will use fallback
     }
 
-    // Toàn bộ lịch sử: nối phần cũ hơn mốc bắt đầu của Entrade (xem utils/olderHistory.ts)
+    // 2. Toàn bộ lịch sử: Entrade bị cắt ở một mốc, nối phần cũ hơn từ Vietcap (xem utils/olderHistory.ts)
     let olderBefore: string | null = null;
-    if (fromSec === 0 && dnseRes === '1D' && candles.length > 0 && needsOlderHistory(symbol, isIndex, candles[0].time)) {
+    if (ohlc?.source === 'entrade' && fromSec === 0 && dnseRes === '1D' && candles.length > 0 && needsOlderHistory(symbol, isIndex, candles[0].time)) {
       const joined = joinOlderHistory(candles, await getOlderCandles(symbol, isIndex));
       candles = joined.candles;
       olderBefore = joined.joinedBefore;
-    }
-
-    // 2. FALLBACK: If Entrade returned no candles, query Vietcap gap-chart
-    if (candles.length === 0) {
-      const vciTimeframe = dnseRes === '1' ? 'ONE_MINUTE' : 'ONE_DAY';
-      const countBack = days > 0 ? Math.min(days, 1000) : 1000;
-      const vciCandles = await fetchVietcapGapChart(symbol, isIndex, countBack, vciTimeframe);
-      if (vciCandles && vciCandles.length > 0) {
-        candles = vciCandles;
-      }
     }
 
     if (candles.length === 0) {
@@ -441,6 +403,7 @@ export async function GET(request: Request) {
         resolution: rawRes,
         count: aggCandles.length,
         olderBefore,
+        candleSource: ohlc?.source,
         lastDay,
         data: aggCandles,
       });
@@ -454,6 +417,7 @@ export async function GET(request: Request) {
       resolution: rawRes,
       count: candles.length,
       olderBefore,
+      candleSource: ohlc?.source,
       data: candles,
     });
     response.headers.set('Cache-Control', 'public, s-maxage=10, stale-while-revalidate=30');

@@ -9,6 +9,7 @@ import {
 import { useMarketStore } from '../store/marketStore';
 import { useDnseWebSocket } from '../hooks/useDnseWebSocket';
 import { getMarketSessionInfo } from '../utils/marketHours';
+import { vnDateOf } from '../utils/tradeSession';
 
 export interface OrderItem {
   id: string | number;
@@ -82,37 +83,29 @@ function getTodayVnKey(): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date());
 }
 
-function getLocalTapeStorageKey(symbol: string, dateKey: string): string {
-  return `yf_intraday_tape_${symbol.toUpperCase()}_${dateKey}`;
-}
+// Danh sách lưu trên máy luôn kèm ngày của phiên. Khoá cũ (không có v2) có thể lẫn lệnh phiên trước nên bị xoá.
+const tapeKey = (symbol: string) => `yf_intraday_tape_v2_${symbol.toUpperCase()}`;
 
-export function loadLocalTape(symbol: string): OrderItem[] {
-  if (typeof window === 'undefined') return [];
+export function loadLocalTape(symbol: string): { date: string; trades: OrderItem[] } | null {
+  if (typeof window === 'undefined') return null;
   try {
-    const todayKey = getTodayVnKey();
-    const raw = localStorage.getItem(getLocalTapeStorageKey(symbol, todayKey));
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    if (Array.isArray(parsed)) return parsed;
+    const parsed = JSON.parse(localStorage.getItem(tapeKey(symbol)) || 'null');
+    if (parsed && typeof parsed.date === 'string' && Array.isArray(parsed.trades)) return parsed;
   } catch (e) {
     console.warn('Cannot load local tape:', e);
   }
-  return [];
+  return null;
 }
 
-export function saveLocalTape(symbol: string, trades: OrderItem[]) {
+export function saveLocalTape(symbol: string, date: string, trades: OrderItem[]) {
   if (typeof window === 'undefined') return;
   try {
-    const todayKey = getTodayVnKey();
-    localStorage.setItem(getLocalTapeStorageKey(symbol, todayKey), JSON.stringify(trades));
-    // Dọn dẹp các ngày cũ hơn của mã này để giải phóng bộ nhớ
-    const prefix = `yf_intraday_tape_${symbol.toUpperCase()}_`;
-    for (let i = 0; i < localStorage.length; i++) {
+    const oldPrefix = `yf_intraday_tape_${symbol.toUpperCase()}_`;
+    for (let i = localStorage.length - 1; i >= 0; i--) {
       const k = localStorage.key(i);
-      if (k && k.startsWith(prefix) && k !== getLocalTapeStorageKey(symbol, todayKey)) {
-        localStorage.removeItem(k);
-      }
+      if (k && k.startsWith(oldPrefix)) localStorage.removeItem(k);
     }
+    localStorage.setItem(tapeKey(symbol), JSON.stringify({ date, trades }));
   } catch (e) {
     console.warn('Cannot save local tape:', e);
   }
@@ -224,6 +217,9 @@ export const InvestorFlowAnalysis: React.FC = () => {
   useDnseWebSocket();
   const { selectedSymbol, lastTradeTick, dnseLive } = useMarketStore();
   const dnseTapeRef = React.useRef<DnseTapeState | null>(null);
+  /** Phiên của danh sách đang hiện; không trộn lệnh của hai ngày */
+  const listSessionRef = React.useRef<{ symbol: string; date: string } | null>(null);
+  const [sessionDate, setSessionDate] = useState<string>('');
   const [fullSession, setFullSession] = useState<boolean>(false);
   const sessionInfo = getMarketSessionInfo();
   const [timeframe, setTimeframe] = useState<'60' | '1D' | 'ALL'>('1D');
@@ -247,7 +243,11 @@ export const InvestorFlowAnalysis: React.FC = () => {
     if (!selectedSymbol) return;
     dnseTapeRef.current = null;
     setFullSession(false);
-    const cached = loadLocalTape(selectedSymbol);
+    // Chỉ hiện ngay bản lưu của hôm nay; phiên cũ chờ máy chủ cho biết ngày
+    const stored = loadLocalTape(selectedSymbol);
+    const cached = stored && stored.date === getTodayVnKey() ? stored.trades : [];
+    listSessionRef.current = cached.length > 0 ? { symbol: selectedSymbol, date: getTodayVnKey() } : null;
+    setSessionDate(listSessionRef.current?.date ?? '');
     setTradesData(cached.length > 0 ? calculateTapeStats(cached, selectedSymbol) : null);
     if (cached.length > 0) {
       setLastUpdated(new Date().toLocaleTimeString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', hour12: false }));
@@ -278,16 +278,24 @@ export const InvestorFlowAnalysis: React.FC = () => {
             if ((t.seq ?? 0) > tape.apiSeq) tape.apiSeq = t.seq ?? 0;
           }
           dnseTapeRef.current = tape;
+          listSessionRef.current = { symbol: selectedSymbol, date: tape.date };
+          setSessionDate(tape.date);
           setFullSession(Boolean(resJson.data.complete));
           nextTrades = Array.from(tape.trades.values()).sort(bySeqDesc);
         } else {
           // DNSE lỗi tạm thời trong khi đang có danh sách đủ phiên: giữ nguyên, không trộn nguồn
           if (held) return;
-          // Nguồn dự phòng chỉ trả các lệnh gần nhất: tích lũy trên máy, không xoá lệnh đã có
+          // Nguồn dự phòng chỉ trả các lệnh gần nhất: tích lũy trên máy trong cùng một phiên
+          const date: string = resJson.data.sessionDate || getTodayVnKey();
+          const stored = loadLocalTape(selectedSymbol);
+          const shown = listSessionRef.current?.symbol === selectedSymbol ? listSessionRef.current.date : '';
+          if (date < shown || (stored && date < stored.date)) return; // phản hồi của phiên cũ hơn
           const tradeMap = new Map<string, OrderItem>();
-          for (const t of [...loadLocalTape(selectedSymbol), ...apiTrades]) tradeMap.set(getTradeKey(t), t);
+          for (const t of [...(stored?.date === date ? stored.trades : []), ...apiTrades]) tradeMap.set(getTradeKey(t), t);
           nextTrades = Array.from(tradeMap.values()).sort((x, y) => y.time.localeCompare(x.time));
-          saveLocalTape(selectedSymbol, nextTrades);
+          listSessionRef.current = { symbol: selectedSymbol, date };
+          setSessionDate(date);
+          saveLocalTape(selectedSymbol, date, nextTrades);
         }
 
         setTradesData(calculateTapeStats(nextTrades, selectedSymbol));
@@ -349,6 +357,15 @@ export const InvestorFlowAnalysis: React.FC = () => {
       seq: lastTradeTick.seq,
     };
 
+    const tickDate = vnDateOf(lastTradeTick.timestamp);
+    const shown = listSessionRef.current?.symbol === selectedSymbol ? listSessionRef.current.date : '';
+    if (tickDate < shown) return;
+    // Lệnh đầu tiên của phiên mới: bỏ danh sách phiên trước
+    const newSession = shown !== '' && tickDate > shown;
+    if (newSession) dnseTapeRef.current = null;
+    listSessionRef.current = { symbol: selectedSymbol, date: tickDate };
+    setSessionDate(tickDate);
+
     // Đang giữ danh sách đủ phiên của DNSE thì chỉ nhận lệnh trực tiếp có mã lệnh DNSE (tránh đếm trùng)
     const tape = dnseTapeRef.current?.symbol === selectedSymbol ? dnseTapeRef.current : null;
     if (tape) {
@@ -374,13 +391,14 @@ export const InvestorFlowAnalysis: React.FC = () => {
     setLastUpdated(timeStr);
 
     setTradesData((prev) => {
-      const currentTrades = prev?.trades || loadLocalTape(selectedSymbol);
+      const stored = loadLocalTape(selectedSymbol);
+      const currentTrades = newSession ? [] : prev?.trades || (stored?.date === tickDate ? stored.trades : []);
       const newKey = getTradeKey(newOrder);
       if (currentTrades.some((t) => getTradeKey(t) === newKey)) return prev;
 
       // Không cắt bớt: danh sách DNSE đã giữ trong bộ nhớ; nguồn dự phòng thì lưu trên máy
       const nextTrades = [newOrder, ...currentTrades];
-      if (!tape) saveLocalTape(selectedSymbol, nextTrades);
+      if (!tape) saveLocalTape(selectedSymbol, tickDate, nextTrades);
 
       return calculateTapeStats(nextTrades, selectedSymbol);
     });
@@ -412,7 +430,7 @@ export const InvestorFlowAnalysis: React.FC = () => {
     sheep: { volume: 0, value: 0, count: 0, pct: 0 },
   };
 
-  const orders: OrderItem[] = tradesData?.trades || [];
+  const orders: OrderItem[] = useMemo(() => tradesData?.trades || [], [tradesData]);
 
   // Shark specific stats
   const sharkStats = useMemo(() => {
@@ -569,6 +587,11 @@ export const InvestorFlowAnalysis: React.FC = () => {
           </div>
           <div className="flex items-center gap-2 mt-0.5">
             <span className="text-[10px] text-zinc-400 font-mono">Dòng tiền thông minh (Real Order Flow)</span>
+            {sessionDate && sessionDate !== getTodayVnKey() && (
+              <span className="text-[9px] font-bold font-mono px-1 rounded bg-amber-500/15 text-amber-300 border border-amber-500/40">
+                Phiên {sessionDate.split('-').reverse().slice(0, 2).join('/')}
+              </span>
+            )}
             {lastUpdated && (
               <span className="text-[9px] text-zinc-500 font-mono">
                 {lastUpdated}

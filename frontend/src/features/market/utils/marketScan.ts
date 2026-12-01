@@ -16,6 +16,7 @@ import { getMarketSymbols } from './marketSymbols';
 import { fetchVietcapListedSharesM } from './vietcapListedShares';
 import type { SectorReturnRow } from './sectorStrength';
 import type { MinerviniScreenerItem } from '../types/minervini.types';
+import { fetchOhlc } from './ohlcSource';
 
 export interface ScanPayload {
   success: boolean;
@@ -141,9 +142,8 @@ async function runMarketScan(): Promise<ScanPayload> {
   // 730 ngày (~500 phiên) để đủ MA200, độ dốc MA200 (222 phiên) và đỉnh/đáy 52 tuần (252 phiên)
   const fromSec = nowSec - 730 * 24 * 3600;
   const activeCutoffSec = nowSec - 45 * 24 * 3600;
-  const candleUrl = (kind: 'stock' | 'index', symbol: string) =>
-    `https://services.entrade.com.vn/chart-api/v2/ohlcs/${kind}?from=${fromSec}&to=${nowSec}&symbol=${encodeURIComponent(symbol)}&resolution=1D`;
-  const request = { headers: { 'User-Agent': 'Mozilla/5.0', Accept: 'application/json' }, cache: 'no-store' as const };
+  const candles = (kind: 'stock' | 'index', symbol: string) =>
+    fetchOhlc({ kind, symbol, from: fromSec, to: nowSec, resolution: '1D', timeoutMs: 6000 });
 
   const rawItems: MinerviniScreenerItem[] = [];
   // Lợi suất 3 tháng của mọi mã đủ thanh khoản tối thiểu → sức mạnh ngành (thuận/ngược gió)
@@ -157,12 +157,11 @@ async function runMarketScan(): Promise<ScanPayload> {
       listed.slice(i, i + batchSize).map(async (info) => {
         const sym = info.symbol;
         try {
-          const res = await fetch(candleUrl('stock', sym), { ...request, signal: AbortSignal.timeout(6000) });
-          if (!res.ok) {
+          const d = await candles('stock', sym);
+          if (!d) {
             failed++;
             return;
           }
-          const d = await res.json();
           if (!d.c || d.c.length < 50) return;
           const last: number = d.t?.[d.c.length - 1] || 0;
           if (last && last < activeCutoffSec) return;
@@ -205,9 +204,8 @@ async function runMarketScan(): Promise<ScanPayload> {
   // VN-Index 3 tháng (63 phiên) để so sức mạnh ngành
   let vnindexRet3M: number | null = null;
   try {
-    const r = await fetch(candleUrl('index', 'VNINDEX'), { ...request, signal: AbortSignal.timeout(6000) });
-    const j = await r.json();
-    if (Array.isArray(j.c) && j.c.length > 64) {
+    const j = await candles('index', 'VNINDEX');
+    if (j && j.c.length > 64) {
       const n = j.c.length;
       vnindexRet3M = Math.round((j.c[n - 1] / j.c[n - 64] - 1) * 10000) / 100;
     }

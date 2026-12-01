@@ -10,6 +10,7 @@ import {
   type RegimeFactor,
   type RotationResult,
 } from '../../../../features/market/utils/rotationCycle';
+import { fetchOhlc } from '../../../../features/market/utils/ohlcSource';
 
 /**
  * Chu kỳ theo dòng tiền xoay tua + yếu tố vĩ mô theo cẩm nang (xem utils/rotationCycle.ts).
@@ -34,18 +35,9 @@ const dayKey = (t: number) => new Date((t + 7 * 3600) * 1000).toISOString().slic
 async function entrade(kind: 'stock' | 'index', symbol: string): Promise<CloseSeries | null> {
   const to = Math.floor(Date.now() / 1000);
   const from = to - 1200 * 86400;
-  try {
-    const r = await fetch(
-      `https://services.entrade.com.vn/chart-api/v2/ohlcs/${kind}?from=${from}&to=${to}&symbol=${symbol}&resolution=1D`,
-      { cache: 'no-store', signal: AbortSignal.timeout(15_000) }
-    );
-    if (!r.ok) return null;
-    const j = await r.json();
-    if (!Array.isArray(j?.t) || !j.t.length) return null;
-    return new Map(j.t.map((t: number, i: number) => [dayKey(t), Number(j.c[i])] as [string, number]));
-  } catch {
-    return null;
-  }
+  const j = await fetchOhlc({ kind, symbol, from, to, resolution: '1D', timeoutMs: 15_000 });
+  if (!j || !j.t.length) return null;
+  return new Map(j.t.map((t, i) => [dayKey(t), Number(j.c[i])] as [string, number]));
 }
 
 /** % thay đổi của mã Yahoo sau `days` ngày lịch */
