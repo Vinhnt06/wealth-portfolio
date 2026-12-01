@@ -21,6 +21,8 @@ interface SuperTrendStrategyModalProps {
   onClose: () => void;
   symbol: string;
   resolution?: string;
+  /** false: khung hoặc loại tài sản không kiểm chứng được, ẩn hiệu suất */
+  statsValid?: boolean;
   result: SuperTrendResult | null;
   settings: SuperTrendSettings;
   onUpdateSettings: (newSettings: SuperTrendSettings) => void;
@@ -31,6 +33,7 @@ export const SuperTrendStrategyModal: React.FC<SuperTrendStrategyModalProps> = (
   onClose,
   symbol,
   resolution = '1D',
+  statsValid = true,
   result,
   settings,
   onUpdateSettings,
@@ -44,6 +47,7 @@ export const SuperTrendStrategyModal: React.FC<SuperTrendStrategyModalProps> = (
 
   const { backtest, latestSignal, currentTrend, currentValue, currentKama } = result;
   const isUp = currentTrend === 1;
+  const tab = statsValid ? activeTab : 'settings';
 
   const handleSaveSettings = () => {
     onUpdateSettings({
@@ -119,33 +123,37 @@ export const SuperTrendStrategyModal: React.FC<SuperTrendStrategyModalProps> = (
 
         {/* Tab Navigation Mini */}
         <div className="flex items-center gap-1 px-4 pt-2 border-b border-zinc-800/60 bg-zinc-900/30 font-mono text-[11px]">
-          <button
-            onClick={() => setActiveTab('overview')}
-            className={`pb-2 px-3 font-semibold border-b-2 transition-all cursor-pointer ${
-              activeTab === 'overview'
-                ? 'border-emerald-500 text-emerald-400 font-bold'
-                : 'border-transparent text-zinc-400 hover:text-zinc-200'
-            }`}
-          >
-            Trực Quan R:R & Hiệu Suất
-          </button>
-          <button
-            onClick={() => setActiveTab('trades')}
-            className={`pb-2 px-3 font-semibold border-b-2 transition-all cursor-pointer flex items-center gap-1.5 ${
-              activeTab === 'trades'
-                ? 'border-emerald-500 text-emerald-400 font-bold'
-                : 'border-transparent text-zinc-400 hover:text-zinc-200'
-            }`}
-          >
-            <span>Nhật Ký Lệnh</span>
-            <span className="px-1.5 py-0.2 rounded-full bg-zinc-800 text-[9.5px] text-zinc-300">
-              {backtest.trades.length}
-            </span>
-          </button>
+          {statsValid && (
+            <>
+              <button
+                onClick={() => setActiveTab('overview')}
+                className={`pb-2 px-3 font-semibold border-b-2 transition-all cursor-pointer ${
+                  tab === 'overview'
+                    ? 'border-emerald-500 text-emerald-400 font-bold'
+                    : 'border-transparent text-zinc-400 hover:text-zinc-200'
+                }`}
+              >
+                Trực Quan R:R & Hiệu Suất
+              </button>
+              <button
+                onClick={() => setActiveTab('trades')}
+                className={`pb-2 px-3 font-semibold border-b-2 transition-all cursor-pointer flex items-center gap-1.5 ${
+                  tab === 'trades'
+                    ? 'border-emerald-500 text-emerald-400 font-bold'
+                    : 'border-transparent text-zinc-400 hover:text-zinc-200'
+                }`}
+              >
+                <span>Nhật Ký Lệnh</span>
+                <span className="px-1.5 py-0.2 rounded-full bg-zinc-800 text-[9.5px] text-zinc-300">
+                  {backtest.trades.length}
+                </span>
+              </button>
+            </>
+          )}
           <button
             onClick={() => setActiveTab('settings')}
             className={`pb-2 px-3 font-semibold border-b-2 transition-all cursor-pointer flex items-center gap-1.5 ${
-              activeTab === 'settings'
+              tab === 'settings'
                 ? 'border-emerald-500 text-emerald-400 font-bold'
                 : 'border-transparent text-zinc-400 hover:text-zinc-200'
             }`}
@@ -157,7 +165,13 @@ export const SuperTrendStrategyModal: React.FC<SuperTrendStrategyModalProps> = (
 
         {/* Content Body */}
         <div className="flex-1 overflow-y-auto p-4 space-y-3.5 select-none">
-          {activeTab === 'overview' && (
+          {!statsValid && (
+            <p className="text-[11px] font-mono text-zinc-400">
+              Hiệu suất lệnh chỉ tính cho cổ phiếu Việt Nam ở khung ngày.
+            </p>
+          )}
+
+          {tab === 'overview' && (
             <>
               {/* 1. THƯỚC ĐO HÌNH HỌC R:R CHIẾN LƯỢC (Geometric Risk-Reward Gauge) */}
               {latestSignal && (
@@ -340,7 +354,7 @@ export const SuperTrendStrategyModal: React.FC<SuperTrendStrategyModalProps> = (
             </>
           )}
 
-          {activeTab === 'trades' && (
+          {tab === 'trades' && (
             <div className="space-y-2">
               <div className="overflow-x-auto rounded-xl border border-zinc-800/80">
                 <table className="w-full text-left text-xs font-mono border-collapse">
@@ -424,7 +438,7 @@ export const SuperTrendStrategyModal: React.FC<SuperTrendStrategyModalProps> = (
             </div>
           )}
 
-          {activeTab === 'settings' && (
+          {tab === 'settings' && (
             <div className="space-y-3 font-mono text-xs">
               <div className="p-3.5 rounded-xl bg-zinc-900/60 border border-zinc-800 space-y-3">
                 <span className="text-[11px] font-bold text-zinc-200 block uppercase tracking-wider">
@@ -497,7 +511,7 @@ export const SuperTrendStrategyModal: React.FC<SuperTrendStrategyModalProps> = (
 
         {/* Footer */}
         <div className="px-4 py-2.5 border-t border-zinc-800/80 bg-zinc-900/50 flex items-center justify-between text-[11px] text-zinc-500 font-mono">
-          <span>* Backtest nến thật {symbol}.</span>
+          <span>{statsValid ? `* Backtest nến thật ${symbol}.` : ''}</span>
           <button
             onClick={onClose}
             className="px-3 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-semibold transition-colors cursor-pointer"

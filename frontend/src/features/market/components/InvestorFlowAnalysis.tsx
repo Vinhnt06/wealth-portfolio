@@ -83,8 +83,9 @@ function getTodayVnKey(): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date());
 }
 
-// Danh sách lưu trên máy luôn kèm ngày của phiên. Khoá cũ (không có v2) có thể lẫn lệnh phiên trước nên bị xoá.
-const tapeKey = (symbol: string) => `yf_intraday_tape_v2_${symbol.toUpperCase()}`;
+// Danh sách lưu trên máy luôn kèm ngày của phiên. Khoá cũ bị xoá: bản không phiên bản có thể lẫn lệnh phiên trước,
+// bản v2 có lệnh bị đếm hai lần (một từ luồng trực tiếp, một từ danh sách định kỳ).
+const tapeKey = (symbol: string) => `yf_intraday_tape_v3_${symbol.toUpperCase()}`;
 
 export function loadLocalTape(symbol: string): { date: string; trades: OrderItem[] } | null {
   if (typeof window === 'undefined') return null;
@@ -105,6 +106,7 @@ export function saveLocalTape(symbol: string, date: string, trades: OrderItem[])
       const k = localStorage.key(i);
       if (k && k.startsWith(oldPrefix)) localStorage.removeItem(k);
     }
+    localStorage.removeItem(`yf_intraday_tape_v2_${symbol.toUpperCase()}`);
     localStorage.setItem(tapeKey(symbol), JSON.stringify({ date, trades }));
   } catch (e) {
     console.warn('Cannot save local tape:', e);
@@ -308,10 +310,10 @@ export const InvestorFlowAnalysis: React.FC = () => {
     }
   }, [selectedSymbol]);
 
-  // Nạp dữ liệu ban đầu, đồng bộ đối soát nền mỗi 15s (dữ liệu chính nhảy theo Realtime Stream 2s)
+  // Nạp dữ liệu ban đầu rồi tải lại mỗi 5s (nguồn dự phòng chỉ trả khoảng 100 lệnh gần nhất mỗi lần)
   useEffect(() => {
     fetchRealTrades();
-    const interval = setInterval(fetchRealTrades, 15000);
+    const interval = setInterval(fetchRealTrades, 5000);
     return () => clearInterval(interval);
   }, [fetchRealTrades]);
 
@@ -357,21 +359,11 @@ export const InvestorFlowAnalysis: React.FC = () => {
       seq: lastTradeTick.seq,
     };
 
-    const tickDate = vnDateOf(lastTradeTick.timestamp);
-    const shown = listSessionRef.current?.symbol === selectedSymbol ? listSessionRef.current.date : '';
-    if (tickDate < shown) return;
-    // Lệnh đầu tiên của phiên mới: bỏ danh sách phiên trước
-    const newSession = shown !== '' && tickDate > shown;
-    if (newSession) dnseTapeRef.current = null;
-    listSessionRef.current = { symbol: selectedSymbol, date: tickDate };
-    setSessionDate(tickDate);
-
-    // Đang giữ danh sách đủ phiên của DNSE thì chỉ nhận lệnh trực tiếp có mã lệnh DNSE (tránh đếm trùng)
+    // Chỉ ghép lệnh trực tiếp vào danh sách đủ phiên của DNSE (cùng mã lệnh). Danh sách nguồn dự phòng dùng
+    // mã lệnh khác nên ghép vào sẽ đếm một lệnh hai lần; nó được cập nhật bằng lượt tải định kỳ.
     const tape = dnseTapeRef.current?.symbol === selectedSymbol ? dnseTapeRef.current : null;
-    if (tape) {
-      if (!newOrder.seq) return;
-      tape.trades.set(getTradeKey(newOrder), newOrder);
-    }
+    if (!tape || !newOrder.seq || vnDateOf(lastTradeTick.timestamp) !== tape.date) return;
+    tape.trades.set(getTradeKey(newOrder), newOrder);
 
     // Đánh dấu tick mới để highlight badge nhấp nháy trên UI
     setRecentLiveIds((prev) => {
@@ -391,14 +383,12 @@ export const InvestorFlowAnalysis: React.FC = () => {
     setLastUpdated(timeStr);
 
     setTradesData((prev) => {
-      const stored = loadLocalTape(selectedSymbol);
-      const currentTrades = newSession ? [] : prev?.trades || (stored?.date === tickDate ? stored.trades : []);
+      const currentTrades = prev?.trades || [];
       const newKey = getTradeKey(newOrder);
       if (currentTrades.some((t) => getTradeKey(t) === newKey)) return prev;
 
-      // Không cắt bớt: danh sách DNSE đã giữ trong bộ nhớ; nguồn dự phòng thì lưu trên máy
+      // Không cắt bớt: danh sách DNSE giữ trong bộ nhớ
       const nextTrades = [newOrder, ...currentTrades];
-      if (!tape) saveLocalTape(selectedSymbol, tickDate, nextTrades);
 
       return calculateTapeStats(nextTrades, selectedSymbol);
     });
@@ -431,6 +421,12 @@ export const InvestorFlowAnalysis: React.FC = () => {
   };
 
   const orders: OrderItem[] = useMemo(() => tradesData?.trades || [], [tradesData]);
+
+  // Tổng mua/bán chỉ đúng khi có đủ lệnh cả phiên: danh sách đủ phiên của DNSE, hoặc danh sách đang giữ
+  // phủ gần hết khối lượng khớp của phiên hôm nay (mã ít lệnh). Nguồn dự phòng thường chỉ có các lệnh gần nhất.
+  const dayVolume = useMarketStore((s) => s.ticks[selectedSymbol]?.totalVolume ?? 0);
+  const listedVolume = useMemo(() => orders.reduce((sum, o) => sum + o.volume, 0), [orders]);
+  const complete = fullSession || (dayVolume > 0 && sessionDate === getTodayVnKey() && listedVolume >= dayVolume * 0.98);
 
   // Shark specific stats
   const sharkStats = useMemo(() => {
@@ -645,8 +641,14 @@ export const InvestorFlowAnalysis: React.FC = () => {
         </div>
       </div>
 
+      {!complete && activePage !== 3 && (
+        <p className="p-3 rounded-xl bg-zinc-900/60 border border-zinc-800/60 text-[11px] font-mono text-zinc-400">
+          Chưa có đủ lệnh cả phiên nên ẩn tổng mua bán ròng. Bên dưới là các lệnh đã nhận được.
+        </p>
+      )}
+
       {/* Main Content Area based on Active Page */}
-      {activePage === 1 && (
+      {complete && activePage === 1 && (
         <div className="space-y-4">
           {/* Visual Accumulation Flow Bar */}
           <div className="p-3 bg-zinc-900/60 border border-zinc-800/60 rounded-xl space-y-2">
@@ -802,7 +804,7 @@ export const InvestorFlowAnalysis: React.FC = () => {
       )}
 
       {/* Page 2: Summary Breakdown Cards */}
-      {activePage === 2 && (
+      {complete && activePage === 2 && (
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 font-mono text-xs">
           <div className="p-3.5 rounded-xl bg-zinc-900 border border-zinc-800">
             <div className="flex items-center gap-1.5 text-emerald-400 mb-2 font-bold">
@@ -846,7 +848,7 @@ export const InvestorFlowAnalysis: React.FC = () => {
       )}
 
       {/* Page 3 or bottom log: Live Order Feed */}
-      {(activePage === 1 || activePage === 3) && (
+      {(activePage === 1 || activePage === 3 || !complete) && (
         <div className="space-y-3 pt-1">
           {/* ── Whale Radar Telemetry Strip ── */}
           <div className="p-3 rounded-xl bg-zinc-900/60 border border-zinc-800 flex flex-col md:flex-row md:items-center justify-between gap-3 font-mono">
@@ -857,13 +859,13 @@ export const InvestorFlowAnalysis: React.FC = () => {
                   Radar Lệnh Cá Mập
                 </span>
                 <p className="text-[10px] text-zinc-400">
-                  Nhật ký khớp lệnh tích lũy trong ngày ({orders.length} lệnh)
+                  {complete ? 'Nhật ký khớp lệnh cả phiên' : 'Lệnh khớp đã nhận được'} ({orders.length} lệnh)
                 </p>
               </div>
             </div>
 
             {/* Live Metrics */}
-            <div className="flex items-center gap-3 text-xs flex-wrap">
+            <div className={`items-center gap-3 text-xs flex-wrap ${complete ? 'flex' : 'hidden'}`}>
               <div className="text-left md:text-right">
                 <div className="text-[9px] text-zinc-500 uppercase">Cá Mập Mua</div>
                 <div className="font-bold text-emerald-400">
@@ -1149,7 +1151,7 @@ export const InvestorFlowAnalysis: React.FC = () => {
             <div className="flex items-center gap-2 text-zinc-400 text-[11px]">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
               <span>
-                Đang hiển thị <strong className="text-emerald-400">{Math.min(visibleOrders.length, filteredOrders.length)}</strong> / <strong className="text-zinc-200">{filteredOrders.length}</strong> lệnh phù hợp ({fullSession ? 'DNSE, đủ cả phiên' : 'chưa đủ phiên'}: <strong className="text-zinc-100">{orders.length}</strong> lệnh)
+                Đang hiển thị <strong className="text-emerald-400">{Math.min(visibleOrders.length, filteredOrders.length)}</strong> / <strong className="text-zinc-200">{filteredOrders.length}</strong> lệnh phù hợp ({complete ? 'đủ cả phiên' : 'chưa đủ phiên'}: <strong className="text-zinc-100">{orders.length}</strong> lệnh)
               </span>
             </div>
 

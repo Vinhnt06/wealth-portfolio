@@ -1310,6 +1310,7 @@ const ST_DOWN_COLOR = '#f0435a';
 const ST_KAMA_COLOR = '#c8e04a';
 const ST_LEVEL_EXTEND_BARS = 15;
 const CHART_TEMPLATE_KEY = 'tv_chart_template';
+const INTRADAY_SECONDS: Record<string, number> = { '1m': 60, '5m': 300, '15m': 900, '1h': 3600 };
 
 /**
  * Nến cuối còn đang chạy (chưa chốt giá đóng cửa) hay không. Tín hiệu trên nến này có thể mất khi giá đổi,
@@ -1372,6 +1373,8 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
   const stPriceLinesRef = useRef<IPriceLine[]>([]);
   const lastCandleRef = useRef<{ time: Time; open: number; high: number; low: number; close: number } | null>(null);
   const liveBarRef = useRef<LiveBarState | null>(null);
+  /** `${mã}_${khung}` của dữ liệu đang nằm trên biểu đồ */
+  const loadedKeyRef = useRef('');
   const loadedCandlesRef = useRef<CandlestickData<Time>[]>([]);
   const redrawCanvasRef = useRef<() => void>(() => {});
   const candleCacheRef = useRef<Map<string, {
@@ -1408,6 +1411,8 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
       };
 
   const [resolution, setResolution] = useState<ResolutionId>('1D');
+  /** Thống kê thắng/thua và dấu ★ của SuperTrend tính theo T+2 và chỉ được kiểm chứng trên cổ phiếu Việt Nam, nến ngày */
+  const stStatsValid = !global && !isIdx && resolution === '1D';
   const [activeRange, setActiveRange] = useState<string>('all');
   const [chartType, setChartType] = useState<'candles' | 'line'>('candles');
   const [isLoading, setIsLoading] = useState(false);
@@ -4428,6 +4433,7 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
           close: last.close,
         };
         liveBarRef.current = createLiveBar(cacheKey, last, cached.volumes[cached.volumes.length - 1]?.value ?? 0, cached.lastDay);
+        loadedKeyRef.current = cacheKey;
       }
       requestAnimationFrame(() => redrawCanvasRef.current());
       // Return early only if cache is fresh (< 30 seconds)
@@ -4583,6 +4589,7 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
             close: last.close,
           };
           liveBarRef.current = createLiveBar(cacheKey, last, uniqueVolumes[uniqueVolumes.length - 1]?.value ?? 0, resData.lastDay);
+          loadedKeyRef.current = cacheKey;
 
           const prevCandle = uniqueCandles.length > 1 ? uniqueCandles[uniqueCandles.length - 2] : last;
           if (global) {
@@ -4702,9 +4709,10 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
     setStSignalPending(pending);
     const markers: any[] = result.allSignals.map((sig) => {
       const wait = pending && sig.candleIndex === lastIdx ? ' (chờ)' : '';
+      const star = stStatsValid && sig.confirmed ? ' ★' : '';
       return sig.type === 'BUY'
-        ? { time: sig.time, position: 'belowBar', color: ST_UP_COLOR, shape: 'arrowUp', text: `${sig.confirmed ? 'MUA ★' : 'MUA'}${wait}` }
-        : { time: sig.time, position: 'aboveBar', color: ST_DOWN_COLOR, shape: 'arrowDown', text: `${sig.confirmed ? 'BÁN ★' : 'BÁN'}${wait}` };
+        ? { time: sig.time, position: 'belowBar', color: ST_UP_COLOR, shape: 'arrowUp', text: `MUA${star}${wait}` }
+        : { time: sig.time, position: 'aboveBar', color: ST_DOWN_COLOR, shape: 'arrowDown', text: `BÁN${star}${wait}` };
     });
 
     try {
@@ -4741,7 +4749,7 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
       console.warn('SuperTrend PriceLines creation safe error:', err);
     }
     setTimeout(() => redrawCanvasRef.current(), 10);
-  }, [showSuperTrend, superTrendSettings, dataVersion, resolution, selectedSymbol]);
+  }, [showSuperTrend, superTrendSettings, dataVersion, resolution, selectedSymbol, stStatsValid]);
 
   // ── 4. 60fps Real-Time WebSocket Tick Update (Smooth & No Re-fetch) ────────
   useEffect(() => {
@@ -4749,7 +4757,6 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
       if (global) return; // không có tick realtime cho tài sản quốc tế
       if (!currentTick?.price || !candleSeriesRef.current || !volumeSeriesRef.current || !lastCandleRef.current) return;
       const livePriceK = Math.round((currentTick.price / 1000) * 100) / 100;
-      const tickVol = currentTick.volume || 10000;
 
       const currentClose = lastCandleRef.current.close;
       if (currentClose > 0 && Math.abs(livePriceK - currentClose) / currentClose > 0.25) {
@@ -4807,38 +4814,19 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
         return;
       }
 
-      const updatedHigh = Math.max(lastCandleRef.current.high, livePriceK);
-      const updatedLow = Math.min(lastCandleRef.current.low, livePriceK);
-      const updatedOpen = lastCandleRef.current.open;
+      // Khung phút, giờ: chỉ cập nhật giá khi nến cuối đúng là khoảng thời gian đang chạy của mã đang xem.
+      // Không ghi khối lượng: giá trực tiếp chỉ có khối lượng một lệnh hoặc cả phiên, không phải của riêng nến này.
+      const seconds = INTRADAY_SECONDS[resolution];
+      if (!seconds || loadedKeyRef.current !== `${selectedSymbol}_${resolution}`) return;
+      if (Number(lastCandleRef.current.time) !== Math.floor(Date.now() / 1000 / seconds) * seconds) return;
 
       lastCandleRef.current = {
         ...lastCandleRef.current,
-        high: updatedHigh,
-        low: updatedLow,
+        high: Math.max(lastCandleRef.current.high, livePriceK),
+        low: Math.min(lastCandleRef.current.low, livePriceK),
         close: livePriceK,
       };
-
-      candleSeriesRef.current.update({
-        time: lastCandleRef.current.time,
-        open: updatedOpen,
-        high: updatedHigh,
-        low: updatedLow,
-        close: livePriceK,
-      });
-
-      volumeSeriesRef.current.update({
-        time: lastCandleRef.current.time,
-        value: tickVol,
-        color: livePriceK >= updatedOpen ? 'rgba(16, 185, 129, 0.4)' : 'rgba(244, 63, 94, 0.4)',
-      });
-      if (volumeMaSeriesRef.current && loadedVolumesRef.current.length >= 20) {
-        const last19 = loadedVolumesRef.current.slice(-20, -1);
-        const sum20 = last19.reduce((acc, v) => acc + v.value, 0) + tickVol;
-        volumeMaSeriesRef.current.update({
-          time: lastCandleRef.current.time,
-          value: Math.round(sum20 / 20),
-        });
-      }
+      candleSeriesRef.current.update(lastCandleRef.current);
 
       requestAnimationFrame(() => redrawCanvasRef.current?.());
     } catch (err) {
@@ -7398,10 +7386,12 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
                         <span>Vol:</span>
                         <span className="text-emerald-400 font-bold">
                           {(hoveredData?.volume || (loadedCandlesRef.current.length === 0 ? 0
-                            // Nến tuần trở lên: khối lượng của cả kỳ, không phải riêng phiên hôm nay
-                            : resolution !== '1D' && isPeriodResolution(resolution)
-                              ? (liveBarRef.current?.bar.volume ?? 0)
-                              : (currentTick?.totalVolume || 0))).toLocaleString()}
+                            : resolution === '1D'
+                              ? (currentTick?.totalVolume || 0)
+                              // Khung khác: khối lượng của chính nến cuối (cả kỳ, hoặc khoảng phút/giờ)
+                              : isPeriodResolution(resolution)
+                                ? (liveBarRef.current?.bar.volume ?? 0)
+                                : (loadedVolumesRef.current[loadedVolumesRef.current.length - 1]?.value ?? 0))).toLocaleString()}
                         </span>
                       </div>
                       {activeVolMa20 !== undefined && (
@@ -7487,14 +7477,16 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
                               <span className="text-emerald-400">Chốt 3R:<strong>{vn(sig.target3R)}</strong></span>
                             </>
                           )}
-                          <button
-                            type="button"
-                            onClick={() => setShowSuperTrendModal(true)}
-                            className="px-1.5 rounded bg-zinc-800/90 hover:bg-emerald-500/20 text-zinc-300 hover:text-emerald-300 border border-zinc-700 transition-colors cursor-pointer text-[10px]"
-                            title="Kiểm chứng lệnh MUA trên mã này theo luật thật (bán từ T+2, trừ phí 0,4%, dừng cố định, chốt 3R): số lệnh thắng / số lệnh đã đóng"
-                          >
-                            ★ thắng {r.backtest.star.wins}/{r.backtest.star.trades} · thường {r.backtest.plain.wins}/{r.backtest.plain.trades}
-                          </button>
+                          {stStatsValid && (
+                            <button
+                              type="button"
+                              onClick={() => setShowSuperTrendModal(true)}
+                              className="px-1.5 rounded bg-zinc-800/90 hover:bg-emerald-500/20 text-zinc-300 hover:text-emerald-300 border border-zinc-700 transition-colors cursor-pointer text-[10px]"
+                              title="Kiểm chứng lệnh MUA trên mã này theo luật thật (bán từ T+2, trừ phí 0,4%, dừng cố định, chốt 3R): số lệnh thắng / số lệnh đã đóng"
+                            >
+                              ★ thắng {r.backtest.star.wins}/{r.backtest.star.trades} · thường {r.backtest.plain.wins}/{r.backtest.plain.trades}
+                            </button>
+                          )}
                         </div>
                         {r.currentKama !== undefined && (
                           <div className="flex items-center gap-1.5 text-[11px] font-mono select-none">
@@ -7855,6 +7847,8 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
         onUpdateSettings={(newSettings) => setSuperTrendSettings(newSettings)}
         result={superTrendResult}
         symbol={selectedSymbol}
+        resolution={resolution}
+        statsValid={stStatsValid}
       />
     </div>
   );
