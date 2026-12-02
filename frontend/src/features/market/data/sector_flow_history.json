@@ -1,5 +1,98 @@
 [
   {
+    "date": "2026-12-02",
+    "displayDate": "26-12-02",
+    "totalMarket": 8713,
+    "bds": {
+      "total": 858.9,
+      "buy": 451.47,
+      "sell": 407.43,
+      "ratioPct": 9.86,
+      "isClimax": false,
+      "isTrough": false
+    },
+    "nh": {
+      "total": 3403.2,
+      "buy": 1648.86,
+      "sell": 1754.34,
+      "ratioPct": 39.06,
+      "isClimax": true,
+      "isTrough": false
+    },
+    "ck": {
+      "total": 743.62,
+      "buy": 279.46,
+      "sell": 464.16,
+      "ratioPct": 8.53,
+      "isClimax": false,
+      "isTrough": false
+    },
+    "thep": {
+      "total": 236.58,
+      "buy": 105.47,
+      "sell": 131.11,
+      "ratioPct": 2.72,
+      "isClimax": false,
+      "isTrough": true
+    },
+    "thuc_pham": {
+      "total": 542.78,
+      "buy": 270.69,
+      "sell": 272.09,
+      "ratioPct": 6.23,
+      "isClimax": false,
+      "isTrough": false
+    },
+    "cong_nghiep": {
+      "total": 447.23,
+      "buy": 191.59,
+      "sell": 255.65,
+      "ratioPct": 5.13,
+      "isClimax": false,
+      "isTrough": false
+    },
+    "ban_le": {
+      "total": 299.53,
+      "buy": 135.52,
+      "sell": 164.01,
+      "ratioPct": 3.44,
+      "isClimax": false,
+      "isTrough": false
+    },
+    "dau_khi": {
+      "total": 461.12,
+      "buy": 187.19,
+      "sell": 273.93,
+      "ratioPct": 5.29,
+      "isClimax": false,
+      "isTrough": false
+    },
+    "cntt": {
+      "total": 521.24,
+      "buy": 204.06,
+      "sell": 317.18,
+      "ratioPct": 5.98,
+      "isClimax": false,
+      "isTrough": false
+    },
+    "hoa_chat": {
+      "total": 153.51,
+      "buy": 73.26,
+      "sell": 80.25,
+      "ratioPct": 1.76,
+      "isClimax": false,
+      "isTrough": false
+    },
+    "vin": {
+      "total": 936.44,
+      "buy": 528.63,
+      "sell": 407.82,
+      "ratioPct": 10.75,
+      "isClimax": false,
+      "isTrough": false
+    }
+  },
+  {
     "date": "2026-12-01",
     "displayDate": "26-12-01",
     "totalMarket": 8991,
