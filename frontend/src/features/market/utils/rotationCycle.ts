@@ -50,7 +50,7 @@ export const PHASE_LABEL: Record<RotationPhase, string> = {
   P1: 'Pha 1 · Tiền rẻ & phục hồi',
   P2: 'Pha 2 · Bùng nổ tài sản',
   P3: 'Pha 3 · Lạm phát & hàng hóa',
-  P4: 'Pha 4 · Thắt chặt & suy tàn',
+  P4: 'Pha 4 · Thị trường suy yếu',
   NONE: 'Chưa rõ nhóm dẫn dắt',
 };
 

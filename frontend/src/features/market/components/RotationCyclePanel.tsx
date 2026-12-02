@@ -60,6 +60,12 @@ export const RotationCyclePanel: React.FC<{
           {PHASE_LABEL[r.phase]}
         </span>
       </div>
+      {r.phase === 'P4' && (
+        <p className="-mt-2 text-[11px] text-zinc-400">
+          Xác định theo giá: VN-Index dưới MA200 đang đi xuống và cả 3 nhóm cùng giảm. Đo 2017–2026, lúc này thường đã gần đáy (VN-Index
+          trung bình +9,9% sau 6 tháng), không phải tín hiệu bán.
+        </p>
+      )}
 
       {/* 4 pha theo thứ tự */}
       <div className="grid grid-cols-4 gap-1.5">
@@ -162,7 +168,7 @@ export const RotationCyclePanel: React.FC<{
             {agree ? 'khớp với pha dòng tiền.' : 'chưa khớp với pha dòng tiền: hai cách đo đang cho tín hiệu khác nhau.'}{' '}
           </>
         )}
-        Đo 2017–2026: khi nhóm BĐS (Pha 2) dẫn dắt, VN-Index 6 tháng sau yếu nhất; Pha 4 theo giá thường đã gần đáy. Tham khảo, không phải
+        Đo 2017–2026: khi nhóm BĐS (Pha 2) dẫn dắt, VN-Index 6 tháng sau yếu nhất. Tham khảo, không phải
         tín hiệu mua bán.
       </p>
     </section>

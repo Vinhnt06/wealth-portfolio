@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import macroDb from '../../../../features/market/data/macroDatabase.json';
 import bondDb from '../../../../features/market/data/bondYield10Y.json';
 import { yieldTrend, type YieldPoint } from '../../../../features/market/utils/buyTiming';
-import { omoChange, type OmoRow } from '../../../../features/market/utils/omo';
+import { liquidityRegime, type LiquidityRow } from '../../../../features/market/utils/omo';
 import {
   computeRotation,
   ROTATION_GROUPS,
@@ -66,14 +66,14 @@ async function yahooChange(symbol: string, days: number): Promise<number | null>
 const OMO_WINDOW_DAYS = 28;
 
 function liquidityFactor(): RegimeFactor {
-  const c = omoChange(macroDb.nhnnHistory as OmoRow[], OMO_WINDOW_DAYS);
-  if (!c) return { key: 'liquidity', score: null, value: 'Chưa đủ số OMO' };
+  const c = liquidityRegime(macroDb.nhnnHistory as LiquidityRow[], OMO_WINDOW_DAYS);
+  if (!c) return { key: 'liquidity', score: null, value: 'Chưa đủ số OMO và lãi liên ngân hàng' };
   const day = (d: string) => d.split('-').reverse().slice(0, 2).join('/');
-  return {
-    key: 'liquidity',
-    score: c.net > 0 ? 1 : c.net < 0 ? -1 : 0,
-    value: `${c.net >= 0 ? 'Bơm' : 'Hút'} ròng ${Math.round(Math.abs(c.net)).toLocaleString('vi-VN')} tỷ đồng qua OMO (dư nợ ${day(c.from)} → ${day(c.to)})`,
-  };
+  const vn = (v: number) => v.toFixed(1).replace('.', ',');
+  const flow = `${c.net >= 0 ? 'Bơm' : 'Hút'} ròng ${Math.round(Math.abs(c.net)).toLocaleString('vi-VN')} tỷ qua OMO (${day(c.from)} → ${day(c.to)})`;
+  const on = `lãi qua đêm ${vn(c.onPast)}% → ${vn(c.onNow)}%`;
+  const meaning = { EASING: 'nới thật', STRESS: 'bơm để chữa thiếu tiền', TIGHTENING: 'thắt chặt', SURPLUS: 'hút bớt tiền thừa' }[c.kind];
+  return { key: 'liquidity', score: c.score, value: `${flow}, ${on}: ${meaning}` };
 }
 
 function ratesFactor(): RegimeFactor {
