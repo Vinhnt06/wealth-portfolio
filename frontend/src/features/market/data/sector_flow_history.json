@@ -1,5 +1,98 @@
 [
   {
+    "date": "2026-12-03",
+    "displayDate": "26-12-03",
+    "totalMarket": 8839,
+    "bds": {
+      "total": 1632.28,
+      "buy": 620.01,
+      "sell": 1012.27,
+      "ratioPct": 18.47,
+      "isClimax": false,
+      "isTrough": false
+    },
+    "nh": {
+      "total": 2170.76,
+      "buy": 1004,
+      "sell": 1166.75,
+      "ratioPct": 24.56,
+      "isClimax": false,
+      "isTrough": false
+    },
+    "ck": {
+      "total": 1021.98,
+      "buy": 427.06,
+      "sell": 594.92,
+      "ratioPct": 11.56,
+      "isClimax": false,
+      "isTrough": false
+    },
+    "thep": {
+      "total": 524.38,
+      "buy": 220.11,
+      "sell": 304.27,
+      "ratioPct": 5.93,
+      "isClimax": false,
+      "isTrough": false
+    },
+    "thuc_pham": {
+      "total": 524.56,
+      "buy": 263.37,
+      "sell": 261.19,
+      "ratioPct": 5.93,
+      "isClimax": false,
+      "isTrough": false
+    },
+    "cong_nghiep": {
+      "total": 393.78,
+      "buy": 141.51,
+      "sell": 252.28,
+      "ratioPct": 4.46,
+      "isClimax": false,
+      "isTrough": false
+    },
+    "ban_le": {
+      "total": 298.67,
+      "buy": 132.32,
+      "sell": 166.36,
+      "ratioPct": 3.38,
+      "isClimax": false,
+      "isTrough": false
+    },
+    "dau_khi": {
+      "total": 367.99,
+      "buy": 158.88,
+      "sell": 209.11,
+      "ratioPct": 4.16,
+      "isClimax": false,
+      "isTrough": false
+    },
+    "cntt": {
+      "total": 708.31,
+      "buy": 436.26,
+      "sell": 272.05,
+      "ratioPct": 8.01,
+      "isClimax": false,
+      "isTrough": false
+    },
+    "hoa_chat": {
+      "total": 135.28,
+      "buy": 47.03,
+      "sell": 88.25,
+      "ratioPct": 1.53,
+      "isClimax": false,
+      "isTrough": false
+    },
+    "vin": {
+      "total": 2045.09,
+      "buy": 965.23,
+      "sell": 1079.85,
+      "ratioPct": 23.14,
+      "isClimax": true,
+      "isTrough": false
+    }
+  },
+  {
     "date": "2026-12-02",
     "displayDate": "26-12-02",
     "totalMarket": 8708,
