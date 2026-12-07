@@ -1299,23 +1299,10 @@
     "currentPrice": 6.24,
     "calculatedDate": "2026-12-07"
   },
-  "DPR": {
-    "symbol": "DPR",
-    "rsRating": 48,
-    "rank": 101,
-    "totalStocks": 192,
-    "rawScore": -0.134,
-    "q1Perf": -9,
-    "q2Perf": -16.1,
-    "q3Perf": -20.5,
-    "q4Perf": -12.5,
-    "currentPrice": 32.8,
-    "calculatedDate": "2026-12-07"
-  },
   "DSE": {
     "symbol": "DSE",
     "rsRating": 48,
-    "rank": 102,
+    "rank": 101,
     "totalStocks": 192,
     "rawScore": -0.134,
     "q1Perf": -13.1,
@@ -1323,6 +1310,19 @@
     "q3Perf": -19.8,
     "q4Perf": -14.8,
     "currentPrice": 19.5,
+    "calculatedDate": "2026-12-07"
+  },
+  "DPR": {
+    "symbol": "DPR",
+    "rsRating": 48,
+    "rank": 102,
+    "totalStocks": 192,
+    "rawScore": -0.134,
+    "q1Perf": -9,
+    "q2Perf": -16.1,
+    "q3Perf": -20.5,
+    "q4Perf": -12.5,
+    "currentPrice": 32.8,
     "calculatedDate": "2026-12-07"
   },
   "BVB": {
