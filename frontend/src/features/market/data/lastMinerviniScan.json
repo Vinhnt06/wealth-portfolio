@@ -1,15 +1,15 @@
 {
   "success": true,
-  "scannedAt": 1796698720284,
-  "scannedAtText": "09:58:16 8/12/2026",
+  "scannedAt": 1796703890089,
+  "scannedAtText": "11:24:31 8/12/2026",
   "session": "MORNING",
   "sessionLabel": "Phiên Sáng (11:30)",
   "rulesVersion": 2,
   "dataDate": "2026-12-07",
-  "totalScanned": 192,
+  "totalScanned": 186,
   "stage2Count": 5,
   "nearStage2Count": 13,
-  "leadersCount": 19,
+  "leadersCount": 18,
   "source": "100% REAL DNSE ENTRADE API (730D IBD PERCENTILE)",
   "vnindexRet3M": -9.43,
   "sectorUniverse": [
@@ -19,19 +19,14 @@
       "ret3M": -7.25
     },
     {
-      "symbol": "VVS",
-      "sector": "Ô tô, linh kiện",
-      "ret3M": -35.52
-    },
-    {
       "symbol": "VTZ",
       "sector": "Hàng tiêu dùng",
       "ret3M": -0.98
     },
     {
-      "symbol": "VTP",
-      "sector": "Vận tải",
-      "ret3M": -15.63
+      "symbol": "VVS",
+      "sector": "Ô tô, linh kiện",
+      "ret3M": -35.52
     },
     {
       "symbol": "VTV",
@@ -39,14 +34,29 @@
       "ret3M": -64.83
     },
     {
+      "symbol": "VTP",
+      "sector": "Vận tải",
+      "ret3M": -15.63
+    },
+    {
       "symbol": "VTO",
       "sector": "Vận tải",
       "ret3M": -4.25
     },
     {
+      "symbol": "VSH",
+      "sector": "Tiện ích",
+      "ret3M": -3.47
+    },
+    {
       "symbol": "VTD",
       "sector": "Dịch vụ tiêu dùng",
       "ret3M": -56.52
+    },
+    {
+      "symbol": "VRC",
+      "sector": "Bất động sản",
+      "ret3M": -30.8
     },
     {
       "symbol": "VSC",
@@ -64,39 +74,9 @@
       "ret3M": -12.02
     },
     {
-      "symbol": "VSH",
-      "sector": "Tiện ích",
-      "ret3M": -3.47
-    },
-    {
       "symbol": "VPX",
       "sector": "Dịch vụ tài chính",
       "ret3M": -17.49
-    },
-    {
-      "symbol": "VRC",
-      "sector": "Bất động sản",
-      "ret3M": -30.8
-    },
-    {
-      "symbol": "VPL",
-      "sector": "Dịch vụ tiêu dùng",
-      "ret3M": 16.36
-    },
-    {
-      "symbol": "VIW",
-      "sector": "Hàng hóa công nghiệp",
-      "ret3M": -43.28
-    },
-    {
-      "symbol": "VND",
-      "sector": "Dịch vụ tài chính",
-      "ret3M": -16.51
-    },
-    {
-      "symbol": "VHM",
-      "sector": "Bất động sản",
-      "ret3M": -28.12
     },
     {
       "symbol": "VPB",
@@ -109,24 +89,9 @@
       "ret3M": -5.26
     },
     {
-      "symbol": "VOS",
-      "sector": "Vận tải",
-      "ret3M": 0
-    },
-    {
       "symbol": "VLB",
       "sector": "Hàng hóa công nghiệp",
       "ret3M": 6.04
-    },
-    {
-      "symbol": "VNZ",
-      "sector": "Truyền thông, giải trí",
-      "ret3M": -3.01
-    },
-    {
-      "symbol": "VJC",
-      "sector": "Vận tải",
-      "ret3M": 5.63
     },
     {
       "symbol": "VIC",
@@ -134,19 +99,9 @@
       "ret3M": -4.85
     },
     {
-      "symbol": "VIX",
-      "sector": "Dịch vụ tài chính",
-      "ret3M": -14.18
-    },
-    {
-      "symbol": "VLC",
-      "sector": "Thực phẩm, đồ uống",
-      "ret3M": -13.56
-    },
-    {
-      "symbol": "VMS",
-      "sector": "Vận tải",
-      "ret3M": -26.39
+      "symbol": "VHM",
+      "sector": "Bất động sản",
+      "ret3M": -28.12
     },
     {
       "symbol": "VPI",
@@ -154,24 +109,54 @@
       "ret3M": 12.82
     },
     {
+      "symbol": "VLC",
+      "sector": "Thực phẩm, đồ uống",
+      "ret3M": -13.56
+    },
+    {
+      "symbol": "VOS",
+      "sector": "Vận tải",
+      "ret3M": 0
+    },
+    {
+      "symbol": "VND",
+      "sector": "Dịch vụ tài chính",
+      "ret3M": -16.51
+    },
+    {
       "symbol": "VIB",
       "sector": "Ngân hàng",
       "ret3M": -5.02
     },
     {
-      "symbol": "VGC",
-      "sector": "Bất động sản",
-      "ret3M": -2
+      "symbol": "VNZ",
+      "sector": "Truyền thông, giải trí",
+      "ret3M": -3.01
     },
     {
-      "symbol": "VGI",
-      "sector": "Viễn thông",
-      "ret3M": -12.84
-    },
-    {
-      "symbol": "VGR",
+      "symbol": "VMS",
       "sector": "Vận tải",
-      "ret3M": 37.66
+      "ret3M": -26.39
+    },
+    {
+      "symbol": "VJC",
+      "sector": "Vận tải",
+      "ret3M": 5.63
+    },
+    {
+      "symbol": "VPL",
+      "sector": "Dịch vụ tiêu dùng",
+      "ret3M": 16.36
+    },
+    {
+      "symbol": "VIX",
+      "sector": "Dịch vụ tài chính",
+      "ret3M": -14.18
+    },
+    {
+      "symbol": "VIW",
+      "sector": "Hàng hóa công nghiệp",
+      "ret3M": -43.28
     },
     {
       "symbol": "VGP",
@@ -179,34 +164,9 @@
       "ret3M": 10.75
     },
     {
-      "symbol": "VCB",
-      "sector": "Ngân hàng",
-      "ret3M": -14.54
-    },
-    {
-      "symbol": "VGT",
-      "sector": "Hàng tiêu dùng",
-      "ret3M": -7.89
-    },
-    {
-      "symbol": "VC7",
-      "sector": "Hàng hóa công nghiệp",
-      "ret3M": -4.17
-    },
-    {
-      "symbol": "VDS",
+      "symbol": "VFS",
       "sector": "Dịch vụ tài chính",
-      "ret3M": -20.13
-    },
-    {
-      "symbol": "VCG",
-      "sector": "Hàng hóa công nghiệp",
-      "ret3M": -12.54
-    },
-    {
-      "symbol": "VCP",
-      "sector": "Tiện ích",
-      "ret3M": 42.61
+      "ret3M": -15.09
     },
     {
       "symbol": "VC3",
@@ -214,9 +174,9 @@
       "ret3M": -1.68
     },
     {
-      "symbol": "VCK",
-      "sector": "Dịch vụ tài chính",
-      "ret3M": -16.72
+      "symbol": "VGR",
+      "sector": "Vận tải",
+      "ret3M": 37.66
     },
     {
       "symbol": "VCI",
@@ -224,19 +184,24 @@
       "ret3M": -16.13
     },
     {
-      "symbol": "VEA",
-      "sector": "Ô tô, linh kiện",
-      "ret3M": -0.19
+      "symbol": "VCB",
+      "sector": "Ngân hàng",
+      "ret3M": -14.54
     },
     {
-      "symbol": "VGS",
-      "sector": "Nguyên vật liệu",
-      "ret3M": 10.92
+      "symbol": "VGC",
+      "sector": "Bất động sản",
+      "ret3M": -2
     },
     {
-      "symbol": "VFS",
+      "symbol": "VGT",
+      "sector": "Hàng tiêu dùng",
+      "ret3M": -7.89
+    },
+    {
+      "symbol": "VDS",
       "sector": "Dịch vụ tài chính",
-      "ret3M": -15.09
+      "ret3M": -20.13
     },
     {
       "symbol": "VHC",
@@ -244,19 +209,44 @@
       "ret3M": -5.17
     },
     {
+      "symbol": "VGI",
+      "sector": "Viễn thông",
+      "ret3M": -12.84
+    },
+    {
       "symbol": "VCS",
       "sector": "Hàng hóa công nghiệp",
       "ret3M": -11.64
     },
     {
-      "symbol": "TV2",
-      "sector": "Dịch vụ thương mại",
-      "ret3M": 1.36
+      "symbol": "VC7",
+      "sector": "Hàng hóa công nghiệp",
+      "ret3M": -4.17
     },
     {
-      "symbol": "VAB",
-      "sector": "Ngân hàng",
-      "ret3M": 1.32
+      "symbol": "VCK",
+      "sector": "Dịch vụ tài chính",
+      "ret3M": -16.72
+    },
+    {
+      "symbol": "VCG",
+      "sector": "Hàng hóa công nghiệp",
+      "ret3M": -12.54
+    },
+    {
+      "symbol": "VGS",
+      "sector": "Nguyên vật liệu",
+      "ret3M": 10.92
+    },
+    {
+      "symbol": "VEA",
+      "sector": "Ô tô, linh kiện",
+      "ret3M": -0.19
+    },
+    {
+      "symbol": "VCP",
+      "sector": "Tiện ích",
+      "ret3M": 42.61
     },
     {
       "symbol": "TV1",
@@ -264,14 +254,9 @@
       "ret3M": 19.96
     },
     {
-      "symbol": "TTF",
-      "sector": "Hàng tiêu dùng",
-      "ret3M": -34.39
-    },
-    {
-      "symbol": "V68",
-      "sector": "Thương mại & Dịch vụ",
-      "ret3M": -35.89
+      "symbol": "VAB",
+      "sector": "Ngân hàng",
+      "ret3M": 1.32
     },
     {
       "symbol": "TVN",
@@ -284,39 +269,24 @@
       "ret3M": -11.4
     },
     {
+      "symbol": "TTF",
+      "sector": "Hàng tiêu dùng",
+      "ret3M": -34.39
+    },
+    {
+      "symbol": "V68",
+      "sector": "Thương mại & Dịch vụ",
+      "ret3M": -35.89
+    },
+    {
       "symbol": "TVS",
       "sector": "Dịch vụ tài chính",
       "ret3M": -22.54
     },
     {
-      "symbol": "TMB",
-      "sector": "Nguyên vật liệu",
-      "ret3M": 55.37
-    },
-    {
-      "symbol": "TPB",
-      "sector": "Ngân hàng",
-      "ret3M": 1.07
-    },
-    {
-      "symbol": "TLD",
-      "sector": "Hàng hóa công nghiệp",
-      "ret3M": -0.89
-    },
-    {
-      "symbol": "TIN",
-      "sector": "Dịch vụ tài chính",
-      "ret3M": -4.9
-    },
-    {
-      "symbol": "TOS",
-      "sector": "Vận tải",
-      "ret3M": -19.89
-    },
-    {
-      "symbol": "TIG",
-      "sector": "Bất động sản",
-      "ret3M": -59.32
+      "symbol": "TV2",
+      "sector": "Dịch vụ thương mại",
+      "ret3M": 1.36
     },
     {
       "symbol": "TNT",
@@ -324,9 +294,9 @@
       "ret3M": -17.53
     },
     {
-      "symbol": "TRC",
-      "sector": "Nguyên vật liệu",
-      "ret3M": -14.45
+      "symbol": "TNG",
+      "sector": "Hàng tiêu dùng",
+      "ret3M": -3.27
     },
     {
       "symbol": "TNI",
@@ -334,14 +304,19 @@
       "ret3M": -22
     },
     {
-      "symbol": "TNG",
-      "sector": "Hàng tiêu dùng",
-      "ret3M": -3.27
+      "symbol": "TMB",
+      "sector": "Nguyên vật liệu",
+      "ret3M": 55.37
     },
     {
-      "symbol": "TLG",
-      "sector": "Hàng tiêu dùng",
-      "ret3M": 10.41
+      "symbol": "TLD",
+      "sector": "Hàng hóa công nghiệp",
+      "ret3M": -0.89
+    },
+    {
+      "symbol": "TOS",
+      "sector": "Vận tải",
+      "ret3M": -19.89
     },
     {
       "symbol": "THD",
@@ -349,29 +324,29 @@
       "ret3M": -69.48
     },
     {
-      "symbol": "TCB",
+      "symbol": "TPB",
       "sector": "Ngân hàng",
-      "ret3M": -0.94
+      "ret3M": 1.07
     },
     {
-      "symbol": "TCD",
-      "sector": "Hàng hóa công nghiệp",
-      "ret3M": -66.79
+      "symbol": "TRC",
+      "sector": "Nguyên vật liệu",
+      "ret3M": -14.45
     },
     {
-      "symbol": "TCH",
+      "symbol": "TIG",
       "sector": "Bất động sản",
-      "ret3M": 2.48
+      "ret3M": -59.32
     },
     {
-      "symbol": "SZC",
-      "sector": "Bất động sản",
-      "ret3M": -0.16
+      "symbol": "TIN",
+      "sector": "Dịch vụ tài chính",
+      "ret3M": -4.9
     },
     {
-      "symbol": "TCO",
-      "sector": "Vận tải",
-      "ret3M": -6.2
+      "symbol": "TLG",
+      "sector": "Hàng tiêu dùng",
+      "ret3M": 10.41
     },
     {
       "symbol": "TCX",
@@ -379,9 +354,19 @@
       "ret3M": -19.29
     },
     {
+      "symbol": "TCM",
+      "sector": "Hàng tiêu dùng",
+      "ret3M": -20.47
+    },
+    {
       "symbol": "TDP",
       "sector": "Nguyên vật liệu",
       "ret3M": -7.5
+    },
+    {
+      "symbol": "TCB",
+      "sector": "Ngân hàng",
+      "ret3M": -0.94
     },
     {
       "symbol": "TAB",
@@ -389,9 +374,9 @@
       "ret3M": 156.06
     },
     {
-      "symbol": "TCM",
-      "sector": "Hàng tiêu dùng",
-      "ret3M": -20.47
+      "symbol": "TCD",
+      "sector": "Hàng hóa công nghiệp",
+      "ret3M": -66.79
     },
     {
       "symbol": "TAL",
@@ -399,9 +384,44 @@
       "ret3M": 0
     },
     {
+      "symbol": "SZC",
+      "sector": "Bất động sản",
+      "ret3M": -0.16
+    },
+    {
+      "symbol": "TCH",
+      "sector": "Bất động sản",
+      "ret3M": 2.48
+    },
+    {
+      "symbol": "TCO",
+      "sector": "Vận tải",
+      "ret3M": -6.2
+    },
+    {
+      "symbol": "SSI",
+      "sector": "Dịch vụ tài chính",
+      "ret3M": -11.43
+    },
+    {
       "symbol": "SHB",
       "sector": "Ngân hàng",
       "ret3M": -13.92
+    },
+    {
+      "symbol": "SHI",
+      "sector": "Hàng tiêu dùng",
+      "ret3M": -0.69
+    },
+    {
+      "symbol": "SJD",
+      "sector": "Tiện ích",
+      "ret3M": -3.83
+    },
+    {
+      "symbol": "SIP",
+      "sector": "Bất động sản",
+      "ret3M": -5.09
     },
     {
       "symbol": "SMA",
@@ -419,9 +439,9 @@
       "ret3M": -15.86
     },
     {
-      "symbol": "SSI",
-      "sector": "Dịch vụ tài chính",
-      "ret3M": -11.43
+      "symbol": "SPV",
+      "sector": "Thực phẩm, đồ uống",
+      "ret3M": 69.03
     },
     {
       "symbol": "STB",
@@ -429,9 +449,9 @@
       "ret3M": -5.52
     },
     {
-      "symbol": "SJE",
-      "sector": "Hàng hóa công nghiệp",
-      "ret3M": -40.5
+      "symbol": "SJS",
+      "sector": "Bất động sản",
+      "ret3M": -10.99
     },
     {
       "symbol": "SGR",
@@ -439,54 +459,9 @@
       "ret3M": -17.81
     },
     {
-      "symbol": "SIP",
-      "sector": "Bất động sản",
-      "ret3M": -5.09
-    },
-    {
-      "symbol": "SHI",
-      "sector": "Hàng tiêu dùng",
-      "ret3M": -0.69
-    },
-    {
-      "symbol": "SJD",
-      "sector": "Tiện ích",
-      "ret3M": -3.83
-    },
-    {
-      "symbol": "SPV",
-      "sector": "Thực phẩm, đồ uống",
-      "ret3M": 69.03
-    },
-    {
-      "symbol": "SJS",
-      "sector": "Bất động sản",
-      "ret3M": -10.99
-    },
-    {
-      "symbol": "SAS",
-      "sector": "Vận tải",
-      "ret3M": -10.59
-    },
-    {
-      "symbol": "SCL",
+      "symbol": "SJE",
       "sector": "Hàng hóa công nghiệp",
-      "ret3M": -11.06
-    },
-    {
-      "symbol": "SCR",
-      "sector": "Bất động sản",
-      "ret3M": -23.6
-    },
-    {
-      "symbol": "SGN",
-      "sector": "Vận tải",
-      "ret3M": 5.35
-    },
-    {
-      "symbol": "SAM",
-      "sector": "Hàng hóa công nghiệp",
-      "ret3M": 0.82
+      "ret3M": -40.5
     },
     {
       "symbol": "SCS",
@@ -494,19 +469,14 @@
       "ret3M": -12.1
     },
     {
-      "symbol": "SGB",
-      "sector": "Ngân hàng",
-      "ret3M": 19.2
+      "symbol": "SGN",
+      "sector": "Vận tải",
+      "ret3M": 5.35
     },
     {
-      "symbol": "SBG",
-      "sector": "Hàng hóa công nghiệp",
-      "ret3M": 3.89
-    },
-    {
-      "symbol": "SBS",
-      "sector": "Dịch vụ tài chính",
-      "ret3M": -17.78
+      "symbol": "SCR",
+      "sector": "Bất động sản",
+      "ret3M": -23.6
     },
     {
       "symbol": "SCG",
@@ -514,59 +484,39 @@
       "ret3M": 0.46
     },
     {
+      "symbol": "SCL",
+      "sector": "Hàng hóa công nghiệp",
+      "ret3M": -11.06
+    },
+    {
+      "symbol": "SBS",
+      "sector": "Dịch vụ tài chính",
+      "ret3M": -17.78
+    },
+    {
+      "symbol": "SGB",
+      "sector": "Ngân hàng",
+      "ret3M": 19.2
+    },
+    {
+      "symbol": "SAM",
+      "sector": "Hàng hóa công nghiệp",
+      "ret3M": 0.82
+    },
+    {
+      "symbol": "SBG",
+      "sector": "Hàng hóa công nghiệp",
+      "ret3M": 3.89
+    },
+    {
       "symbol": "SBT",
       "sector": "Thực phẩm, đồ uống",
       "ret3M": -5.7
     },
     {
-      "symbol": "PVT",
+      "symbol": "SAS",
       "sector": "Vận tải",
-      "ret3M": -13.38
-    },
-    {
-      "symbol": "PVI",
-      "sector": "Bảo hiểm",
-      "ret3M": -8.01
-    },
-    {
-      "symbol": "PVP",
-      "sector": "Vận tải",
-      "ret3M": -9.04
-    },
-    {
-      "symbol": "REE",
-      "sector": "Tiện ích",
-      "ret3M": -3.5
-    },
-    {
-      "symbol": "QCG",
-      "sector": "Bất động sản",
-      "ret3M": -9.22
-    },
-    {
-      "symbol": "RYG",
-      "sector": "Hàng hóa công nghiệp",
-      "ret3M": -26.3
-    },
-    {
-      "symbol": "QTC",
-      "sector": "Hàng hóa công nghiệp",
-      "ret3M": 85.36
-    },
-    {
-      "symbol": "PVC",
-      "sector": "Năng lượng",
-      "ret3M": -19.67
-    },
-    {
-      "symbol": "PVD",
-      "sector": "Năng lượng",
-      "ret3M": -8.58
-    },
-    {
-      "symbol": "QNS",
-      "sector": "Thực phẩm, đồ uống",
-      "ret3M": 0.2
+      "ret3M": -10.59
     },
     {
       "symbol": "SAB",
@@ -579,9 +529,19 @@
       "ret3M": -21.65
     },
     {
-      "symbol": "QTP",
-      "sector": "Tiện ích",
-      "ret3M": -2.88
+      "symbol": "QTC",
+      "sector": "Hàng hóa công nghiệp",
+      "ret3M": 85.36
+    },
+    {
+      "symbol": "QCG",
+      "sector": "Bất động sản",
+      "ret3M": -9.22
+    },
+    {
+      "symbol": "QNS",
+      "sector": "Thực phẩm, đồ uống",
+      "ret3M": 0.2
     },
     {
       "symbol": "PVX",
@@ -594,6 +554,56 @@
       "ret3M": -16.1
     },
     {
+      "symbol": "RYG",
+      "sector": "Hàng hóa công nghiệp",
+      "ret3M": -26.3
+    },
+    {
+      "symbol": "PVP",
+      "sector": "Vận tải",
+      "ret3M": -9.04
+    },
+    {
+      "symbol": "PVI",
+      "sector": "Bảo hiểm",
+      "ret3M": -8.01
+    },
+    {
+      "symbol": "QTP",
+      "sector": "Tiện ích",
+      "ret3M": -2.88
+    },
+    {
+      "symbol": "PVC",
+      "sector": "Năng lượng",
+      "ret3M": -19.67
+    },
+    {
+      "symbol": "REE",
+      "sector": "Tiện ích",
+      "ret3M": -3.5
+    },
+    {
+      "symbol": "PVT",
+      "sector": "Vận tải",
+      "ret3M": -13.38
+    },
+    {
+      "symbol": "PVD",
+      "sector": "Năng lượng",
+      "ret3M": -8.58
+    },
+    {
+      "symbol": "PTB",
+      "sector": "Hàng hóa công nghiệp",
+      "ret3M": -9.28
+    },
+    {
+      "symbol": "PNJ",
+      "sector": "Phân phối, bán lẻ",
+      "ret3M": -69.14
+    },
+    {
       "symbol": "PPT",
       "sector": "Tiện ích",
       "ret3M": -76.97
@@ -602,26 +612,6 @@
       "symbol": "PSD",
       "sector": "Phân phối, bán lẻ",
       "ret3M": 5.08
-    },
-    {
-      "symbol": "PTB",
-      "sector": "Hàng hóa công nghiệp",
-      "ret3M": -9.28
-    },
-    {
-      "symbol": "POW",
-      "sector": "Tiện ích",
-      "ret3M": 1.96
-    },
-    {
-      "symbol": "PNJ",
-      "sector": "Phân phối, bán lẻ",
-      "ret3M": -69.14
-    },
-    {
-      "symbol": "POM",
-      "sector": "Nguyên vật liệu",
-      "ret3M": 4.76
     },
     {
       "symbol": "PPC",
@@ -634,49 +624,14 @@
       "ret3M": -15.66
     },
     {
-      "symbol": "PLC",
+      "symbol": "POM",
       "sector": "Nguyên vật liệu",
-      "ret3M": -3.57
+      "ret3M": 4.76
     },
     {
-      "symbol": "PHP",
-      "sector": "Vận tải",
-      "ret3M": -8.21
-    },
-    {
-      "symbol": "PHR",
-      "sector": "Nguyên vật liệu",
-      "ret3M": -16.79
-    },
-    {
-      "symbol": "PAN",
-      "sector": "Thực phẩm, đồ uống",
-      "ret3M": -16.49
-    },
-    {
-      "symbol": "ODE",
-      "sector": "Truyền thông, giải trí",
-      "ret3M": -1.95
-    },
-    {
-      "symbol": "PCB",
-      "sector": "Dịch vụ tài chính",
-      "ret3M": 32.56
-    },
-    {
-      "symbol": "ORS",
-      "sector": "Dịch vụ tài chính",
-      "ret3M": -1.46
-    },
-    {
-      "symbol": "PIA",
-      "sector": "Phần mềm",
-      "ret3M": -9.4
-    },
-    {
-      "symbol": "OIL",
-      "sector": "Năng lượng",
-      "ret3M": -17.52
+      "symbol": "POW",
+      "sector": "Tiện ích",
+      "ret3M": 1.96
     },
     {
       "symbol": "PET",
@@ -684,14 +639,14 @@
       "ret3M": 26.56
     },
     {
-      "symbol": "PDR",
-      "sector": "Bất động sản",
-      "ret3M": -10.42
-    },
-    {
       "symbol": "PGV",
       "sector": "Tiện ích",
       "ret3M": -8.2
+    },
+    {
+      "symbol": "PLC",
+      "sector": "Nguyên vật liệu",
+      "ret3M": -3.57
     },
     {
       "symbol": "PC1",
@@ -699,14 +654,19 @@
       "ret3M": -4.39
     },
     {
-      "symbol": "PCH",
-      "sector": "Hàng hóa công nghiệp",
-      "ret3M": 1.1
+      "symbol": "PHR",
+      "sector": "Nguyên vật liệu",
+      "ret3M": -16.79
     },
     {
-      "symbol": "PAC",
-      "sector": "Hàng hóa công nghiệp",
-      "ret3M": -8.78
+      "symbol": "ORS",
+      "sector": "Dịch vụ tài chính",
+      "ret3M": -1.46
+    },
+    {
+      "symbol": "PCB",
+      "sector": "Dịch vụ tài chính",
+      "ret3M": 32.56
     },
     {
       "symbol": "OGC",
@@ -714,9 +674,44 @@
       "ret3M": -16.67
     },
     {
-      "symbol": "NTL",
+      "symbol": "PIA",
+      "sector": "Phần mềm",
+      "ret3M": -9.4
+    },
+    {
+      "symbol": "PCH",
+      "sector": "Hàng hóa công nghiệp",
+      "ret3M": 1.1
+    },
+    {
+      "symbol": "ODE",
+      "sector": "Truyền thông, giải trí",
+      "ret3M": -1.95
+    },
+    {
+      "symbol": "PAN",
+      "sector": "Thực phẩm, đồ uống",
+      "ret3M": -16.49
+    },
+    {
+      "symbol": "OIL",
+      "sector": "Năng lượng",
+      "ret3M": -17.52
+    },
+    {
+      "symbol": "PHP",
+      "sector": "Vận tải",
+      "ret3M": -8.21
+    },
+    {
+      "symbol": "PDR",
       "sector": "Bất động sản",
-      "ret3M": -4.4
+      "ret3M": -10.42
+    },
+    {
+      "symbol": "PAC",
+      "sector": "Hàng hóa công nghiệp",
+      "ret3M": -8.78
     },
     {
       "symbol": "NHA",
@@ -724,9 +719,54 @@
       "ret3M": -18.39
     },
     {
+      "symbol": "NRC",
+      "sector": "Bất động sản",
+      "ret3M": -21.28
+    },
+    {
+      "symbol": "NNC",
+      "sector": "Hàng hóa công nghiệp",
+      "ret3M": 4.8
+    },
+    {
       "symbol": "NTC",
       "sector": "Bất động sản",
       "ret3M": 3.54
+    },
+    {
+      "symbol": "NKG",
+      "sector": "Nguyên vật liệu",
+      "ret3M": 5.12
+    },
+    {
+      "symbol": "NLG",
+      "sector": "Bất động sản",
+      "ret3M": -17
+    },
+    {
+      "symbol": "OCH",
+      "sector": "Bất động sản",
+      "ret3M": 10.94
+    },
+    {
+      "symbol": "NTP",
+      "sector": "Nguyên vật liệu",
+      "ret3M": 4.88
+    },
+    {
+      "symbol": "NT2",
+      "sector": "Tiện ích",
+      "ret3M": 19.9
+    },
+    {
+      "symbol": "NTL",
+      "sector": "Bất động sản",
+      "ret3M": -4.4
+    },
+    {
+      "symbol": "OCB",
+      "sector": "Ngân hàng",
+      "ret3M": 0.97
     },
     {
       "symbol": "NVB",
@@ -739,14 +779,9 @@
       "ret3M": -22.09
     },
     {
-      "symbol": "OCB",
-      "sector": "Ngân hàng",
-      "ret3M": 0.97
-    },
-    {
-      "symbol": "NTP",
-      "sector": "Nguyên vật liệu",
-      "ret3M": 4.88
+      "symbol": "NDN",
+      "sector": "Bất động sản",
+      "ret3M": -9.32
     },
     {
       "symbol": "NCT",
@@ -754,44 +789,14 @@
       "ret3M": -10.64
     },
     {
-      "symbol": "NT2",
-      "sector": "Tiện ích",
-      "ret3M": 19.9
-    },
-    {
-      "symbol": "NNC",
-      "sector": "Hàng hóa công nghiệp",
-      "ret3M": 4.8
-    },
-    {
-      "symbol": "NRC",
-      "sector": "Bất động sản",
-      "ret3M": -21.28
-    },
-    {
-      "symbol": "NKG",
-      "sector": "Nguyên vật liệu",
-      "ret3M": 5.12
-    },
-    {
-      "symbol": "OCH",
-      "sector": "Bất động sản",
-      "ret3M": 10.94
-    },
-    {
-      "symbol": "NLG",
-      "sector": "Bất động sản",
-      "ret3M": -17
-    },
-    {
-      "symbol": "NDN",
-      "sector": "Bất động sản",
-      "ret3M": -9.32
-    },
-    {
       "symbol": "NBC",
       "sector": "Nguyên vật liệu",
       "ret3M": 2.63
+    },
+    {
+      "symbol": "MSN",
+      "sector": "Thực phẩm, đồ uống",
+      "ret3M": -1.46
     },
     {
       "symbol": "MVC",
@@ -799,9 +804,9 @@
       "ret3M": 4.18
     },
     {
-      "symbol": "MSR",
-      "sector": "Nguyên vật liệu",
-      "ret3M": 26.35
+      "symbol": "MSH",
+      "sector": "Hàng tiêu dùng",
+      "ret3M": 4.75
     },
     {
       "symbol": "MST",
@@ -814,6 +819,21 @@
       "ret3M": -19.95
     },
     {
+      "symbol": "MML",
+      "sector": "Thực phẩm, đồ uống",
+      "ret3M": -18.91
+    },
+    {
+      "symbol": "NAG",
+      "sector": "Hàng tiêu dùng",
+      "ret3M": 1.43
+    },
+    {
+      "symbol": "MWG",
+      "sector": "Phân phối, bán lẻ",
+      "ret3M": -3.71
+    },
+    {
       "symbol": "MSB",
       "sector": "Ngân hàng",
       "ret3M": 21.35
@@ -822,31 +842,6 @@
       "symbol": "NAF",
       "sector": "Thực phẩm, đồ uống",
       "ret3M": 6.2
-    },
-    {
-      "symbol": "MWG",
-      "sector": "Phân phối, bán lẻ",
-      "ret3M": -3.71
-    },
-    {
-      "symbol": "MSN",
-      "sector": "Thực phẩm, đồ uống",
-      "ret3M": -1.46
-    },
-    {
-      "symbol": "MCP",
-      "sector": "Hàng hóa công nghiệp",
-      "ret3M": 13.5
-    },
-    {
-      "symbol": "NAG",
-      "sector": "Hàng tiêu dùng",
-      "ret3M": 1.43
-    },
-    {
-      "symbol": "MML",
-      "sector": "Thực phẩm, đồ uống",
-      "ret3M": -18.91
     },
     {
       "symbol": "MIG",
@@ -859,9 +854,14 @@
       "ret3M": 9.29
     },
     {
-      "symbol": "MSH",
-      "sector": "Hàng tiêu dùng",
-      "ret3M": 4.75
+      "symbol": "MSR",
+      "sector": "Nguyên vật liệu",
+      "ret3M": 26.35
+    },
+    {
+      "symbol": "MCP",
+      "sector": "Hàng hóa công nghiệp",
+      "ret3M": 13.5
     },
     {
       "symbol": "MCH",
@@ -869,29 +869,9 @@
       "ret3M": -1.61
     },
     {
-      "symbol": "LHC",
-      "sector": "Hàng hóa công nghiệp",
-      "ret3M": 1.72
-    },
-    {
       "symbol": "MBB",
       "sector": "Ngân hàng",
       "ret3M": -8.44
-    },
-    {
-      "symbol": "LLM",
-      "sector": "Hàng hóa công nghiệp",
-      "ret3M": 18.82
-    },
-    {
-      "symbol": "LPS",
-      "sector": "Dịch vụ tài chính",
-      "ret3M": -32.91
-    },
-    {
-      "symbol": "MAC",
-      "sector": "Hàng hóa công nghiệp",
-      "ret3M": 19.17
     },
     {
       "symbol": "MBS",
@@ -899,29 +879,9 @@
       "ret3M": -14.45
     },
     {
-      "symbol": "LAS",
-      "sector": "Nguyên vật liệu",
-      "ret3M": -6.59
-    },
-    {
-      "symbol": "LHG",
-      "sector": "Bất động sản",
-      "ret3M": -3.96
-    },
-    {
-      "symbol": "LIX",
-      "sector": "Hàng tiêu dùng",
-      "ret3M": -18.67
-    },
-    {
-      "symbol": "LCG",
+      "symbol": "LLM",
       "sector": "Hàng hóa công nghiệp",
-      "ret3M": -14.45
-    },
-    {
-      "symbol": "LSG",
-      "sector": "Bất động sản",
-      "ret3M": -0.83
+      "ret3M": 18.82
     },
     {
       "symbol": "L40",
@@ -929,9 +889,39 @@
       "ret3M": 5.83
     },
     {
-      "symbol": "LDG",
+      "symbol": "MAC",
+      "sector": "Hàng hóa công nghiệp",
+      "ret3M": 19.17
+    },
+    {
+      "symbol": "LIX",
+      "sector": "Hàng tiêu dùng",
+      "ret3M": -18.67
+    },
+    {
+      "symbol": "LPS",
+      "sector": "Dịch vụ tài chính",
+      "ret3M": -32.91
+    },
+    {
+      "symbol": "LSG",
       "sector": "Bất động sản",
-      "ret3M": -28.68
+      "ret3M": -0.83
+    },
+    {
+      "symbol": "LHG",
+      "sector": "Bất động sản",
+      "ret3M": -3.96
+    },
+    {
+      "symbol": "LHC",
+      "sector": "Hàng hóa công nghiệp",
+      "ret3M": 1.72
+    },
+    {
+      "symbol": "LAS",
+      "sector": "Nguyên vật liệu",
+      "ret3M": -6.59
     },
     {
       "symbol": "LPB",
@@ -939,19 +929,14 @@
       "ret3M": -31.63
     },
     {
-      "symbol": "IPA",
-      "sector": "Dịch vụ tài chính",
-      "ret3M": -8.27
+      "symbol": "LCG",
+      "sector": "Hàng hóa công nghiệp",
+      "ret3M": -14.45
     },
     {
-      "symbol": "KDH",
+      "symbol": "LDG",
       "sector": "Bất động sản",
-      "ret3M": -12.72
-    },
-    {
-      "symbol": "KHG",
-      "sector": "Bất động sản",
-      "ret3M": -12.76
+      "ret3M": -28.68
     },
     {
       "symbol": "L14",
@@ -964,9 +949,34 @@
       "ret3M": -93.02
     },
     {
-      "symbol": "KSB",
+      "symbol": "IPA",
+      "sector": "Dịch vụ tài chính",
+      "ret3M": -8.27
+    },
+    {
+      "symbol": "KLB",
+      "sector": "Ngân hàng",
+      "ret3M": 37.5
+    },
+    {
+      "symbol": "KBC",
+      "sector": "Bất động sản",
+      "ret3M": -2.04
+    },
+    {
+      "symbol": "KHG",
+      "sector": "Bất động sản",
+      "ret3M": -12.76
+    },
+    {
+      "symbol": "KDH",
+      "sector": "Bất động sản",
+      "ret3M": -12.72
+    },
+    {
+      "symbol": "KSV",
       "sector": "Nguyên vật liệu",
-      "ret3M": -13.86
+      "ret3M": -11.86
     },
     {
       "symbol": "IJC",
@@ -979,19 +989,14 @@
       "ret3M": -19.68
     },
     {
-      "symbol": "KSV",
-      "sector": "Nguyên vật liệu",
-      "ret3M": -11.86
-    },
-    {
       "symbol": "KDC",
       "sector": "Thực phẩm, đồ uống",
       "ret3M": -3.29
     },
     {
-      "symbol": "KBC",
-      "sector": "Bất động sản",
-      "ret3M": -2.04
+      "symbol": "KSB",
+      "sector": "Nguyên vật liệu",
+      "ret3M": -13.86
     },
     {
       "symbol": "ITC",
@@ -999,14 +1004,9 @@
       "ret3M": -12.17
     },
     {
-      "symbol": "KLB",
-      "sector": "Ngân hàng",
-      "ret3M": 37.5
-    },
-    {
-      "symbol": "IDJ",
-      "sector": "Bất động sản",
-      "ret3M": -41.67
+      "symbol": "HTN",
+      "sector": "Hàng hóa công nghiệp",
+      "ret3M": 7.07
     },
     {
       "symbol": "IDC",
@@ -1014,34 +1014,9 @@
       "ret3M": 15.02
     },
     {
-      "symbol": "HUT",
-      "sector": "Hàng hóa công nghiệp",
-      "ret3M": -6.2
-    },
-    {
-      "symbol": "HTN",
-      "sector": "Hàng hóa công nghiệp",
-      "ret3M": 7.07
-    },
-    {
-      "symbol": "HNM",
-      "sector": "Thực phẩm, đồ uống",
-      "ret3M": 6.48
-    },
-    {
-      "symbol": "HPG",
+      "symbol": "HSG",
       "sector": "Nguyên vật liệu",
-      "ret3M": -8.01
-    },
-    {
-      "symbol": "HPP",
-      "sector": "Nguyên vật liệu",
-      "ret3M": -18.91
-    },
-    {
-      "symbol": "HPX",
-      "sector": "Bất động sản",
-      "ret3M": -31.45
+      "ret3M": -6.32
     },
     {
       "symbol": "HVN",
@@ -1049,24 +1024,9 @@
       "ret3M": -3.1
     },
     {
-      "symbol": "HT1",
-      "sector": "Nguyên vật liệu",
-      "ret3M": 5.31
-    },
-    {
-      "symbol": "HQC",
-      "sector": "Bất động sản",
-      "ret3M": -19.9
-    },
-    {
-      "symbol": "HSG",
-      "sector": "Nguyên vật liệu",
-      "ret3M": -6.32
-    },
-    {
-      "symbol": "HNG",
+      "symbol": "HNM",
       "sector": "Thực phẩm, đồ uống",
-      "ret3M": -14.06
+      "ret3M": 6.48
     },
     {
       "symbol": "HVH",
@@ -1074,9 +1034,9 @@
       "ret3M": -8.11
     },
     {
-      "symbol": "HPA",
-      "sector": "Thực phẩm, đồ uống",
-      "ret3M": -8.74
+      "symbol": "HPX",
+      "sector": "Bất động sản",
+      "ret3M": -31.45
     },
     {
       "symbol": "HSL",
@@ -1084,9 +1044,59 @@
       "ret3M": -69.07
     },
     {
+      "symbol": "HPG",
+      "sector": "Nguyên vật liệu",
+      "ret3M": -8.01
+    },
+    {
+      "symbol": "HNG",
+      "sector": "Thực phẩm, đồ uống",
+      "ret3M": -14.06
+    },
+    {
+      "symbol": "HT1",
+      "sector": "Nguyên vật liệu",
+      "ret3M": 5.31
+    },
+    {
+      "symbol": "HUT",
+      "sector": "Hàng hóa công nghiệp",
+      "ret3M": -6.2
+    },
+    {
+      "symbol": "HPA",
+      "sector": "Thực phẩm, đồ uống",
+      "ret3M": -8.74
+    },
+    {
       "symbol": "IDI",
       "sector": "Thực phẩm, đồ uống",
       "ret3M": -9.73
+    },
+    {
+      "symbol": "IDJ",
+      "sector": "Bất động sản",
+      "ret3M": -41.67
+    },
+    {
+      "symbol": "HQC",
+      "sector": "Bất động sản",
+      "ret3M": -19.9
+    },
+    {
+      "symbol": "HPP",
+      "sector": "Nguyên vật liệu",
+      "ret3M": -18.91
+    },
+    {
+      "symbol": "HCM",
+      "sector": "Dịch vụ tài chính",
+      "ret3M": -15.47
+    },
+    {
+      "symbol": "HHP",
+      "sector": "Nguyên vật liệu",
+      "ret3M": -46.18
     },
     {
       "symbol": "HII",
@@ -1099,36 +1109,6 @@
       "ret3M": 46.27
     },
     {
-      "symbol": "HHP",
-      "sector": "Nguyên vật liệu",
-      "ret3M": -46.18
-    },
-    {
-      "symbol": "HDB",
-      "sector": "Ngân hàng",
-      "ret3M": -0.9
-    },
-    {
-      "symbol": "HHS",
-      "sector": "Ô tô, linh kiện",
-      "ret3M": -21.31
-    },
-    {
-      "symbol": "HCM",
-      "sector": "Dịch vụ tài chính",
-      "ret3M": -15.47
-    },
-    {
-      "symbol": "HIO",
-      "sector": "Hàng hóa công nghiệp",
-      "ret3M": 6.85
-    },
-    {
-      "symbol": "HID",
-      "sector": "Hàng hóa công nghiệp",
-      "ret3M": -7.83
-    },
-    {
       "symbol": "HHV",
       "sector": "Vận tải",
       "ret3M": -10.28
@@ -1139,79 +1119,9 @@
       "ret3M": -10.64
     },
     {
-      "symbol": "HDG",
-      "sector": "Bất động sản",
-      "ret3M": -2.7
-    },
-    {
-      "symbol": "GEL",
-      "sector": "Hàng hóa công nghiệp",
-      "ret3M": -11.62
-    },
-    {
-      "symbol": "G36",
-      "sector": "Hàng hóa công nghiệp",
-      "ret3M": 16.67
-    },
-    {
-      "symbol": "HAX",
-      "sector": "Ô tô, linh kiện",
-      "ret3M": -9.69
-    },
-    {
-      "symbol": "GEG",
-      "sector": "Tiện ích",
-      "ret3M": -14.57
-    },
-    {
-      "symbol": "HAH",
-      "sector": "Vận tải",
-      "ret3M": -0.11
-    },
-    {
-      "symbol": "HBC",
-      "sector": "Hàng hóa công nghiệp",
-      "ret3M": -31.58
-    },
-    {
-      "symbol": "GIL",
-      "sector": "Hàng tiêu dùng",
-      "ret3M": 7.32
-    },
-    {
-      "symbol": "GVR",
-      "sector": "Nguyên vật liệu",
-      "ret3M": -8.16
-    },
-    {
-      "symbol": "HAG",
-      "sector": "Thực phẩm, đồ uống",
-      "ret3M": -1.79
-    },
-    {
       "symbol": "GCF",
       "sector": "Phân phối, bán lẻ",
       "ret3M": 7.12
-    },
-    {
-      "symbol": "GEX",
-      "sector": "Hàng hóa công nghiệp",
-      "ret3M": -24.24
-    },
-    {
-      "symbol": "GAS",
-      "sector": "Năng lượng",
-      "ret3M": -12.83
-    },
-    {
-      "symbol": "GMD",
-      "sector": "Vận tải",
-      "ret3M": -1.9
-    },
-    {
-      "symbol": "GEE",
-      "sector": "Tiện ích",
-      "ret3M": -0.2
     },
     {
       "symbol": "FTS",
@@ -1219,14 +1129,109 @@
       "ret3M": -21.15
     },
     {
+      "symbol": "GVR",
+      "sector": "Nguyên vật liệu",
+      "ret3M": -8.16
+    },
+    {
+      "symbol": "GAS",
+      "sector": "Năng lượng",
+      "ret3M": -12.83
+    },
+    {
+      "symbol": "GEG",
+      "sector": "Tiện ích",
+      "ret3M": -14.57
+    },
+    {
+      "symbol": "G36",
+      "sector": "Hàng hóa công nghiệp",
+      "ret3M": 16.67
+    },
+    {
+      "symbol": "GEL",
+      "sector": "Hàng hóa công nghiệp",
+      "ret3M": -11.62
+    },
+    {
+      "symbol": "GMD",
+      "sector": "Vận tải",
+      "ret3M": -1.9
+    },
+    {
       "symbol": "GDA",
       "sector": "Hàng hóa công nghiệp",
       "ret3M": 1.36
     },
     {
-      "symbol": "EVG",
+      "symbol": "GEX",
       "sector": "Hàng hóa công nghiệp",
-      "ret3M": -27.96
+      "ret3M": -24.24
+    },
+    {
+      "symbol": "HAH",
+      "sector": "Vận tải",
+      "ret3M": -0.11
+    },
+    {
+      "symbol": "GIL",
+      "sector": "Hàng tiêu dùng",
+      "ret3M": 7.32
+    },
+    {
+      "symbol": "GEE",
+      "sector": "Tiện ích",
+      "ret3M": -0.2
+    },
+    {
+      "symbol": "HAG",
+      "sector": "Thực phẩm, đồ uống",
+      "ret3M": -1.79
+    },
+    {
+      "symbol": "HBC",
+      "sector": "Hàng hóa công nghiệp",
+      "ret3M": -31.58
+    },
+    {
+      "symbol": "HAX",
+      "sector": "Ô tô, linh kiện",
+      "ret3M": -9.69
+    },
+    {
+      "symbol": "DXS",
+      "sector": "Bất động sản",
+      "ret3M": -25.87
+    },
+    {
+      "symbol": "DVP",
+      "sector": "Vận tải",
+      "ret3M": 1.08
+    },
+    {
+      "symbol": "FRT",
+      "sector": "Phân phối, bán lẻ",
+      "ret3M": 13.26
+    },
+    {
+      "symbol": "DVM",
+      "sector": "Dược phẩm",
+      "ret3M": -61.4
+    },
+    {
+      "symbol": "ELC",
+      "sector": "Phần mềm",
+      "ret3M": -22.51
+    },
+    {
+      "symbol": "EIB",
+      "sector": "Ngân hàng",
+      "ret3M": -9.85
+    },
+    {
+      "symbol": "EVS",
+      "sector": "Dịch vụ tài chính",
+      "ret3M": -7.84
     },
     {
       "symbol": "FOX",
@@ -1239,6 +1244,21 @@
       "ret3M": -25.8
     },
     {
+      "symbol": "FIR",
+      "sector": "Bất động sản",
+      "ret3M": -28.81
+    },
+    {
+      "symbol": "DXG",
+      "sector": "Bất động sản",
+      "ret3M": -10.87
+    },
+    {
+      "symbol": "DVN",
+      "sector": "Dược phẩm",
+      "ret3M": 4.05
+    },
+    {
       "symbol": "FIT",
       "sector": "Bất động sản",
       "ret3M": -26.37
@@ -1249,44 +1269,9 @@
       "ret3M": -26.36
     },
     {
-      "symbol": "ELC",
-      "sector": "Phần mềm",
-      "ret3M": -22.51
-    },
-    {
       "symbol": "EVF",
       "sector": "Dịch vụ tài chính",
       "ret3M": -11.62
-    },
-    {
-      "symbol": "DVN",
-      "sector": "Dược phẩm",
-      "ret3M": 4.05
-    },
-    {
-      "symbol": "DXG",
-      "sector": "Bất động sản",
-      "ret3M": -10.87
-    },
-    {
-      "symbol": "DVM",
-      "sector": "Dược phẩm",
-      "ret3M": -61.4
-    },
-    {
-      "symbol": "DVP",
-      "sector": "Vận tải",
-      "ret3M": 1.08
-    },
-    {
-      "symbol": "EVS",
-      "sector": "Dịch vụ tài chính",
-      "ret3M": -7.84
-    },
-    {
-      "symbol": "FMC",
-      "sector": "Thực phẩm, đồ uống",
-      "ret3M": -0.3
     },
     {
       "symbol": "DXP",
@@ -1294,39 +1279,19 @@
       "ret3M": 1.6
     },
     {
-      "symbol": "FCN",
+      "symbol": "FMC",
+      "sector": "Thực phẩm, đồ uống",
+      "ret3M": -0.3
+    },
+    {
+      "symbol": "DSH",
       "sector": "Hàng hóa công nghiệp",
-      "ret3M": -11.06
+      "ret3M": -6.67
     },
     {
-      "symbol": "EIB",
-      "sector": "Ngân hàng",
-      "ret3M": -9.85
-    },
-    {
-      "symbol": "FIR",
-      "sector": "Bất động sản",
-      "ret3M": -28.81
-    },
-    {
-      "symbol": "FRT",
-      "sector": "Phân phối, bán lẻ",
-      "ret3M": 13.26
-    },
-    {
-      "symbol": "DXS",
-      "sector": "Bất động sản",
-      "ret3M": -25.87
-    },
-    {
-      "symbol": "DPG",
-      "sector": "Hàng hóa công nghiệp",
-      "ret3M": 2.62
-    },
-    {
-      "symbol": "DTD",
-      "sector": "Hàng hóa công nghiệp",
-      "ret3M": -20.54
+      "symbol": "DPR",
+      "sector": "Nguyên vật liệu",
+      "ret3M": -9.02
     },
     {
       "symbol": "DSE",
@@ -1334,14 +1299,9 @@
       "ret3M": -13.14
     },
     {
-      "symbol": "DST",
-      "sector": "Phân phối, bán lẻ",
-      "ret3M": -57.69
-    },
-    {
-      "symbol": "DSH",
-      "sector": "Hàng hóa công nghiệp",
-      "ret3M": -6.67
+      "symbol": "DIG",
+      "sector": "Bất động sản",
+      "ret3M": -8
     },
     {
       "symbol": "DRC",
@@ -1354,14 +1314,9 @@
       "ret3M": -7.3
     },
     {
-      "symbol": "DMX",
-      "sector": "Phân phối, bán lẻ",
-      "ret3M": -0.13
-    },
-    {
-      "symbol": "DPR",
+      "symbol": "DPM",
       "sector": "Nguyên vật liệu",
-      "ret3M": -9.02
+      "ret3M": -24.51
     },
     {
       "symbol": "DLG",
@@ -1369,24 +1324,34 @@
       "ret3M": -12.04
     },
     {
-      "symbol": "DPM",
+      "symbol": "CTI",
+      "sector": "Hàng hóa công nghiệp",
+      "ret3M": 8.38
+    },
+    {
+      "symbol": "DGC",
       "sector": "Nguyên vật liệu",
-      "ret3M": -24.51
+      "ret3M": -10.68
     },
     {
-      "symbol": "DIG",
-      "sector": "Bất động sản",
-      "ret3M": -8
+      "symbol": "DDV",
+      "sector": "Nguyên vật liệu",
+      "ret3M": -22.22
     },
     {
-      "symbol": "DGW",
-      "sector": "Phân phối, bán lẻ",
-      "ret3M": -7.02
+      "symbol": "DAH",
+      "sector": "Dịch vụ tiêu dùng",
+      "ret3M": 3.98
     },
     {
-      "symbol": "DBC",
-      "sector": "Thực phẩm, đồ uống",
-      "ret3M": -5.07
+      "symbol": "DBD",
+      "sector": "Dược phẩm",
+      "ret3M": -10.08
+    },
+    {
+      "symbol": "CTG",
+      "sector": "Ngân hàng",
+      "ret3M": -1.95
     },
     {
       "symbol": "DHC",
@@ -1394,14 +1359,29 @@
       "ret3M": -2.61
     },
     {
-      "symbol": "DCL",
-      "sector": "Dược phẩm",
-      "ret3M": -55.06
+      "symbol": "DBC",
+      "sector": "Thực phẩm, đồ uống",
+      "ret3M": -5.07
     },
     {
-      "symbol": "DBD",
-      "sector": "Dược phẩm",
-      "ret3M": -10.08
+      "symbol": "DHA",
+      "sector": "Hàng hóa công nghiệp",
+      "ret3M": 19.37
+    },
+    {
+      "symbol": "CTR",
+      "sector": "Viễn thông",
+      "ret3M": -20.62
+    },
+    {
+      "symbol": "DGW",
+      "sector": "Phân phối, bán lẻ",
+      "ret3M": -7.02
+    },
+    {
+      "symbol": "CTF",
+      "sector": "Phân phối, bán lẻ",
+      "ret3M": -1.67
     },
     {
       "symbol": "CTP",
@@ -1414,34 +1394,9 @@
       "ret3M": -9.62
     },
     {
-      "symbol": "DAH",
-      "sector": "Dịch vụ tiêu dùng",
-      "ret3M": 3.98
-    },
-    {
-      "symbol": "DHA",
-      "sector": "Hàng hóa công nghiệp",
-      "ret3M": 19.37
-    },
-    {
-      "symbol": "DGC",
-      "sector": "Nguyên vật liệu",
-      "ret3M": -10.68
-    },
-    {
-      "symbol": "CTG",
-      "sector": "Ngân hàng",
-      "ret3M": -1.95
-    },
-    {
-      "symbol": "DDV",
-      "sector": "Nguyên vật liệu",
-      "ret3M": -22.22
-    },
-    {
-      "symbol": "CTF",
-      "sector": "Phân phối, bán lẻ",
-      "ret3M": -1.67
+      "symbol": "DHG",
+      "sector": "Dược phẩm",
+      "ret3M": -5.97
     },
     {
       "symbol": "CTD",
@@ -1449,14 +1404,9 @@
       "ret3M": 9.33
     },
     {
-      "symbol": "DHG",
-      "sector": "Dược phẩm",
-      "ret3M": -5.97
-    },
-    {
-      "symbol": "CTR",
-      "sector": "Viễn thông",
-      "ret3M": -20.62
+      "symbol": "CTS",
+      "sector": "Dịch vụ tài chính",
+      "ret3M": -6.28
     },
     {
       "symbol": "DDG",
@@ -1464,34 +1414,9 @@
       "ret3M": -44.44
     },
     {
-      "symbol": "CTI",
-      "sector": "Hàng hóa công nghiệp",
-      "ret3M": 8.38
-    },
-    {
-      "symbol": "CTS",
-      "sector": "Dịch vụ tài chính",
-      "ret3M": -6.28
-    },
-    {
-      "symbol": "CQN",
-      "sector": "Vận tải",
-      "ret3M": 1.66
-    },
-    {
-      "symbol": "CMG",
-      "sector": "Phần mềm",
-      "ret3M": -14.81
-    },
-    {
-      "symbol": "CRE",
-      "sector": "Bất động sản",
-      "ret3M": -48.25
-    },
-    {
-      "symbol": "CLI",
-      "sector": "Nguyên vật liệu",
-      "ret3M": 17.1
+      "symbol": "DCL",
+      "sector": "Dược phẩm",
+      "ret3M": -55.06
     },
     {
       "symbol": "CST",
@@ -1499,9 +1424,9 @@
       "ret3M": 41.75
     },
     {
-      "symbol": "CRC",
-      "sector": "Phân phối, bán lẻ",
-      "ret3M": -16.41
+      "symbol": "CMG",
+      "sector": "Phần mềm",
+      "ret3M": -14.81
     },
     {
       "symbol": "CSV",
@@ -1509,9 +1434,9 @@
       "ret3M": 1.17
     },
     {
-      "symbol": "CII",
-      "sector": "Bất động sản",
-      "ret3M": -16.32
+      "symbol": "CRC",
+      "sector": "Phân phối, bán lẻ",
+      "ret3M": -16.41
     },
     {
       "symbol": "CSM",
@@ -1519,9 +1444,69 @@
       "ret3M": -19.32
     },
     {
+      "symbol": "CII",
+      "sector": "Bất động sản",
+      "ret3M": -16.32
+    },
+    {
+      "symbol": "CLI",
+      "sector": "Nguyên vật liệu",
+      "ret3M": 17.1
+    },
+    {
+      "symbol": "CQN",
+      "sector": "Vận tải",
+      "ret3M": 1.66
+    },
+    {
+      "symbol": "CRE",
+      "sector": "Bất động sản",
+      "ret3M": -48.25
+    },
+    {
+      "symbol": "BWS",
+      "sector": "Tiện ích",
+      "ret3M": -8.75
+    },
+    {
+      "symbol": "BVB",
+      "sector": "Ngân hàng",
+      "ret3M": -6.61
+    },
+    {
       "symbol": "CEO",
       "sector": "Bất động sản",
       "ret3M": -16.41
+    },
+    {
+      "symbol": "C69",
+      "sector": "Hàng hóa công nghiệp",
+      "ret3M": -14.85
+    },
+    {
+      "symbol": "BVS",
+      "sector": "Dịch vụ tài chính",
+      "ret3M": -10.99
+    },
+    {
+      "symbol": "BWE",
+      "sector": "Tiện ích",
+      "ret3M": 7.27
+    },
+    {
+      "symbol": "BVH",
+      "sector": "Bảo hiểm",
+      "ret3M": -5.31
+    },
+    {
+      "symbol": "CAP",
+      "sector": "Nguyên vật liệu",
+      "ret3M": -20.05
+    },
+    {
+      "symbol": "CAT",
+      "sector": "Thực phẩm, đồ uống",
+      "ret3M": 17.86
     },
     {
       "symbol": "C4G",
@@ -1534,79 +1519,9 @@
       "ret3M": 8.76
     },
     {
-      "symbol": "BWS",
-      "sector": "Tiện ích",
-      "ret3M": -8.75
-    },
-    {
-      "symbol": "BVS",
-      "sector": "Dịch vụ tài chính",
-      "ret3M": -10.99
-    },
-    {
-      "symbol": "CAT",
-      "sector": "Thực phẩm, đồ uống",
-      "ret3M": 17.86
-    },
-    {
-      "symbol": "BVH",
-      "sector": "Bảo hiểm",
-      "ret3M": -5.31
-    },
-    {
       "symbol": "BSR",
       "sector": "Năng lượng",
       "ret3M": -14.07
-    },
-    {
-      "symbol": "CAP",
-      "sector": "Nguyên vật liệu",
-      "ret3M": -20.05
-    },
-    {
-      "symbol": "C69",
-      "sector": "Hàng hóa công nghiệp",
-      "ret3M": -14.85
-    },
-    {
-      "symbol": "BVB",
-      "sector": "Ngân hàng",
-      "ret3M": -6.61
-    },
-    {
-      "symbol": "BWE",
-      "sector": "Tiện ích",
-      "ret3M": 7.27
-    },
-    {
-      "symbol": "BMI",
-      "sector": "Bảo hiểm",
-      "ret3M": -5.18
-    },
-    {
-      "symbol": "BMS",
-      "sector": "Dịch vụ tài chính",
-      "ret3M": 0.77
-    },
-    {
-      "symbol": "BIG",
-      "sector": "Bất động sản",
-      "ret3M": -14.89
-    },
-    {
-      "symbol": "BMJ",
-      "sector": "Nguyên vật liệu",
-      "ret3M": -16.12
-    },
-    {
-      "symbol": "BID",
-      "sector": "Ngân hàng",
-      "ret3M": -18.93
-    },
-    {
-      "symbol": "BMP",
-      "sector": "Nguyên vật liệu",
-      "ret3M": -3.97
     },
     {
       "symbol": "BCM",
@@ -1614,9 +1529,44 @@
       "ret3M": -24.53
     },
     {
+      "symbol": "BIG",
+      "sector": "Bất động sản",
+      "ret3M": -14.89
+    },
+    {
       "symbol": "BGE",
       "sector": "Tiện ích",
       "ret3M": -54.69
+    },
+    {
+      "symbol": "BMS",
+      "sector": "Dịch vụ tài chính",
+      "ret3M": 0.77
+    },
+    {
+      "symbol": "BMJ",
+      "sector": "Nguyên vật liệu",
+      "ret3M": -16.12
+    },
+    {
+      "symbol": "BSI",
+      "sector": "Dịch vụ tài chính",
+      "ret3M": -12.89
+    },
+    {
+      "symbol": "BMI",
+      "sector": "Bảo hiểm",
+      "ret3M": -5.18
+    },
+    {
+      "symbol": "BMP",
+      "sector": "Nguyên vật liệu",
+      "ret3M": -3.97
+    },
+    {
+      "symbol": "BID",
+      "sector": "Ngân hàng",
+      "ret3M": -18.93
     },
     {
       "symbol": "BFC",
@@ -1624,9 +1574,14 @@
       "ret3M": 41.28
     },
     {
-      "symbol": "BSI",
-      "sector": "Dịch vụ tài chính",
-      "ret3M": -12.89
+      "symbol": "AFX",
+      "sector": "Thực phẩm, đồ uống",
+      "ret3M": -3.4
+    },
+    {
+      "symbol": "AGG",
+      "sector": "Bất động sản",
+      "ret3M": -22.32
     },
     {
       "symbol": "ASP",
@@ -1639,34 +1594,9 @@
       "ret3M": -26.54
     },
     {
-      "symbol": "AGR",
-      "sector": "Dịch vụ tài chính",
-      "ret3M": -12.67
-    },
-    {
-      "symbol": "AGG",
-      "sector": "Bất động sản",
-      "ret3M": -22.32
-    },
-    {
-      "symbol": "AMS",
-      "sector": "Hàng hóa công nghiệp",
-      "ret3M": 39.44
-    },
-    {
-      "symbol": "BAF",
-      "sector": "Thực phẩm, đồ uống",
-      "ret3M": 1.22
-    },
-    {
-      "symbol": "AFX",
-      "sector": "Thực phẩm, đồ uống",
-      "ret3M": -3.4
-    },
-    {
-      "symbol": "ANV",
-      "sector": "Thực phẩm, đồ uống",
-      "ret3M": 9.6
+      "symbol": "APH",
+      "sector": "Nguyên vật liệu",
+      "ret3M": -12.7
     },
     {
       "symbol": "APS",
@@ -1674,19 +1604,39 @@
       "ret3M": -30.51
     },
     {
+      "symbol": "AGR",
+      "sector": "Dịch vụ tài chính",
+      "ret3M": -12.67
+    },
+    {
       "symbol": "ACV",
       "sector": "Vận tải",
       "ret3M": -12.69
     },
     {
-      "symbol": "APH",
-      "sector": "Nguyên vật liệu",
-      "ret3M": -12.7
+      "symbol": "BAF",
+      "sector": "Thực phẩm, đồ uống",
+      "ret3M": 1.22
     },
     {
-      "symbol": "ACB",
-      "sector": "Ngân hàng",
-      "ret3M": -9.87
+      "symbol": "AMS",
+      "sector": "Hàng hóa công nghiệp",
+      "ret3M": 39.44
+    },
+    {
+      "symbol": "ANV",
+      "sector": "Thực phẩm, đồ uống",
+      "ret3M": 9.6
+    },
+    {
+      "symbol": "AAA",
+      "sector": "Hàng hóa công nghiệp",
+      "ret3M": -13.09
+    },
+    {
+      "symbol": "AAN",
+      "sector": "Thực phẩm, đồ uống",
+      "ret3M": -19.75
     },
     {
       "symbol": "ABW",
@@ -1699,9 +1649,9 @@
       "ret3M": -55.74
     },
     {
-      "symbol": "AAN",
-      "sector": "Thực phẩm, đồ uống",
-      "ret3M": -19.75
+      "symbol": "ABB",
+      "sector": "Ngân hàng",
+      "ret3M": -0.29
     },
     {
       "symbol": "AAS",
@@ -1709,14 +1659,9 @@
       "ret3M": 13.95
     },
     {
-      "symbol": "ABB",
+      "symbol": "ACB",
       "sector": "Ngân hàng",
-      "ret3M": -0.29
-    },
-    {
-      "symbol": "AAA",
-      "sector": "Hàng hóa công nghiệp",
-      "ret3M": -13.09
+      "ret3M": -9.87
     }
   ],
   "data": [
@@ -1771,7 +1716,7 @@
       "dividendYield": null,
       "rsRating": 99,
       "rsRank": 1,
-      "rsUniverseTotal": 192,
+      "rsUniverseTotal": 186,
       "score": 7,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -1831,7 +1776,7 @@
       "dividendYield": null,
       "rsRating": 98,
       "rsRank": 2,
-      "rsUniverseTotal": 192,
+      "rsUniverseTotal": 186,
       "score": 7,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -1890,7 +1835,7 @@
       "dividendYield": null,
       "rsRating": 98,
       "rsRank": 3,
-      "rsUniverseTotal": 192,
+      "rsUniverseTotal": 186,
       "score": 6,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -1951,7 +1896,7 @@
       "dividendYield": null,
       "rsRating": 97,
       "rsRank": 4,
-      "rsUniverseTotal": 192,
+      "rsUniverseTotal": 186,
       "score": 8,
       "isStage2": true,
       "isStage2Eligible": true,
@@ -2009,7 +1954,7 @@
       "dividendYield": null,
       "rsRating": 97,
       "rsRank": 5,
-      "rsUniverseTotal": 192,
+      "rsUniverseTotal": 186,
       "score": 7,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -2069,7 +2014,7 @@
       "dividendYield": null,
       "rsRating": 96,
       "rsRank": 6,
-      "rsUniverseTotal": 192,
+      "rsUniverseTotal": 186,
       "score": 8,
       "isStage2": true,
       "isStage2Eligible": true,
@@ -2127,7 +2072,7 @@
       "dividendYield": null,
       "rsRating": 96,
       "rsRank": 7,
-      "rsUniverseTotal": 192,
+      "rsUniverseTotal": 186,
       "score": 4,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -2190,7 +2135,7 @@
       "dividendYield": null,
       "rsRating": 95,
       "rsRank": 8,
-      "rsUniverseTotal": 192,
+      "rsUniverseTotal": 186,
       "score": 8,
       "isStage2": true,
       "isStage2Eligible": true,
@@ -2248,7 +2193,7 @@
       "dividendYield": null,
       "rsRating": 95,
       "rsRank": 9,
-      "rsUniverseTotal": 192,
+      "rsUniverseTotal": 186,
       "score": 7,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -2308,7 +2253,7 @@
       "dividendYield": null,
       "rsRating": 94,
       "rsRank": 10,
-      "rsUniverseTotal": 192,
+      "rsUniverseTotal": 186,
       "score": 8,
       "isStage2": true,
       "isStage2Eligible": true,
@@ -2366,7 +2311,7 @@
       "dividendYield": null,
       "rsRating": 94,
       "rsRank": 11,
-      "rsUniverseTotal": 192,
+      "rsUniverseTotal": 186,
       "score": 3,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -2430,7 +2375,7 @@
       "dividendYield": null,
       "rsRating": 93,
       "rsRank": 12,
-      "rsUniverseTotal": 192,
+      "rsUniverseTotal": 186,
       "score": 7,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -2490,7 +2435,7 @@
       "dividendYield": null,
       "rsRating": 93,
       "rsRank": 13,
-      "rsUniverseTotal": 192,
+      "rsUniverseTotal": 186,
       "score": 6,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -2551,7 +2496,7 @@
       "dividendYield": null,
       "rsRating": 92,
       "rsRank": 14,
-      "rsUniverseTotal": 192,
+      "rsUniverseTotal": 186,
       "score": 7,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -2611,7 +2556,7 @@
       "dividendYield": null,
       "rsRating": 92,
       "rsRank": 15,
-      "rsUniverseTotal": 192,
+      "rsUniverseTotal": 186,
       "score": 7,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -2671,7 +2616,7 @@
       "dividendYield": null,
       "rsRating": 91,
       "rsRank": 16,
-      "rsUniverseTotal": 192,
+      "rsUniverseTotal": 186,
       "score": 8,
       "isStage2": true,
       "isStage2Eligible": true,
@@ -2729,7 +2674,7 @@
       "dividendYield": null,
       "rsRating": 91,
       "rsRank": 17,
-      "rsUniverseTotal": 192,
+      "rsUniverseTotal": 186,
       "score": 5,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -2791,7 +2736,7 @@
       "dividendYield": null,
       "rsRating": 90,
       "rsRank": 18,
-      "rsUniverseTotal": 192,
+      "rsUniverseTotal": 186,
       "score": 7,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -2849,9 +2794,9 @@
       "epsDiluted": null,
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
-      "rsRating": 90,
+      "rsRating": 89,
       "rsRank": 19,
-      "rsUniverseTotal": 192,
+      "rsUniverseTotal": 186,
       "score": 7,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -2911,7 +2856,7 @@
       "dividendYield": null,
       "rsRating": 89,
       "rsRank": 20,
-      "rsUniverseTotal": 192,
+      "rsUniverseTotal": 186,
       "score": 7,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -2969,9 +2914,9 @@
       "epsDiluted": null,
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
-      "rsRating": 89,
+      "rsRating": 88,
       "rsRank": 21,
-      "rsUniverseTotal": 192,
+      "rsUniverseTotal": 186,
       "score": 5,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -3033,7 +2978,7 @@
       "dividendYield": null,
       "rsRating": 88,
       "rsRank": 22,
-      "rsUniverseTotal": 192,
+      "rsUniverseTotal": 186,
       "score": 6,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -3092,9 +3037,9 @@
       "epsDiluted": null,
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
-      "rsRating": 88,
+      "rsRating": 87,
       "rsRank": 23,
-      "rsUniverseTotal": 192,
+      "rsUniverseTotal": 186,
       "score": 7,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -3154,7 +3099,7 @@
       "dividendYield": null,
       "rsRating": 87,
       "rsRank": 24,
-      "rsUniverseTotal": 192,
+      "rsUniverseTotal": 186,
       "score": 6,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -3213,9 +3158,9 @@
       "epsDiluted": null,
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
-      "rsRating": 87,
+      "rsRating": 86,
       "rsRank": 25,
-      "rsUniverseTotal": 192,
+      "rsUniverseTotal": 186,
       "score": 6,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -3276,7 +3221,7 @@
       "dividendYield": null,
       "rsRating": 86,
       "rsRank": 26,
-      "rsUniverseTotal": 192,
+      "rsUniverseTotal": 186,
       "score": 7,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -3334,9 +3279,9 @@
       "epsDiluted": null,
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
-      "rsRating": 86,
+      "rsRating": 85,
       "rsRank": 27,
-      "rsUniverseTotal": 192,
+      "rsUniverseTotal": 186,
       "score": 3,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -3346,68 +3291,6 @@
         "2. MA150 > MA200",
         "3. MA200 dốc lên (≥1 tháng)",
         "4. MA50 > MA150 & MA200",
-        "6. Giá ≥ +30% từ đáy 52T"
-      ]
-    },
-    {
-      "symbol": "HDB",
-      "name": "Ngân hàng TMCP Phát triển Thành phố Hồ Chí Minh",
-      "sector": "Ngân hàng",
-      "exchange": "HOSE",
-      "price": 20850,
-      "changePct": -1.18,
-      "volume": 8769700,
-      "avgVol20": 12726385,
-      "liqVol20": 12726385,
-      "avgVal20B": 277.53,
-      "avgVal10B": 271.3,
-      "listedSharesM": 6506.86,
-      "upDownVolRatio": 0.45,
-      "volSignal": "NORMAL",
-      "isVnLiquidStandard": true,
-      "relVol": 0.69,
-      "mktCapT": 135668,
-      "pe": 7.49,
-      "epsDilTTM": null,
-      "epsGrowthYoY": 33.02,
-      "divYieldPct": null,
-      "analystRating": "No rating",
-      "rawRsScore": 0.0414,
-      "q1Perf": -0.9,
-      "q2Perf": 8,
-      "q3Perf": 4.7,
-      "q4Perf": 9.9,
-      "sma20": 21.82,
-      "sma50": 22.03,
-      "sma150": 20.95,
-      "sma200": 20.73,
-      "sma200Past": 20.71,
-      "sma200SlopeUp": true,
-      "pivot20": 22.7,
-      "swingLow15": 20.4,
-      "maxDownVol10": 17435300,
-      "high52W": 23.45,
-      "low52W": 17.71,
-      "distHigh": -11.1,
-      "distLow": 17.7,
-      "pctFrom52WHigh": 88.9,
-      "pctAbove52WLow": 117.7,
-      "perf1W": -2.57,
-      "perf1M": -6.08,
-      "perf1Y": 9.85,
-      "epsDiluted": null,
-      "epsDilutedGrowthYoY": null,
-      "dividendYield": null,
-      "rsRating": 85,
-      "rsRank": 28,
-      "rsUniverseTotal": 192,
-      "score": 5,
-      "isStage2": false,
-      "isStage2Eligible": false,
-      "criteriaPassed": 5,
-      "failedCriteria": [
-        "1. Giá > MA150 & MA200",
-        "5. Giá > MA50",
         "6. Giá ≥ +30% từ đáy 52T"
       ]
     },
@@ -3461,8 +3344,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 85,
-      "rsRank": 29,
-      "rsUniverseTotal": 192,
+      "rsRank": 28,
+      "rsUniverseTotal": 186,
       "score": 5,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -3523,8 +3406,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 84,
-      "rsRank": 30,
-      "rsUniverseTotal": 192,
+      "rsRank": 29,
+      "rsUniverseTotal": 186,
       "score": 5,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -3585,8 +3468,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 84,
-      "rsRank": 31,
-      "rsUniverseTotal": 192,
+      "rsRank": 30,
+      "rsUniverseTotal": 186,
       "score": 5,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -3647,8 +3530,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 83,
-      "rsRank": 32,
-      "rsUniverseTotal": 192,
+      "rsRank": 31,
+      "rsUniverseTotal": 186,
       "score": 6,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -3708,8 +3591,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 83,
-      "rsRank": 33,
-      "rsUniverseTotal": 192,
+      "rsRank": 32,
+      "rsUniverseTotal": 186,
       "score": 4,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -3771,8 +3654,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 82,
-      "rsRank": 34,
-      "rsUniverseTotal": 192,
+      "rsRank": 33,
+      "rsUniverseTotal": 186,
       "score": 5,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -3833,8 +3716,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 82,
-      "rsRank": 35,
-      "rsUniverseTotal": 192,
+      "rsRank": 34,
+      "rsUniverseTotal": 186,
       "score": 4,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -3896,8 +3779,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 81,
-      "rsRank": 36,
-      "rsUniverseTotal": 192,
+      "rsRank": 35,
+      "rsUniverseTotal": 186,
       "score": 5,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -3957,9 +3840,9 @@
       "epsDiluted": null,
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
-      "rsRating": 81,
-      "rsRank": 37,
-      "rsUniverseTotal": 192,
+      "rsRating": 80,
+      "rsRank": 36,
+      "rsUniverseTotal": 186,
       "score": 7,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -4018,8 +3901,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 80,
-      "rsRank": 38,
-      "rsUniverseTotal": 192,
+      "rsRank": 37,
+      "rsUniverseTotal": 186,
       "score": 5,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -4028,71 +3911,6 @@
         "4. MA50 > MA150 & MA200",
         "6. Giá ≥ +30% từ đáy 52T",
         "7. Cách đỉnh 52T ≤ 25%"
-      ]
-    },
-    {
-      "symbol": "DMX",
-      "name": "CTCP Đầu tư Điện máy Xanh",
-      "sector": "Phân phối, bán lẻ",
-      "exchange": "HOSE",
-      "price": 74900,
-      "changePct": 0.27,
-      "volume": 94600,
-      "avgVol20": 149135,
-      "liqVol20": 149135,
-      "avgVal20B": 11.27,
-      "avgVal10B": 13.5,
-      "listedSharesM": 1267.72,
-      "upDownVolRatio": 0.9,
-      "volSignal": "NORMAL",
-      "isVnLiquidStandard": true,
-      "relVol": 0.63,
-      "mktCapT": 94952,
-      "pe": null,
-      "epsDilTTM": null,
-      "epsGrowthYoY": null,
-      "divYieldPct": null,
-      "analystRating": "No rating",
-      "rawRsScore": -0.0013,
-      "q1Perf": -0.1,
-      "q2Perf": -0.1,
-      "q3Perf": -0.1,
-      "q4Perf": -0.1,
-      "sma20": 75.53,
-      "sma50": 75.67,
-      "sma150": 0,
-      "sma200": 0,
-      "sma200Past": 0,
-      "sma200SlopeUp": false,
-      "pivot20": 77.9,
-      "swingLow15": 72.1,
-      "maxDownVol10": 316300,
-      "high52W": 86.51,
-      "low52W": 69.3,
-      "distHigh": -13.4,
-      "distLow": 8.1,
-      "pctFrom52WHigh": 86.6,
-      "pctAbove52WLow": 108.1,
-      "perf1W": -0.53,
-      "perf1M": -0.53,
-      "perf1Y": 0,
-      "epsDiluted": null,
-      "epsDilutedGrowthYoY": null,
-      "dividendYield": null,
-      "rsRating": 80,
-      "rsRank": 39,
-      "rsUniverseTotal": 192,
-      "score": 2,
-      "isStage2": false,
-      "isStage2Eligible": false,
-      "criteriaPassed": 2,
-      "failedCriteria": [
-        "1. Giá > MA150 & MA200",
-        "2. MA150 > MA200",
-        "3. MA200 dốc lên (≥1 tháng)",
-        "4. MA50 > MA150 & MA200",
-        "5. Giá > MA50",
-        "6. Giá ≥ +30% từ đáy 52T"
       ]
     },
     {
@@ -4145,8 +3963,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 79,
-      "rsRank": 40,
-      "rsUniverseTotal": 192,
+      "rsRank": 38,
+      "rsUniverseTotal": 186,
       "score": 4,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -4207,9 +4025,9 @@
       "epsDiluted": null,
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
-      "rsRating": 78,
-      "rsRank": 41,
-      "rsUniverseTotal": 192,
+      "rsRating": 79,
+      "rsRank": 39,
+      "rsUniverseTotal": 186,
       "score": 4,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -4271,8 +4089,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 78,
-      "rsRank": 42,
-      "rsUniverseTotal": 192,
+      "rsRank": 40,
+      "rsUniverseTotal": 186,
       "score": 5,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -4331,9 +4149,9 @@
       "epsDiluted": null,
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
-      "rsRating": 77,
-      "rsRank": 43,
-      "rsUniverseTotal": 192,
+      "rsRating": 78,
+      "rsRank": 41,
+      "rsUniverseTotal": 186,
       "score": 4,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -4395,8 +4213,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 77,
-      "rsRank": 44,
-      "rsUniverseTotal": 192,
+      "rsRank": 42,
+      "rsUniverseTotal": 186,
       "score": 3,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -4458,9 +4276,9 @@
       "epsDiluted": null,
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
-      "rsRating": 76,
-      "rsRank": 45,
-      "rsUniverseTotal": 192,
+      "rsRating": 77,
+      "rsRank": 43,
+      "rsUniverseTotal": 186,
       "score": 4,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -4522,8 +4340,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 76,
-      "rsRank": 46,
-      "rsUniverseTotal": 192,
+      "rsRank": 44,
+      "rsUniverseTotal": 186,
       "score": 4,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -4584,9 +4402,9 @@
       "epsDiluted": null,
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
-      "rsRating": 75,
-      "rsRank": 47,
-      "rsUniverseTotal": 192,
+      "rsRating": 76,
+      "rsRank": 45,
+      "rsUniverseTotal": 186,
       "score": 2,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -4650,8 +4468,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 75,
-      "rsRank": 48,
-      "rsUniverseTotal": 192,
+      "rsRank": 46,
+      "rsUniverseTotal": 186,
       "score": 2,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -4714,9 +4532,9 @@
       "epsDiluted": null,
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
-      "rsRating": 74,
-      "rsRank": 49,
-      "rsUniverseTotal": 192,
+      "rsRating": 75,
+      "rsRank": 47,
+      "rsUniverseTotal": 186,
       "score": 4,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -4778,8 +4596,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 74,
-      "rsRank": 50,
-      "rsUniverseTotal": 192,
+      "rsRank": 48,
+      "rsUniverseTotal": 186,
       "score": 3,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -4841,9 +4659,9 @@
       "epsDiluted": null,
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
-      "rsRating": 73,
-      "rsRank": 51,
-      "rsUniverseTotal": 192,
+      "rsRating": 74,
+      "rsRank": 49,
+      "rsUniverseTotal": 186,
       "score": 2,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -4907,8 +4725,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 73,
-      "rsRank": 52,
-      "rsUniverseTotal": 192,
+      "rsRank": 50,
+      "rsUniverseTotal": 186,
       "score": 3,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -4970,9 +4788,9 @@
       "epsDiluted": null,
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
-      "rsRating": 72,
-      "rsRank": 53,
-      "rsUniverseTotal": 192,
+      "rsRating": 73,
+      "rsRank": 51,
+      "rsUniverseTotal": 186,
       "score": 3,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -5035,8 +4853,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 72,
-      "rsRank": 54,
-      "rsUniverseTotal": 192,
+      "rsRank": 52,
+      "rsUniverseTotal": 186,
       "score": 3,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -5099,8 +4917,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 71,
-      "rsRank": 55,
-      "rsUniverseTotal": 192,
+      "rsRank": 53,
+      "rsUniverseTotal": 186,
       "score": 2,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -5164,8 +4982,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 71,
-      "rsRank": 56,
-      "rsUniverseTotal": 192,
+      "rsRank": 54,
+      "rsUniverseTotal": 186,
       "score": 1,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -5230,8 +5048,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 70,
-      "rsRank": 57,
-      "rsUniverseTotal": 192,
+      "rsRank": 55,
+      "rsUniverseTotal": 186,
       "score": 3,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -5294,8 +5112,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 70,
-      "rsRank": 58,
-      "rsUniverseTotal": 192,
+      "rsRank": 56,
+      "rsUniverseTotal": 186,
       "score": 4,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -5357,8 +5175,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 69,
-      "rsRank": 59,
-      "rsUniverseTotal": 192,
+      "rsRank": 57,
+      "rsUniverseTotal": 186,
       "score": 2,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -5422,8 +5240,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 69,
-      "rsRank": 60,
-      "rsUniverseTotal": 192,
+      "rsRank": 58,
+      "rsUniverseTotal": 186,
       "score": 2,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -5487,8 +5305,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 68,
-      "rsRank": 61,
-      "rsUniverseTotal": 192,
+      "rsRank": 59,
+      "rsUniverseTotal": 186,
       "score": 1,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -5553,8 +5371,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 68,
-      "rsRank": 62,
-      "rsUniverseTotal": 192,
+      "rsRank": 60,
+      "rsUniverseTotal": 186,
       "score": 2,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -5618,8 +5436,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 67,
-      "rsRank": 63,
-      "rsUniverseTotal": 192,
+      "rsRank": 61,
+      "rsUniverseTotal": 186,
       "score": 1,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -5684,8 +5502,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 67,
-      "rsRank": 64,
-      "rsUniverseTotal": 192,
+      "rsRank": 62,
+      "rsUniverseTotal": 186,
       "score": 0,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -5751,8 +5569,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 66,
-      "rsRank": 65,
-      "rsUniverseTotal": 192,
+      "rsRank": 63,
+      "rsUniverseTotal": 186,
       "score": 1,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -5817,8 +5635,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 66,
-      "rsRank": 66,
-      "rsUniverseTotal": 192,
+      "rsRank": 64,
+      "rsUniverseTotal": 186,
       "score": 1,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -5883,8 +5701,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 65,
-      "rsRank": 67,
-      "rsUniverseTotal": 192,
+      "rsRank": 65,
+      "rsUniverseTotal": 186,
       "score": 2,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -5948,8 +5766,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 65,
-      "rsRank": 68,
-      "rsUniverseTotal": 192,
+      "rsRank": 66,
+      "rsUniverseTotal": 186,
       "score": 1,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -6014,8 +5832,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 64,
-      "rsRank": 69,
-      "rsUniverseTotal": 192,
+      "rsRank": 67,
+      "rsUniverseTotal": 186,
       "score": 0,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -6081,8 +5899,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 64,
-      "rsRank": 70,
-      "rsUniverseTotal": 192,
+      "rsRank": 68,
+      "rsUniverseTotal": 186,
       "score": 1,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -6147,8 +5965,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 63,
-      "rsRank": 71,
-      "rsUniverseTotal": 192,
+      "rsRank": 69,
+      "rsUniverseTotal": 186,
       "score": 0,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -6213,9 +6031,9 @@
       "epsDiluted": null,
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
-      "rsRating": 63,
-      "rsRank": 72,
-      "rsUniverseTotal": 192,
+      "rsRating": 62,
+      "rsRank": 70,
+      "rsUniverseTotal": 186,
       "score": 0,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -6281,8 +6099,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 62,
-      "rsRank": 73,
-      "rsUniverseTotal": 192,
+      "rsRank": 71,
+      "rsUniverseTotal": 186,
       "score": 2,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -6345,9 +6163,9 @@
       "epsDiluted": null,
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
-      "rsRating": 62,
-      "rsRank": 74,
-      "rsUniverseTotal": 192,
+      "rsRating": 61,
+      "rsRank": 72,
+      "rsUniverseTotal": 186,
       "score": 0,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -6413,8 +6231,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 61,
-      "rsRank": 75,
-      "rsUniverseTotal": 192,
+      "rsRank": 73,
+      "rsUniverseTotal": 186,
       "score": 0,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -6479,9 +6297,9 @@
       "epsDiluted": null,
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
-      "rsRating": 61,
-      "rsRank": 76,
-      "rsUniverseTotal": 192,
+      "rsRating": 60,
+      "rsRank": 74,
+      "rsUniverseTotal": 186,
       "score": 1,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -6546,8 +6364,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 60,
-      "rsRank": 77,
-      "rsUniverseTotal": 192,
+      "rsRank": 75,
+      "rsUniverseTotal": 186,
       "score": 0,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -6613,8 +6431,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 59,
-      "rsRank": 78,
-      "rsUniverseTotal": 192,
+      "rsRank": 76,
+      "rsUniverseTotal": 186,
       "score": 1,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -6679,8 +6497,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 59,
-      "rsRank": 79,
-      "rsUniverseTotal": 192,
+      "rsRank": 77,
+      "rsUniverseTotal": 186,
       "score": 1,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -6745,8 +6563,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 58,
-      "rsRank": 80,
-      "rsUniverseTotal": 192,
+      "rsRank": 78,
+      "rsUniverseTotal": 186,
       "score": 0,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -6812,8 +6630,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 58,
-      "rsRank": 81,
-      "rsUniverseTotal": 192,
+      "rsRank": 79,
+      "rsUniverseTotal": 186,
       "score": 0,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -6879,8 +6697,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 57,
-      "rsRank": 82,
-      "rsUniverseTotal": 192,
+      "rsRank": 80,
+      "rsUniverseTotal": 186,
       "score": 0,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -6946,8 +6764,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 57,
-      "rsRank": 83,
-      "rsUniverseTotal": 192,
+      "rsRank": 81,
+      "rsUniverseTotal": 186,
       "score": 0,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -7013,8 +6831,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 56,
-      "rsRank": 84,
-      "rsUniverseTotal": 192,
+      "rsRank": 82,
+      "rsUniverseTotal": 186,
       "score": 1,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -7079,8 +6897,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 56,
-      "rsRank": 85,
-      "rsUniverseTotal": 192,
+      "rsRank": 83,
+      "rsUniverseTotal": 186,
       "score": 0,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -7146,8 +6964,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 55,
-      "rsRank": 86,
-      "rsUniverseTotal": 192,
+      "rsRank": 84,
+      "rsUniverseTotal": 186,
       "score": 0,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -7213,8 +7031,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 55,
-      "rsRank": 87,
-      "rsUniverseTotal": 192,
+      "rsRank": 85,
+      "rsUniverseTotal": 186,
       "score": 0,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -7280,8 +7098,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 54,
-      "rsRank": 88,
-      "rsUniverseTotal": 192,
+      "rsRank": 86,
+      "rsUniverseTotal": 186,
       "score": 0,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -7346,9 +7164,9 @@
       "epsDiluted": null,
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
-      "rsRating": 54,
-      "rsRank": 89,
-      "rsUniverseTotal": 192,
+      "rsRating": 53,
+      "rsRank": 87,
+      "rsUniverseTotal": 186,
       "score": 0,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -7414,8 +7232,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 53,
-      "rsRank": 90,
-      "rsUniverseTotal": 192,
+      "rsRank": 88,
+      "rsUniverseTotal": 186,
       "score": 0,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -7481,8 +7299,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 53,
-      "rsRank": 91,
-      "rsUniverseTotal": 192,
+      "rsRank": 89,
+      "rsUniverseTotal": 186,
       "score": 0,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -7548,8 +7366,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 52,
-      "rsRank": 92,
-      "rsUniverseTotal": 192,
+      "rsRank": 90,
+      "rsUniverseTotal": 186,
       "score": 0,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -7614,9 +7432,9 @@
       "epsDiluted": null,
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
-      "rsRating": 52,
-      "rsRank": 93,
-      "rsUniverseTotal": 192,
+      "rsRating": 51,
+      "rsRank": 91,
+      "rsUniverseTotal": 186,
       "score": 2,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -7680,8 +7498,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 51,
-      "rsRank": 94,
-      "rsUniverseTotal": 192,
+      "rsRank": 92,
+      "rsUniverseTotal": 186,
       "score": 1,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -7745,9 +7563,9 @@
       "epsDiluted": null,
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
-      "rsRating": 51,
-      "rsRank": 95,
-      "rsUniverseTotal": 192,
+      "rsRating": 50,
+      "rsRank": 93,
+      "rsUniverseTotal": 186,
       "score": 1,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -7812,8 +7630,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 50,
-      "rsRank": 96,
-      "rsUniverseTotal": 192,
+      "rsRank": 94,
+      "rsUniverseTotal": 186,
       "score": 1,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -7877,9 +7695,9 @@
       "epsDiluted": null,
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
-      "rsRating": 50,
-      "rsRank": 97,
-      "rsUniverseTotal": 192,
+      "rsRating": 49,
+      "rsRank": 95,
+      "rsUniverseTotal": 186,
       "score": 0,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -7945,8 +7763,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 49,
-      "rsRank": 98,
-      "rsUniverseTotal": 192,
+      "rsRank": 96,
+      "rsUniverseTotal": 186,
       "score": 1,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -8010,9 +7828,9 @@
       "epsDiluted": null,
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
-      "rsRating": 49,
-      "rsRank": 99,
-      "rsUniverseTotal": 192,
+      "rsRating": 48,
+      "rsRank": 97,
+      "rsUniverseTotal": 186,
       "score": 0,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -8078,14 +7896,81 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 48,
-      "rsRank": 100,
-      "rsUniverseTotal": 192,
+      "rsRank": 98,
+      "rsUniverseTotal": 186,
       "score": 1,
       "isStage2": false,
       "isStage2Eligible": false,
       "criteriaPassed": 1,
       "failedCriteria": [
         "1. Giá > MA150 & MA200",
+        "3. MA200 dốc lên (≥1 tháng)",
+        "4. MA50 > MA150 & MA200",
+        "5. Giá > MA50",
+        "6. Giá ≥ +30% từ đáy 52T",
+        "7. Cách đỉnh 52T ≤ 25%",
+        "8. RS Rating ≥ 70"
+      ]
+    },
+    {
+      "symbol": "DPR",
+      "name": "CTCP Cao su Đồng Phú",
+      "sector": "Nguyên vật liệu",
+      "exchange": "HOSE",
+      "price": 32800,
+      "changePct": -0.61,
+      "volume": 700200,
+      "avgVol20": 263400,
+      "liqVol20": 263400,
+      "avgVal20B": 8.93,
+      "avgVal10B": 8.19,
+      "listedSharesM": 86.89,
+      "upDownVolRatio": 0.22,
+      "volSignal": "NORMAL",
+      "isVnLiquidStandard": true,
+      "relVol": 2.66,
+      "mktCapT": 2850,
+      "pe": null,
+      "epsDilTTM": null,
+      "epsGrowthYoY": null,
+      "divYieldPct": null,
+      "analystRating": "No rating",
+      "rawRsScore": -0.1343,
+      "q1Perf": -9,
+      "q2Perf": -16.1,
+      "q3Perf": -20.5,
+      "q4Perf": -12.5,
+      "sma20": 34.05,
+      "sma50": 35.46,
+      "sma150": 36.67,
+      "sma200": 37.4,
+      "sma200Past": 37.98,
+      "sma200SlopeUp": false,
+      "pivot20": 36.92,
+      "swingLow15": 31.1,
+      "maxDownVol10": 443500,
+      "high52W": 46.69,
+      "low52W": 31.1,
+      "distHigh": -29.7,
+      "distLow": 5.5,
+      "pctFrom52WHigh": 70.3,
+      "pctAbove52WLow": 105.5,
+      "perf1W": -1.2,
+      "perf1M": -9.99,
+      "perf1Y": -12.53,
+      "epsDiluted": null,
+      "epsDilutedGrowthYoY": null,
+      "dividendYield": null,
+      "rsRating": 47,
+      "rsRank": 99,
+      "rsUniverseTotal": 186,
+      "score": 0,
+      "isStage2": false,
+      "isStage2Eligible": false,
+      "criteriaPassed": 0,
+      "failedCriteria": [
+        "1. Giá > MA150 & MA200",
+        "2. MA150 > MA200",
         "3. MA200 dốc lên (≥1 tháng)",
         "4. MA50 > MA150 & MA200",
         "5. Giá > MA50",
@@ -8143,9 +8028,9 @@
       "epsDiluted": null,
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
-      "rsRating": 48,
-      "rsRank": 101,
-      "rsUniverseTotal": 192,
+      "rsRating": 47,
+      "rsRank": 100,
+      "rsUniverseTotal": 186,
       "score": 1,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -8157,73 +8042,6 @@
         "4. MA50 > MA150 & MA200",
         "5. Giá > MA50",
         "6. Giá ≥ +30% từ đáy 52T",
-        "8. RS Rating ≥ 70"
-      ]
-    },
-    {
-      "symbol": "DPR",
-      "name": "CTCP Cao su Đồng Phú",
-      "sector": "Nguyên vật liệu",
-      "exchange": "HOSE",
-      "price": 32800,
-      "changePct": -0.61,
-      "volume": 700200,
-      "avgVol20": 263400,
-      "liqVol20": 263400,
-      "avgVal20B": 8.93,
-      "avgVal10B": 8.19,
-      "listedSharesM": 86.89,
-      "upDownVolRatio": 0.22,
-      "volSignal": "NORMAL",
-      "isVnLiquidStandard": true,
-      "relVol": 2.66,
-      "mktCapT": 2850,
-      "pe": null,
-      "epsDilTTM": null,
-      "epsGrowthYoY": null,
-      "divYieldPct": null,
-      "analystRating": "No rating",
-      "rawRsScore": -0.1343,
-      "q1Perf": -9,
-      "q2Perf": -16.1,
-      "q3Perf": -20.5,
-      "q4Perf": -12.5,
-      "sma20": 34.05,
-      "sma50": 35.46,
-      "sma150": 36.67,
-      "sma200": 37.4,
-      "sma200Past": 37.98,
-      "sma200SlopeUp": false,
-      "pivot20": 36.92,
-      "swingLow15": 31.1,
-      "maxDownVol10": 443500,
-      "high52W": 46.69,
-      "low52W": 31.1,
-      "distHigh": -29.7,
-      "distLow": 5.5,
-      "pctFrom52WHigh": 70.3,
-      "pctAbove52WLow": 105.5,
-      "perf1W": -1.2,
-      "perf1M": -9.99,
-      "perf1Y": -12.53,
-      "epsDiluted": null,
-      "epsDilutedGrowthYoY": null,
-      "dividendYield": null,
-      "rsRating": 48,
-      "rsRank": 102,
-      "rsUniverseTotal": 192,
-      "score": 0,
-      "isStage2": false,
-      "isStage2Eligible": false,
-      "criteriaPassed": 0,
-      "failedCriteria": [
-        "1. Giá > MA150 & MA200",
-        "2. MA150 > MA200",
-        "3. MA200 dốc lên (≥1 tháng)",
-        "4. MA50 > MA150 & MA200",
-        "5. Giá > MA50",
-        "6. Giá ≥ +30% từ đáy 52T",
-        "7. Cách đỉnh 52T ≤ 25%",
         "8. RS Rating ≥ 70"
       ]
     },
@@ -8276,9 +8094,9 @@
       "epsDiluted": null,
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
-      "rsRating": 47,
-      "rsRank": 103,
-      "rsUniverseTotal": 192,
+      "rsRating": 46,
+      "rsRank": 101,
+      "rsUniverseTotal": 186,
       "score": 1,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -8342,9 +8160,9 @@
       "epsDiluted": null,
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
-      "rsRating": 46,
-      "rsRank": 104,
-      "rsUniverseTotal": 192,
+      "rsRating": 45,
+      "rsRank": 102,
+      "rsUniverseTotal": 186,
       "score": 1,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -8408,9 +8226,9 @@
       "epsDiluted": null,
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
-      "rsRating": 46,
-      "rsRank": 105,
-      "rsUniverseTotal": 192,
+      "rsRating": 45,
+      "rsRank": 103,
+      "rsUniverseTotal": 186,
       "score": 2,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -8473,9 +8291,9 @@
       "epsDiluted": null,
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
-      "rsRating": 45,
-      "rsRank": 106,
-      "rsUniverseTotal": 192,
+      "rsRating": 44,
+      "rsRank": 104,
+      "rsUniverseTotal": 186,
       "score": 3,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -8537,9 +8355,9 @@
       "epsDiluted": null,
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
-      "rsRating": 45,
-      "rsRank": 107,
-      "rsUniverseTotal": 192,
+      "rsRating": 44,
+      "rsRank": 105,
+      "rsUniverseTotal": 186,
       "score": 0,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -8604,9 +8422,9 @@
       "epsDiluted": null,
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
-      "rsRating": 44,
-      "rsRank": 108,
-      "rsUniverseTotal": 192,
+      "rsRating": 43,
+      "rsRank": 106,
+      "rsUniverseTotal": 186,
       "score": 0,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -8671,9 +8489,9 @@
       "epsDiluted": null,
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
-      "rsRating": 44,
-      "rsRank": 109,
-      "rsUniverseTotal": 192,
+      "rsRating": 43,
+      "rsRank": 107,
+      "rsUniverseTotal": 186,
       "score": 0,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -8738,9 +8556,9 @@
       "epsDiluted": null,
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
-      "rsRating": 43,
-      "rsRank": 110,
-      "rsUniverseTotal": 192,
+      "rsRating": 42,
+      "rsRank": 108,
+      "rsUniverseTotal": 186,
       "score": 0,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -8805,9 +8623,9 @@
       "epsDiluted": null,
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
-      "rsRating": 43,
-      "rsRank": 111,
-      "rsUniverseTotal": 192,
+      "rsRating": 42,
+      "rsRank": 109,
+      "rsUniverseTotal": 186,
       "score": 0,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -8872,9 +8690,9 @@
       "epsDiluted": null,
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
-      "rsRating": 42,
-      "rsRank": 112,
-      "rsUniverseTotal": 192,
+      "rsRating": 41,
+      "rsRank": 110,
+      "rsUniverseTotal": 186,
       "score": 1,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -8938,9 +8756,9 @@
       "epsDiluted": null,
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
-      "rsRating": 42,
-      "rsRank": 113,
-      "rsUniverseTotal": 192,
+      "rsRating": 41,
+      "rsRank": 111,
+      "rsUniverseTotal": 186,
       "score": 0,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -9005,9 +8823,9 @@
       "epsDiluted": null,
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
-      "rsRating": 41,
-      "rsRank": 114,
-      "rsUniverseTotal": 192,
+      "rsRating": 40,
+      "rsRank": 112,
+      "rsUniverseTotal": 186,
       "score": 0,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -9072,9 +8890,9 @@
       "epsDiluted": null,
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
-      "rsRating": 41,
-      "rsRank": 115,
-      "rsUniverseTotal": 192,
+      "rsRating": 40,
+      "rsRank": 113,
+      "rsUniverseTotal": 186,
       "score": 0,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -9139,76 +8957,9 @@
       "epsDiluted": null,
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
-      "rsRating": 41,
-      "rsRank": 116,
-      "rsUniverseTotal": 192,
-      "score": 0,
-      "isStage2": false,
-      "isStage2Eligible": false,
-      "criteriaPassed": 0,
-      "failedCriteria": [
-        "1. Giá > MA150 & MA200",
-        "2. MA150 > MA200",
-        "3. MA200 dốc lên (≥1 tháng)",
-        "4. MA50 > MA150 & MA200",
-        "5. Giá > MA50",
-        "6. Giá ≥ +30% từ đáy 52T",
-        "7. Cách đỉnh 52T ≤ 25%",
-        "8. RS Rating ≥ 70"
-      ]
-    },
-    {
-      "symbol": "DPG",
-      "name": "CTCP Tập đoàn Đạt Phương",
-      "sector": "Hàng hóa công nghiệp",
-      "exchange": "HOSE",
-      "price": 29350,
-      "changePct": -0.51,
-      "volume": 127000,
-      "avgVol20": 601860,
-      "liqVol20": 601860,
-      "avgVal20B": 19.03,
-      "avgVal10B": 13.94,
-      "listedSharesM": 118.59,
-      "upDownVolRatio": 0.77,
-      "volSignal": "NORMAL",
-      "isVnLiquidStandard": true,
-      "relVol": 0.21,
-      "mktCapT": 3481,
-      "pe": null,
-      "epsDilTTM": null,
-      "epsGrowthYoY": null,
-      "divYieldPct": null,
-      "analystRating": "No rating",
-      "rawRsScore": -0.1667,
-      "q1Perf": 2.6,
-      "q2Perf": -25.4,
-      "q3Perf": -31.5,
-      "q4Perf": -31.7,
-      "sma20": 31.21,
-      "sma50": 29.69,
-      "sma150": 32.45,
-      "sma200": 34.89,
-      "sma200Past": 36.22,
-      "sma200SlopeUp": false,
-      "pivot20": 34.6,
-      "swingLow15": 27.65,
-      "maxDownVol10": 829800,
-      "high52W": 48.31,
-      "low52W": 25.5,
-      "distHigh": -39.2,
-      "distLow": 15.1,
-      "pctFrom52WHigh": 60.8,
-      "pctAbove52WLow": 115.1,
-      "perf1W": -2.49,
-      "perf1M": -8.28,
-      "perf1Y": -31.66,
-      "epsDiluted": null,
-      "epsDilutedGrowthYoY": null,
-      "dividendYield": null,
-      "rsRating": 39,
-      "rsRank": 117,
-      "rsUniverseTotal": 192,
+      "rsRating": 40,
+      "rsRank": 114,
+      "rsUniverseTotal": 186,
       "score": 0,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -9274,8 +9025,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 39,
-      "rsRank": 118,
-      "rsUniverseTotal": 192,
+      "rsRank": 115,
+      "rsUniverseTotal": 186,
       "score": 1,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -9340,8 +9091,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 38,
-      "rsRank": 119,
-      "rsUniverseTotal": 192,
+      "rsRank": 116,
+      "rsUniverseTotal": 186,
       "score": 1,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -9351,73 +9102,6 @@
         "2. MA150 > MA200",
         "3. MA200 dốc lên (≥1 tháng)",
         "4. MA50 > MA150 & MA200",
-        "6. Giá ≥ +30% từ đáy 52T",
-        "7. Cách đỉnh 52T ≤ 25%",
-        "8. RS Rating ≥ 70"
-      ]
-    },
-    {
-      "symbol": "FCN",
-      "name": "CTCP Tập đoàn FECON",
-      "sector": "Hàng hóa công nghiệp",
-      "exchange": "HOSE",
-      "price": 10050,
-      "changePct": -0.5,
-      "volume": 596200,
-      "avgVol20": 631315,
-      "liqVol20": 631315,
-      "avgVal20B": 6.71,
-      "avgVal10B": 6.09,
-      "listedSharesM": 157.44,
-      "upDownVolRatio": 0.65,
-      "volSignal": "NORMAL",
-      "isVnLiquidStandard": true,
-      "relVol": 0.94,
-      "mktCapT": 1582,
-      "pe": null,
-      "epsDilTTM": null,
-      "epsGrowthYoY": null,
-      "divYieldPct": null,
-      "analystRating": "No rating",
-      "rawRsScore": -0.1723,
-      "q1Perf": -11.1,
-      "q2Perf": -17.6,
-      "q3Perf": -16.2,
-      "q4Perf": -30.2,
-      "sma20": 10.6,
-      "sma50": 10.61,
-      "sma150": 11.33,
-      "sma200": 11.74,
-      "sma200Past": 12.13,
-      "sma200SlopeUp": false,
-      "pivot20": 11.45,
-      "swingLow15": 9.86,
-      "maxDownVol10": 1039400,
-      "high52W": 16.7,
-      "low52W": 9.86,
-      "distHigh": -39.8,
-      "distLow": 1.9,
-      "pctFrom52WHigh": 60.2,
-      "pctAbove52WLow": 101.9,
-      "perf1W": -0.99,
-      "perf1M": -9.46,
-      "perf1Y": -30.16,
-      "epsDiluted": null,
-      "epsDilutedGrowthYoY": null,
-      "dividendYield": null,
-      "rsRating": 38,
-      "rsRank": 120,
-      "rsUniverseTotal": 192,
-      "score": 0,
-      "isStage2": false,
-      "isStage2Eligible": false,
-      "criteriaPassed": 0,
-      "failedCriteria": [
-        "1. Giá > MA150 & MA200",
-        "2. MA150 > MA200",
-        "3. MA200 dốc lên (≥1 tháng)",
-        "4. MA50 > MA150 & MA200",
-        "5. Giá > MA50",
         "6. Giá ≥ +30% từ đáy 52T",
         "7. Cách đỉnh 52T ≤ 25%",
         "8. RS Rating ≥ 70"
@@ -9472,9 +9156,9 @@
       "epsDiluted": null,
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
-      "rsRating": 37,
-      "rsRank": 121,
-      "rsUniverseTotal": 192,
+      "rsRating": 38,
+      "rsRank": 117,
+      "rsUniverseTotal": 186,
       "score": 0,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -9540,8 +9224,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 37,
-      "rsRank": 122,
-      "rsUniverseTotal": 192,
+      "rsRank": 118,
+      "rsUniverseTotal": 186,
       "score": 0,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -9607,8 +9291,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 36,
-      "rsRank": 123,
-      "rsUniverseTotal": 192,
+      "rsRank": 119,
+      "rsUniverseTotal": 186,
       "score": 0,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -9674,8 +9358,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 36,
-      "rsRank": 124,
-      "rsUniverseTotal": 192,
+      "rsRank": 120,
+      "rsUniverseTotal": 186,
       "score": 0,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -9741,8 +9425,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 35,
-      "rsRank": 125,
-      "rsUniverseTotal": 192,
+      "rsRank": 121,
+      "rsUniverseTotal": 186,
       "score": 0,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -9808,8 +9492,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 35,
-      "rsRank": 126,
-      "rsUniverseTotal": 192,
+      "rsRank": 122,
+      "rsUniverseTotal": 186,
       "score": 0,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -9875,8 +9559,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 34,
-      "rsRank": 127,
-      "rsUniverseTotal": 192,
+      "rsRank": 123,
+      "rsUniverseTotal": 186,
       "score": 0,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -9942,8 +9626,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 34,
-      "rsRank": 128,
-      "rsUniverseTotal": 192,
+      "rsRank": 124,
+      "rsUniverseTotal": 186,
       "score": 0,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -10009,8 +9693,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 34,
-      "rsRank": 129,
-      "rsUniverseTotal": 192,
+      "rsRank": 125,
+      "rsUniverseTotal": 186,
       "score": 0,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -10076,8 +9760,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 33,
-      "rsRank": 130,
-      "rsUniverseTotal": 192,
+      "rsRank": 126,
+      "rsUniverseTotal": 186,
       "score": 0,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -10143,8 +9827,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 32,
-      "rsRank": 131,
-      "rsUniverseTotal": 192,
+      "rsRank": 127,
+      "rsUniverseTotal": 186,
       "score": 0,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -10210,8 +9894,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 32,
-      "rsRank": 132,
-      "rsUniverseTotal": 192,
+      "rsRank": 128,
+      "rsUniverseTotal": 186,
       "score": 0,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -10277,8 +9961,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 31,
-      "rsRank": 133,
-      "rsUniverseTotal": 192,
+      "rsRank": 129,
+      "rsUniverseTotal": 186,
       "score": 0,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -10344,8 +10028,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 31,
-      "rsRank": 134,
-      "rsUniverseTotal": 192,
+      "rsRank": 130,
+      "rsUniverseTotal": 186,
       "score": 0,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -10411,8 +10095,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 30,
-      "rsRank": 135,
-      "rsUniverseTotal": 192,
+      "rsRank": 131,
+      "rsUniverseTotal": 186,
       "score": 0,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -10423,72 +10107,6 @@
         "3. MA200 dốc lên (≥1 tháng)",
         "4. MA50 > MA150 & MA200",
         "5. Giá > MA50",
-        "6. Giá ≥ +30% từ đáy 52T",
-        "7. Cách đỉnh 52T ≤ 25%",
-        "8. RS Rating ≥ 70"
-      ]
-    },
-    {
-      "symbol": "HDG",
-      "name": "CTCP Tập đoàn Hà Đô",
-      "sector": "Bất động sản",
-      "exchange": "HOSE",
-      "price": 16200,
-      "changePct": 0.93,
-      "volume": 882800,
-      "avgVol20": 2053940,
-      "liqVol20": 2053940,
-      "avgVal20B": 33.6,
-      "avgVal10B": 27.89,
-      "listedSharesM": 406.96,
-      "upDownVolRatio": 0.83,
-      "volSignal": "VCP_DRYUP",
-      "isVnLiquidStandard": true,
-      "relVol": 0.43,
-      "mktCapT": 6593,
-      "pe": null,
-      "epsDilTTM": null,
-      "epsGrowthYoY": null,
-      "divYieldPct": null,
-      "analystRating": "No rating",
-      "rawRsScore": -0.2104,
-      "q1Perf": -2.7,
-      "q2Perf": -22.1,
-      "q3Perf": -34.8,
-      "q4Perf": -42.9,
-      "sma20": 16.2,
-      "sma50": 15.51,
-      "sma150": 17.68,
-      "sma200": 19.59,
-      "sma200Past": 20.41,
-      "sma200SlopeUp": false,
-      "pivot20": 17.2,
-      "swingLow15": 14.9,
-      "maxDownVol10": 3965300,
-      "high52W": 28.61,
-      "low52W": 14.15,
-      "distHigh": -43.4,
-      "distLow": 14.5,
-      "pctFrom52WHigh": 56.6,
-      "pctAbove52WLow": 114.5,
-      "perf1W": 3.51,
-      "perf1M": 5.88,
-      "perf1Y": -42.86,
-      "epsDiluted": null,
-      "epsDilutedGrowthYoY": null,
-      "dividendYield": null,
-      "rsRating": 30,
-      "rsRank": 136,
-      "rsUniverseTotal": 192,
-      "score": 1,
-      "isStage2": false,
-      "isStage2Eligible": false,
-      "criteriaPassed": 1,
-      "failedCriteria": [
-        "1. Giá > MA150 & MA200",
-        "2. MA150 > MA200",
-        "3. MA200 dốc lên (≥1 tháng)",
-        "4. MA50 > MA150 & MA200",
         "6. Giá ≥ +30% từ đáy 52T",
         "7. Cách đỉnh 52T ≤ 25%",
         "8. RS Rating ≥ 70"
@@ -10543,9 +10161,9 @@
       "epsDiluted": null,
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
-      "rsRating": 29,
-      "rsRank": 137,
-      "rsUniverseTotal": 192,
+      "rsRating": 30,
+      "rsRank": 132,
+      "rsUniverseTotal": 186,
       "score": 0,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -10611,8 +10229,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 29,
-      "rsRank": 138,
-      "rsUniverseTotal": 192,
+      "rsRank": 133,
+      "rsUniverseTotal": 186,
       "score": 0,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -10677,9 +10295,9 @@
       "epsDiluted": null,
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
-      "rsRating": 28,
-      "rsRank": 139,
-      "rsUniverseTotal": 192,
+      "rsRating": 29,
+      "rsRank": 134,
+      "rsUniverseTotal": 186,
       "score": 0,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -10745,8 +10363,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 28,
-      "rsRank": 140,
-      "rsUniverseTotal": 192,
+      "rsRank": 135,
+      "rsUniverseTotal": 186,
       "score": 0,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -10812,8 +10430,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 27,
-      "rsRank": 141,
-      "rsUniverseTotal": 192,
+      "rsRank": 136,
+      "rsUniverseTotal": 186,
       "score": 0,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -10879,8 +10497,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 27,
-      "rsRank": 142,
-      "rsUniverseTotal": 192,
+      "rsRank": 137,
+      "rsUniverseTotal": 186,
       "score": 0,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -10946,8 +10564,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 26,
-      "rsRank": 143,
-      "rsUniverseTotal": 192,
+      "rsRank": 138,
+      "rsUniverseTotal": 186,
       "score": 0,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -11013,8 +10631,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 26,
-      "rsRank": 144,
-      "rsUniverseTotal": 192,
+      "rsRank": 139,
+      "rsUniverseTotal": 186,
       "score": 0,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -11080,8 +10698,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 25,
-      "rsRank": 145,
-      "rsUniverseTotal": 192,
+      "rsRank": 140,
+      "rsUniverseTotal": 186,
       "score": 0,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -11147,8 +10765,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 25,
-      "rsRank": 146,
-      "rsUniverseTotal": 192,
+      "rsRank": 141,
+      "rsUniverseTotal": 186,
       "score": 0,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -11214,8 +10832,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 24,
-      "rsRank": 147,
-      "rsUniverseTotal": 192,
+      "rsRank": 142,
+      "rsUniverseTotal": 186,
       "score": 0,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -11281,8 +10899,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 24,
-      "rsRank": 148,
-      "rsUniverseTotal": 192,
+      "rsRank": 143,
+      "rsUniverseTotal": 186,
       "score": 0,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -11348,8 +10966,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 23,
-      "rsRank": 149,
-      "rsUniverseTotal": 192,
+      "rsRank": 144,
+      "rsUniverseTotal": 186,
       "score": 0,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -11415,8 +11033,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 23,
-      "rsRank": 150,
-      "rsUniverseTotal": 192,
+      "rsRank": 145,
+      "rsUniverseTotal": 186,
       "score": 0,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -11482,8 +11100,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 22,
-      "rsRank": 151,
-      "rsUniverseTotal": 192,
+      "rsRank": 146,
+      "rsUniverseTotal": 186,
       "score": 0,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -11549,8 +11167,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 22,
-      "rsRank": 152,
-      "rsUniverseTotal": 192,
+      "rsRank": 147,
+      "rsUniverseTotal": 186,
       "score": 0,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -11616,8 +11234,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 21,
-      "rsRank": 153,
-      "rsUniverseTotal": 192,
+      "rsRank": 148,
+      "rsUniverseTotal": 186,
       "score": 0,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -11682,9 +11300,9 @@
       "epsDiluted": null,
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
-      "rsRating": 20,
-      "rsRank": 154,
-      "rsUniverseTotal": 192,
+      "rsRating": 21,
+      "rsRank": 149,
+      "rsUniverseTotal": 186,
       "score": 0,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -11750,8 +11368,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 20,
-      "rsRank": 155,
-      "rsUniverseTotal": 192,
+      "rsRank": 150,
+      "rsUniverseTotal": 186,
       "score": 0,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -11816,9 +11434,9 @@
       "epsDiluted": null,
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
-      "rsRating": 19,
-      "rsRank": 156,
-      "rsUniverseTotal": 192,
+      "rsRating": 20,
+      "rsRank": 151,
+      "rsUniverseTotal": 186,
       "score": 0,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -11884,8 +11502,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 19,
-      "rsRank": 157,
-      "rsUniverseTotal": 192,
+      "rsRank": 152,
+      "rsUniverseTotal": 186,
       "score": 0,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -11951,8 +11569,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 18,
-      "rsRank": 158,
-      "rsUniverseTotal": 192,
+      "rsRank": 153,
+      "rsUniverseTotal": 186,
       "score": 0,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -12018,75 +11636,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 18,
-      "rsRank": 159,
-      "rsUniverseTotal": 192,
-      "score": 0,
-      "isStage2": false,
-      "isStage2Eligible": false,
-      "criteriaPassed": 0,
-      "failedCriteria": [
-        "1. Giá > MA150 & MA200",
-        "2. MA150 > MA200",
-        "3. MA200 dốc lên (≥1 tháng)",
-        "4. MA50 > MA150 & MA200",
-        "5. Giá > MA50",
-        "6. Giá ≥ +30% từ đáy 52T",
-        "7. Cách đỉnh 52T ≤ 25%",
-        "8. RS Rating ≥ 70"
-      ]
-    },
-    {
-      "symbol": "HHS",
-      "name": "CTCP Đầu tư Dịch vụ Hoàng Huy",
-      "sector": "Ô tô, linh kiện",
-      "exchange": "HOSE",
-      "price": 8420,
-      "changePct": -0.36,
-      "volume": 239800,
-      "avgVol20": 987500,
-      "liqVol20": 987500,
-      "avgVal20B": 9.4,
-      "avgVal10B": 6.14,
-      "listedSharesM": 431.99,
-      "upDownVolRatio": 0.71,
-      "volSignal": "NORMAL",
-      "isVnLiquidStandard": true,
-      "relVol": 0.24,
-      "mktCapT": 3637,
-      "pe": null,
-      "epsDilTTM": null,
-      "epsGrowthYoY": null,
-      "divYieldPct": null,
-      "analystRating": "No rating",
-      "rawRsScore": -0.2545,
-      "q1Perf": -21.3,
-      "q2Perf": -24.1,
-      "q3Perf": -20.2,
-      "q4Perf": -40.3,
-      "sma20": 9.34,
-      "sma50": 9.26,
-      "sma150": 10.36,
-      "sma200": 10.86,
-      "sma200Past": 11.07,
-      "sma200SlopeUp": false,
-      "pivot20": 10.2,
-      "swingLow15": 8.28,
-      "maxDownVol10": 1859900,
-      "high52W": 14.45,
-      "low52W": 8.28,
-      "distHigh": -41.7,
-      "distLow": 1.7,
-      "pctFrom52WHigh": 58.3,
-      "pctAbove52WLow": 101.7,
-      "perf1W": -4.54,
-      "perf1M": -11.83,
-      "perf1Y": -40.28,
-      "epsDiluted": null,
-      "epsDilutedGrowthYoY": null,
-      "dividendYield": null,
-      "rsRating": 17,
-      "rsRank": 160,
-      "rsUniverseTotal": 192,
+      "rsRank": 154,
+      "rsUniverseTotal": 186,
       "score": 0,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -12152,8 +11703,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 17,
-      "rsRank": 161,
-      "rsUniverseTotal": 192,
+      "rsRank": 155,
+      "rsUniverseTotal": 186,
       "score": 0,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -12218,9 +11769,9 @@
       "epsDiluted": null,
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
-      "rsRating": 16,
-      "rsRank": 162,
-      "rsUniverseTotal": 192,
+      "rsRating": 17,
+      "rsRank": 156,
+      "rsUniverseTotal": 186,
       "score": 1,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -12285,8 +11836,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 16,
-      "rsRank": 163,
-      "rsUniverseTotal": 192,
+      "rsRank": 157,
+      "rsUniverseTotal": 186,
       "score": 0,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -12351,9 +11902,9 @@
       "epsDiluted": null,
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
-      "rsRating": 15,
-      "rsRank": 164,
-      "rsUniverseTotal": 192,
+      "rsRating": 16,
+      "rsRank": 158,
+      "rsUniverseTotal": 186,
       "score": 0,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -12419,8 +11970,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 15,
-      "rsRank": 165,
-      "rsUniverseTotal": 192,
+      "rsRank": 159,
+      "rsUniverseTotal": 186,
       "score": 1,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -12484,9 +12035,9 @@
       "epsDiluted": null,
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
-      "rsRating": 14,
-      "rsRank": 166,
-      "rsUniverseTotal": 192,
+      "rsRating": 15,
+      "rsRank": 160,
+      "rsUniverseTotal": 186,
       "score": 0,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -12552,8 +12103,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 14,
-      "rsRank": 167,
-      "rsUniverseTotal": 192,
+      "rsRank": 161,
+      "rsUniverseTotal": 186,
       "score": 1,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -12617,9 +12168,9 @@
       "epsDiluted": null,
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
-      "rsRating": 13,
-      "rsRank": 168,
-      "rsUniverseTotal": 192,
+      "rsRating": 14,
+      "rsRank": 162,
+      "rsUniverseTotal": 186,
       "score": 0,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -12685,8 +12236,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 13,
-      "rsRank": 169,
-      "rsUniverseTotal": 192,
+      "rsRank": 163,
+      "rsUniverseTotal": 186,
       "score": 0,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -12751,9 +12302,9 @@
       "epsDiluted": null,
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
-      "rsRating": 12,
-      "rsRank": 170,
-      "rsUniverseTotal": 192,
+      "rsRating": 13,
+      "rsRank": 164,
+      "rsUniverseTotal": 186,
       "score": 0,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -12819,8 +12370,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 12,
-      "rsRank": 171,
-      "rsUniverseTotal": 192,
+      "rsRank": 165,
+      "rsUniverseTotal": 186,
       "score": 0,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -12885,9 +12436,9 @@
       "epsDiluted": null,
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
-      "rsRating": 11,
-      "rsRank": 172,
-      "rsUniverseTotal": 192,
+      "rsRating": 12,
+      "rsRank": 166,
+      "rsUniverseTotal": 186,
       "score": 0,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -12953,8 +12504,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 11,
-      "rsRank": 173,
-      "rsUniverseTotal": 192,
+      "rsRank": 167,
+      "rsUniverseTotal": 186,
       "score": 0,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -13019,9 +12570,9 @@
       "epsDiluted": null,
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
-      "rsRating": 10,
-      "rsRank": 174,
-      "rsUniverseTotal": 192,
+      "rsRating": 11,
+      "rsRank": 168,
+      "rsUniverseTotal": 186,
       "score": 1,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -13086,8 +12637,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 10,
-      "rsRank": 175,
-      "rsUniverseTotal": 192,
+      "rsRank": 169,
+      "rsUniverseTotal": 186,
       "score": 0,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -13153,8 +12704,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 9,
-      "rsRank": 176,
-      "rsUniverseTotal": 192,
+      "rsRank": 170,
+      "rsUniverseTotal": 186,
       "score": 0,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -13220,8 +12771,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 9,
-      "rsRank": 177,
-      "rsUniverseTotal": 192,
+      "rsRank": 171,
+      "rsUniverseTotal": 186,
       "score": 0,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -13287,8 +12838,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 8,
-      "rsRank": 178,
-      "rsUniverseTotal": 192,
+      "rsRank": 172,
+      "rsUniverseTotal": 186,
       "score": 0,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -13354,8 +12905,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 8,
-      "rsRank": 179,
-      "rsUniverseTotal": 192,
+      "rsRank": 173,
+      "rsUniverseTotal": 186,
       "score": 0,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -13421,8 +12972,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 7,
-      "rsRank": 180,
-      "rsUniverseTotal": 192,
+      "rsRank": 174,
+      "rsUniverseTotal": 186,
       "score": 0,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -13488,8 +13039,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 7,
-      "rsRank": 181,
-      "rsUniverseTotal": 192,
+      "rsRank": 175,
+      "rsUniverseTotal": 186,
       "score": 0,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -13555,8 +13106,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 6,
-      "rsRank": 182,
-      "rsUniverseTotal": 192,
+      "rsRank": 176,
+      "rsUniverseTotal": 186,
       "score": 0,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -13622,8 +13173,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 6,
-      "rsRank": 183,
-      "rsUniverseTotal": 192,
+      "rsRank": 177,
+      "rsUniverseTotal": 186,
       "score": 0,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -13689,8 +13240,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 5,
-      "rsRank": 184,
-      "rsUniverseTotal": 192,
+      "rsRank": 178,
+      "rsUniverseTotal": 186,
       "score": 0,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -13756,8 +13307,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 5,
-      "rsRank": 185,
-      "rsUniverseTotal": 192,
+      "rsRank": 179,
+      "rsUniverseTotal": 186,
       "score": 0,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -13823,8 +13374,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 4,
-      "rsRank": 186,
-      "rsUniverseTotal": 192,
+      "rsRank": 180,
+      "rsUniverseTotal": 186,
       "score": 0,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -13890,8 +13441,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 4,
-      "rsRank": 187,
-      "rsUniverseTotal": 192,
+      "rsRank": 181,
+      "rsUniverseTotal": 186,
       "score": 0,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -13957,8 +13508,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 3,
-      "rsRank": 188,
-      "rsUniverseTotal": 192,
+      "rsRank": 182,
+      "rsUniverseTotal": 186,
       "score": 0,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -14024,8 +13575,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 3,
-      "rsRank": 189,
-      "rsUniverseTotal": 192,
+      "rsRank": 183,
+      "rsUniverseTotal": 186,
       "score": 0,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -14091,8 +13642,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 2,
-      "rsRank": 190,
-      "rsUniverseTotal": 192,
+      "rsRank": 184,
+      "rsUniverseTotal": 186,
       "score": 0,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -14158,8 +13709,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 2,
-      "rsRank": 191,
-      "rsUniverseTotal": 192,
+      "rsRank": 185,
+      "rsUniverseTotal": 186,
       "score": 0,
       "isStage2": false,
       "isStage2Eligible": false,
@@ -14225,8 +13776,8 @@
       "epsDilutedGrowthYoY": null,
       "dividendYield": null,
       "rsRating": 1,
-      "rsRank": 192,
-      "rsUniverseTotal": 192,
+      "rsRank": 186,
+      "rsUniverseTotal": 186,
       "score": 0,
       "isStage2": false,
       "isStage2Eligible": false,
