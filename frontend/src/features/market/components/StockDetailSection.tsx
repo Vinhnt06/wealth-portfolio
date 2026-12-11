@@ -555,7 +555,7 @@ export const StockDetailSection: React.FC<StockDetailSectionProps> = ({ onBackTo
                         <span>{minerviniData.sectorRank}</span>
                         {minerviniData.sectorStatus && (
                           <span className="text-zinc-500">
-                            ({minerviniData.sectorStatus.split(' ')[0]})
+                            ({minerviniData.sectorStatus})
                           </span>
                         )}
                       </div>

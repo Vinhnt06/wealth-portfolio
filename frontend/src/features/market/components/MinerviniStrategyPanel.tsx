@@ -355,17 +355,13 @@ export const MinerviniStrategyPanel: React.FC<MinerviniStrategyPanelProps> = ({ 
                     </div>
                   </div>
                   <span className={`text-[10px] font-bold px-2 py-0.5 rounded border ${
-                    data.sectorStatus?.includes('Leading') || data.sectorStatus?.includes('Dẫn dắt')
+                    data.sectorStatus === 'Thuận gió'
                       ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30'
-                      : data.sectorStatus?.includes('Improving') || data.sectorStatus?.includes('Cải thiện')
-                      ? 'bg-sky-500/20 text-sky-400 border-sky-500/30'
-                      : data.sectorStatus?.includes('Weakening') || data.sectorStatus?.includes('Suy yếu')
-                      ? 'bg-amber-500/20 text-amber-400 border-amber-500/30'
-                      : data.sectorStatus?.includes('Lagging') || data.sectorStatus?.includes('Tụt hậu')
+                      : data.sectorStatus === 'Ngược gió'
                       ? 'bg-rose-500/20 text-rose-400 border-rose-500/30'
                       : 'bg-zinc-800 text-zinc-400 border-zinc-700/50'
                   }`}>
-                    {data.sectorStatus || 'Chưa có dữ liệu RRG'}
+                    {data.sectorStatus || 'Chưa xếp hạng'}
                   </span>
                 </div>
               )}

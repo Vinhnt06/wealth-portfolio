@@ -25,13 +25,13 @@ import {
 } from '../../../../../features/market/types/minervini.types';
 
 import { isMarketIndex, getMarketIndexMeta, VN_MARKET_INDEXES } from '../../../../../features/market/constants/marketIndexes';
-import { getLiveRRGDataset, findMatchingRRGSector } from '@/features/market/services/rrgDataService';
 import {
   calcRawIbdRs,
   calcStrictSMA,
   computePercentileRsAgainstUniverse,
 } from '../../../../../features/market/utils/minerviniEvaluator';
 import { fetchOhlc } from '../../../../../features/market/utils/ohlcSource';
+import { SECTOR_TONE_TEXT } from '../../../../../features/market/i18n/decision';
 
 export const runtime = 'nodejs';
 export const preferredRegion = 'sin1';
@@ -360,26 +360,22 @@ export async function GET(request: Request) {
     // Zero Mock Data: Không bịa đặt số liệu thống kê winRate hay profitPct giả
     const signals: MinerviniStrategySignal[] = [];
 
-    // Dynamic Sector Rank & RS directly synchronized with Live RRG Engine (1W Weekly Frame - JdK Standard)
-    const rrgDataset = await getLiveRRGDataset('1W', 4, 'VNINDEX');
-    const rrgSectorInfo = findMatchingRRGSector(symbol, stockInfo.sector, rrgDataset);
-
     // Sức mạnh ngành: xếp hạng 20 ngành ICB theo trung vị lợi suất 3 tháng của MỌI mã đủ thanh khoản trong ngành
-    // (utils/sectorStrength.ts). Pha luân chuyển RRG (sectorStatus) là thước đo khác — ngắn hạn, 16 nhóm đại diện.
+    // (utils/sectorStrength.ts). Nhãn ngành = thuận/ngược gió theo xếp hạng này.
+    // KHÔNG dùng góc phần tư RRG: kiểm chứng 16 nhóm ngành × 8 năm (tháng sau so với VN-Index) cho thấy từ 7/2022
+    // góc "Dẫn dắt" khung tuần còn kém nhất (−0,32 điểm %), "Cải thiện" khung ngày −0,46; RS-Ratio chỉ so với
+    // 14 kỳ gần nhất nên đổi góc ở 64–75% số lần quan sát. Xếp hạng 3 tháng: 4 ngành mạnh − 4 yếu
+    // = +2,85 điểm %/quý (19/28 quý dương; từ 7/2022 +1,19, 10/16). 6 tháng không tốt hơn trên cùng mẫu.
     const icbSector = SECTOR_MAPPING[symbol] || stockInfo.sector || '';
     const sectorStrength = isIndex ? undefined : getSectorStrengthTable().find((s) => s.sector === icbSector);
-    const matchedSectorName = sectorStrength?.sector || rrgSectorInfo?.sectorName || stockInfo.sector || 'Chung';
+    const matchedSectorName = sectorStrength?.sector || stockInfo.sector || 'Chung';
     const sectorRank = sectorStrength?.rank ? `Top ${sectorStrength.rank} / ${sectorStrength.total} ngành` : undefined;
     const sectorRS =
       sectorStrength?.rank && sectorStrength.total > 1
         ? Math.round(99 - ((sectorStrength.rank - 1) / (sectorStrength.total - 1)) * 98)
         : undefined;
-    // Pha RRG chỉ giữ khi mã THỰC SỰ nằm trong nhóm đại diện của RRG; nhóm đoán qua tên ngành dễ lệch
-    // (vd. dệt may bị ghép vào "Thực phẩm & Đồ uống") nên không hiển thị.
-    const rrgGroupHasSymbol = Boolean(
-      rrgSectorInfo && rrgDataset?.sectors.some((s) => s.id === rrgSectorInfo.sectorId && s.symbols.includes(symbol))
-    );
-    const sectorStatus = rrgGroupHasSymbol ? rrgSectorInfo?.sectorStatus : undefined;
+    const sectorStatus =
+      sectorStrength?.rank && sectorStrength.tone !== 'UNKNOWN' ? SECTOR_TONE_TEXT[sectorStrength.tone].vi : undefined;
 
     // Wyckoff & VSA (Volume Spread Analysis) — logic nằm trong utils/wyckoffEngine.ts (module thuần, kiểm thử được)
     const opens: number[] = Array.isArray(data.o) && data.o.length === count ? data.o : closes;

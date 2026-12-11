@@ -63,7 +63,8 @@ export interface MinerviniAnalysisResult {
   sector: string;
   sectorRank?: string;
   sectorRS?: number;
-  sectorStatus?: 'Dẫn dắt (Leading)' | 'Cải thiện (Improving)' | 'Suy yếu (Weakening)' | 'Tụt hậu (Lagging)' | string;
+  /** Thuận gió / Trung tính / Ngược gió — theo xếp hạng ngành 3 tháng */
+  sectorStatus?: string;
   price: number;
   change: number;
   changePct: number;
