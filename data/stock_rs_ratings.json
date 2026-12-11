@@ -2235,23 +2235,10 @@
     "currentPrice": 10.5,
     "calculatedDate": "2026-12-11"
   },
-  "FTS": {
-    "symbol": "FTS",
-    "rsRating": 11,
-    "rank": 173,
-    "totalStocks": 193,
-    "rawScore": -0.27,
-    "q1Perf": -16.4,
-    "q2Perf": -27,
-    "q3Perf": -32.5,
-    "q4Perf": -42.9,
-    "currentPrice": 16.8,
-    "calculatedDate": "2026-12-11"
-  },
   "GEX": {
     "symbol": "GEX",
     "rsRating": 11,
-    "rank": 174,
+    "rank": 173,
     "totalStocks": 193,
     "rawScore": -0.27,
     "q1Perf": -17,
@@ -2259,6 +2246,19 @@
     "q3Perf": -21.9,
     "q4Perf": -41.9,
     "currentPrice": 18.5,
+    "calculatedDate": "2026-12-11"
+  },
+  "FTS": {
+    "symbol": "FTS",
+    "rsRating": 11,
+    "rank": 174,
+    "totalStocks": 193,
+    "rawScore": -0.27,
+    "q1Perf": -16.4,
+    "q2Perf": -27,
+    "q3Perf": -32.5,
+    "q4Perf": -42.9,
+    "currentPrice": 16.8,
     "calculatedDate": "2026-12-11"
   },
   "DPM": {
