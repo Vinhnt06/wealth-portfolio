@@ -46037,92 +46037,92 @@
   {
     "date": "2024-12-11",
     "displayDate": "24-12-11",
-    "totalMarket": 8711,
+    "totalMarket": 0,
     "bds": {
-      "total": 968.38,
-      "buy": 431.47,
-      "sell": 536.91,
-      "ratioPct": 11.12,
+      "total": 0,
+      "buy": 0,
+      "sell": 0,
+      "ratioPct": 0,
       "isClimax": false,
-      "isTrough": false
+      "isTrough": true
     },
     "nh": {
-      "total": 1931.02,
-      "buy": 1005.81,
-      "sell": 925.21,
-      "ratioPct": 22.17,
+      "total": 0,
+      "buy": 0,
+      "sell": 0,
+      "ratioPct": 0,
       "isClimax": false,
-      "isTrough": false
+      "isTrough": true
     },
     "ck": {
-      "total": 1201.81,
-      "buy": 507.56,
-      "sell": 694.26,
-      "ratioPct": 13.8,
+      "total": 0,
+      "buy": 0,
+      "sell": 0,
+      "ratioPct": 0,
       "isClimax": false,
-      "isTrough": false
+      "isTrough": true
     },
     "thep": {
-      "total": 487.92,
-      "buy": 206.8,
-      "sell": 281.12,
-      "ratioPct": 5.6,
+      "total": 0,
+      "buy": 0,
+      "sell": 0,
+      "ratioPct": 0,
       "isClimax": false,
-      "isTrough": false
+      "isTrough": true
     },
     "thuc_pham": {
-      "total": 729.1,
-      "buy": 350.54,
-      "sell": 378.56,
-      "ratioPct": 8.37,
+      "total": 0,
+      "buy": 0,
+      "sell": 0,
+      "ratioPct": 0,
       "isClimax": false,
       "isTrough": false
     },
     "cong_nghiep": {
-      "total": 303.4,
-      "buy": 151.04,
-      "sell": 152.37,
-      "ratioPct": 3.48,
+      "total": 0,
+      "buy": 0,
+      "sell": 0,
+      "ratioPct": 0,
       "isClimax": false,
       "isTrough": false
     },
     "ban_le": {
-      "total": 448.25,
-      "buy": 196.49,
-      "sell": 251.75,
-      "ratioPct": 5.15,
+      "total": 0,
+      "buy": 0,
+      "sell": 0,
+      "ratioPct": 0,
       "isClimax": false,
       "isTrough": false
     },
     "dau_khi": {
-      "total": 205.73,
-      "buy": 96.27,
-      "sell": 109.45,
-      "ratioPct": 2.36,
+      "total": 0,
+      "buy": 0,
+      "sell": 0,
+      "ratioPct": 0,
       "isClimax": false,
       "isTrough": false
     },
     "cntt": {
-      "total": 753.95,
-      "buy": 432.01,
-      "sell": 321.94,
-      "ratioPct": 8.66,
+      "total": 0,
+      "buy": 0,
+      "sell": 0,
+      "ratioPct": 0,
       "isClimax": false,
       "isTrough": false
     },
     "hoa_chat": {
-      "total": 635.96,
-      "buy": 332.21,
-      "sell": 303.75,
-      "ratioPct": 7.3,
+      "total": 0,
+      "buy": 0,
+      "sell": 0,
+      "ratioPct": 0,
       "isClimax": false,
       "isTrough": false
     },
     "vin": {
-      "total": 262.15,
-      "buy": 112.22,
-      "sell": 149.93,
-      "ratioPct": 3.01,
+      "total": 0,
+      "buy": 0,
+      "sell": 0,
+      "ratioPct": 0,
       "isClimax": false,
       "isTrough": false
     }
