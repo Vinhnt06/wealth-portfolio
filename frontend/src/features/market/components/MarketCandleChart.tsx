@@ -1336,6 +1336,14 @@ const ST_DOWN_COLOR = '#f0435a';
 const ST_KAMA_COLOR = '#c8e04a';
 const ST_LEVEL_EXTEND_BARS = 15;
 const CHART_TEMPLATE_KEY = 'tv_chart_template';
+
+/**
+ * Mốc chốt của tín hiệu BÁN là phép tính đối xứng (giá vào trừ 1,5R, 3R). Khi mức dừng quá xa (khung tuần, tháng)
+ * phép tính cho số âm hoặc gần 0, ví dụ CMG khung tháng 12/2026: vào 34,55, dừng 55,41, "chốt 3R" −28 bị chặn thành 0.
+ * Chỉ hiện khi mốc 3R còn trên một nửa giá vào; cổ phiếu cơ sở cũng không bán khống được nên đây chỉ là vùng tham khảo.
+ */
+const showTargets = (sig: { type: 'BUY' | 'SELL'; entryPrice: number; target3R: number }) =>
+  sig.type === 'BUY' || sig.target3R >= sig.entryPrice * 0.5;
 const INTRADAY_SECONDS: Record<string, number> = { '1m': 60, '5m': 300, '15m': 900, '1h': 3600 };
 
 
@@ -2222,8 +2230,12 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
         const levels: Array<[number, string]> = [
           [sig.stopLossPrice, ST_DOWN_COLOR],
           [sig.entryPrice, '#94a3b8'],
-          [sig.target1_5R, '#22c55e'],
-          [sig.target3R, '#22c55e'],
+          ...(showTargets(sig)
+            ? ([
+                [sig.target1_5R, '#22c55e'],
+                [sig.target3R, '#22c55e'],
+              ] as Array<[number, string]>)
+            : []),
         ];
         ctx.lineWidth = 1;
         ctx.setLineDash([2, 3]);
@@ -4857,12 +4869,8 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
       ];
       const sig = result.activeSignal;
       if (sig) {
-        lines.push(
-          label(sig.stopLossPrice, ST_DOWN_COLOR, 'Dừng'),
-          label(sig.entryPrice, '#94a3b8', 'Vào'),
-          label(sig.target1_5R, '#22c55e', 'Chốt 1.5R'),
-          label(sig.target3R, '#22c55e', 'Chốt 3R')
-        );
+        lines.push(label(sig.stopLossPrice, ST_DOWN_COLOR, 'Dừng'), label(sig.entryPrice, '#94a3b8', 'Vào'));
+        if (showTargets(sig)) lines.push(label(sig.target1_5R, '#22c55e', 'Chốt 1.5R'), label(sig.target3R, '#22c55e', 'Chốt 3R'));
       }
       stPriceLinesRef.current = lines;
     } catch (err) {
@@ -7632,8 +7640,12 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
                               )}
                               <span className="text-zinc-300">Vào:<strong>{vn(sig.entryPrice)}</strong></span>
                               <span style={{ color: ST_DOWN_COLOR }}>Dừng:<strong>{vn(sig.stopLossPrice)}</strong></span>
-                              <span className="text-emerald-400">Chốt 1.5R:<strong>{vn(sig.target1_5R)}</strong></span>
-                              <span className="text-emerald-400">Chốt 3R:<strong>{vn(sig.target3R)}</strong></span>
+                              {showTargets(sig) && (
+                                <>
+                                  <span className="text-emerald-400">Chốt 1.5R:<strong>{vn(sig.target1_5R)}</strong></span>
+                                  <span className="text-emerald-400">Chốt 3R:<strong>{vn(sig.target3R)}</strong></span>
+                                </>
+                              )}
                             </>
                           )}
                           {stStatsValid && (
