@@ -10,7 +10,7 @@
     "q3Perf": 78.2,
     "q4Perf": 60.9,
     "currentPrice": 19,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "PET": {
     "symbol": "PET",
@@ -23,7 +23,7 @@
     "q3Perf": 91.3,
     "q4Perf": 112.9,
     "currentPrice": 50.2,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "MSB": {
     "symbol": "MSB",
@@ -36,7 +36,7 @@
     "q3Perf": 81.7,
     "q4Perf": 57.7,
     "currentPrice": 15.75,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "MSR": {
     "symbol": "MSR",
@@ -49,7 +49,7 @@
     "q3Perf": 6,
     "q4Perf": 131.8,
     "currentPrice": 55.5,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "VCP": {
     "symbol": "VCP",
@@ -62,7 +62,7 @@
     "q3Perf": 44,
     "q4Perf": 36,
     "currentPrice": 33.1,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "VIC": {
     "symbol": "VIC",
@@ -75,7 +75,7 @@
     "q3Perf": 70.7,
     "q4Perf": 85.4,
     "currentPrice": 247.5,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "PCB": {
     "symbol": "PCB",
@@ -88,7 +88,7 @@
     "q3Perf": 37.3,
     "q4Perf": 37.3,
     "currentPrice": 11.4,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "NVB": {
     "symbol": "NVB",
@@ -101,7 +101,7 @@
     "q3Perf": 38.7,
     "q4Perf": 9.2,
     "currentPrice": 15.4,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "AAS": {
     "symbol": "AAS",
@@ -114,7 +114,7 @@
     "q3Perf": 22.1,
     "q4Perf": 18,
     "currentPrice": 10.5,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "CLI": {
     "symbol": "CLI",
@@ -127,7 +127,7 @@
     "q3Perf": 23,
     "q4Perf": 23,
     "currentPrice": 28.5,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "VPI": {
     "symbol": "VPI",
@@ -140,7 +140,7 @@
     "q3Perf": 28.9,
     "q4Perf": 31.2,
     "currentPrice": 61.8,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "ABB": {
     "symbol": "ABB",
@@ -153,7 +153,7 @@
     "q3Perf": 46.1,
     "q4Perf": 39.2,
     "currentPrice": 13.6,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "NAF": {
     "symbol": "NAF",
@@ -166,7 +166,7 @@
     "q3Perf": 17.9,
     "q4Perf": 60.6,
     "currentPrice": 52.1,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "CDC": {
     "symbol": "CDC",
@@ -179,7 +179,7 @@
     "q3Perf": 35.2,
     "q4Perf": 21.8,
     "currentPrice": 21.1,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "VPL": {
     "symbol": "VPL",
@@ -192,7 +192,7 @@
     "q3Perf": 25.8,
     "q4Perf": -1,
     "currentPrice": 101,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "FRT": {
     "symbol": "FRT",
@@ -205,7 +205,7 @@
     "q3Perf": 5.4,
     "q4Perf": 2.2,
     "currentPrice": 154.2,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "PHP": {
     "symbol": "PHP",
@@ -218,7 +218,7 @@
     "q3Perf": 27.8,
     "q4Perf": 29.3,
     "currentPrice": 42.1,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "TLG": {
     "symbol": "TLG",
@@ -231,7 +231,7 @@
     "q3Perf": 14.8,
     "q4Perf": 4.5,
     "currentPrice": 56,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "NTP": {
     "symbol": "NTP",
@@ -244,7 +244,7 @@
     "q3Perf": 17.1,
     "q4Perf": 8.2,
     "currentPrice": 55.4,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "ORS": {
     "symbol": "ORS",
@@ -257,7 +257,7 @@
     "q3Perf": 6.7,
     "q4Perf": 2.9,
     "currentPrice": 14.3,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "DMX": {
     "symbol": "DMX",
@@ -270,7 +270,7 @@
     "q3Perf": 8.3,
     "q4Perf": 8.3,
     "currentPrice": 73.8,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "BAF": {
     "symbol": "BAF",
@@ -283,7 +283,7 @@
     "q3Perf": 11.1,
     "q4Perf": 14.6,
     "currentPrice": 30.55,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "QNS": {
     "symbol": "QNS",
@@ -296,7 +296,7 @@
     "q3Perf": 11.1,
     "q4Perf": 19.4,
     "currentPrice": 49.4,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "IDC": {
     "symbol": "IDC",
@@ -309,7 +309,7 @@
     "q3Perf": -7.1,
     "q4Perf": 6.4,
     "currentPrice": 36.4,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "NT2": {
     "symbol": "NT2",
@@ -322,7 +322,7 @@
     "q3Perf": -10.4,
     "q4Perf": -1.3,
     "currentPrice": 22.75,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "DHC": {
     "symbol": "DHC",
@@ -335,7 +335,7 @@
     "q3Perf": 8.6,
     "q4Perf": 18.7,
     "currentPrice": 34.3,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "STB": {
     "symbol": "STB",
@@ -348,7 +348,7 @@
     "q3Perf": 6.2,
     "q4Perf": 39,
     "currentPrice": 69.8,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "NAB": {
     "symbol": "NAB",
@@ -361,7 +361,7 @@
     "q3Perf": 11.3,
     "q4Perf": -0.6,
     "currentPrice": 12.1,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "HDB": {
     "symbol": "HDB",
@@ -374,7 +374,7 @@
     "q3Perf": 5.2,
     "q4Perf": 6.4,
     "currentPrice": 20.8,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "TVN": {
     "symbol": "TVN",
@@ -387,7 +387,7 @@
     "q3Perf": 7,
     "q4Perf": 18,
     "currentPrice": 8.9,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "HCM": {
     "symbol": "HCM",
@@ -400,7 +400,7 @@
     "q3Perf": 18.6,
     "q4Perf": 15.1,
     "currentPrice": 22.45,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "VEA": {
     "symbol": "VEA",
@@ -413,7 +413,7 @@
     "q3Perf": 5.9,
     "q4Perf": 1.9,
     "currentPrice": 30.7,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "VJC": {
     "symbol": "VJC",
@@ -426,7 +426,7 @@
     "q3Perf": 13.2,
     "q4Perf": -16.1,
     "currentPrice": 133,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "VTZ": {
     "symbol": "VTZ",
@@ -439,7 +439,7 @@
     "q3Perf": -1,
     "q4Perf": 9.8,
     "currentPrice": 20.2,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "MSH": {
     "symbol": "MSH",
@@ -452,7 +452,7 @@
     "q3Perf": -8.8,
     "q4Perf": -0.7,
     "currentPrice": 28.9,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "CTD": {
     "symbol": "CTD",
@@ -465,7 +465,7 @@
     "q3Perf": -9.9,
     "q4Perf": -12,
     "currentPrice": 67.1,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "GMD": {
     "symbol": "GMD",
@@ -478,7 +478,7 @@
     "q3Perf": -3.5,
     "q4Perf": 19.3,
     "currentPrice": 48,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "TRC": {
     "symbol": "TRC",
@@ -491,7 +491,7 @@
     "q3Perf": 6.8,
     "q4Perf": -0.9,
     "currentPrice": 19.2,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "SHI": {
     "symbol": "SHI",
@@ -504,7 +504,7 @@
     "q3Perf": 2.5,
     "q4Perf": -3.1,
     "currentPrice": 14.3,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "OCB": {
     "symbol": "OCB",
@@ -517,7 +517,7 @@
     "q3Perf": 9.7,
     "q4Perf": -6.5,
     "currentPrice": 10.2,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "TCB": {
     "symbol": "TCB",
@@ -530,7 +530,7 @@
     "q3Perf": 7.2,
     "q4Perf": -9.1,
     "currentPrice": 21,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "SAB": {
     "symbol": "SAB",
@@ -543,7 +543,7 @@
     "q3Perf": 7.3,
     "q4Perf": -3.9,
     "currentPrice": 43.9,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "BWE": {
     "symbol": "BWE",
@@ -556,7 +556,7 @@
     "q3Perf": 0.9,
     "q4Perf": -5.7,
     "currentPrice": 42.15,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "POW": {
     "symbol": "POW",
@@ -569,7 +569,7 @@
     "q3Perf": -5.6,
     "q4Perf": 1.7,
     "currentPrice": 12.65,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "CTF": {
     "symbol": "CTF",
@@ -582,7 +582,7 @@
     "q3Perf": 1.3,
     "q4Perf": -2.3,
     "currentPrice": 19.25,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "SAM": {
     "symbol": "SAM",
@@ -595,7 +595,7 @@
     "q3Perf": -1.8,
     "q4Perf": -11.8,
     "currentPrice": 6.12,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "VGC": {
     "symbol": "VGC",
@@ -608,7 +608,7 @@
     "q3Perf": -9.4,
     "q4Perf": -6.3,
     "currentPrice": 39.05,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "VAB": {
     "symbol": "VAB",
@@ -621,7 +621,7 @@
     "q3Perf": 0,
     "q4Perf": -8.2,
     "currentPrice": 9.1,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "SBT": {
     "symbol": "SBT",
@@ -634,7 +634,7 @@
     "q3Perf": 0.4,
     "q4Perf": -8.2,
     "currentPrice": 21.65,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "HVN": {
     "symbol": "HVN",
@@ -647,7 +647,7 @@
     "q3Perf": -5.2,
     "q4Perf": -26.3,
     "currentPrice": 21.7,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "PVP": {
     "symbol": "PVP",
@@ -660,7 +660,7 @@
     "q3Perf": 3.7,
     "q4Perf": 11.5,
     "currentPrice": 15.55,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "VC3": {
     "symbol": "VC3",
@@ -673,7 +673,7 @@
     "q3Perf": -1,
     "q4Perf": -11.2,
     "currentPrice": 23.3,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "VNM": {
     "symbol": "VNM",
@@ -686,7 +686,7 @@
     "q3Perf": -4.5,
     "q4Perf": -7.2,
     "currentPrice": 54.5,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "CTI": {
     "symbol": "CTI",
@@ -699,7 +699,7 @@
     "q3Perf": -19.1,
     "q4Perf": -20.6,
     "currentPrice": 17.25,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "VGS": {
     "symbol": "VGS",
@@ -712,7 +712,7 @@
     "q3Perf": -18.7,
     "q4Perf": -30.4,
     "currentPrice": 19,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "PC1": {
     "symbol": "PC1",
@@ -725,7 +725,7 @@
     "q3Perf": -24.2,
     "q4Perf": -10.8,
     "currentPrice": 18,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "TPB": {
     "symbol": "TPB",
@@ -738,7 +738,7 @@
     "q3Perf": -8.7,
     "q4Perf": -16.7,
     "currentPrice": 12.3,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "MSN": {
     "symbol": "MSN",
@@ -751,7 +751,7 @@
     "q3Perf": -8.3,
     "q4Perf": -16.1,
     "currentPrice": 67,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "DPR": {
     "symbol": "DPR",
@@ -764,7 +764,7 @@
     "q3Perf": -13.5,
     "q4Perf": -5.7,
     "currentPrice": 17.5,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "GVR": {
     "symbol": "GVR",
@@ -777,7 +777,7 @@
     "q3Perf": -18.2,
     "q4Perf": 5.2,
     "currentPrice": 28.9,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "CTS": {
     "symbol": "CTS",
@@ -790,7 +790,7 @@
     "q3Perf": -3,
     "q4Perf": -24.7,
     "currentPrice": 21,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "HT1": {
     "symbol": "HT1",
@@ -803,7 +803,7 @@
     "q3Perf": -22.5,
     "q4Perf": -18.8,
     "currentPrice": 12.4,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "TNG": {
     "symbol": "TNG",
@@ -816,7 +816,7 @@
     "q3Perf": -28.3,
     "q4Perf": -5.7,
     "currentPrice": 16,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "TTA": {
     "symbol": "TTA",
@@ -829,7 +829,7 @@
     "q3Perf": -9.8,
     "q4Perf": -5.7,
     "currentPrice": 10.1,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "VGT": {
     "symbol": "VGT",
@@ -842,7 +842,7 @@
     "q3Perf": -16.5,
     "q4Perf": -14.1,
     "currentPrice": 10.5,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "MZG": {
     "symbol": "MZG",
@@ -855,7 +855,7 @@
     "q3Perf": -8.3,
     "q4Perf": 26.6,
     "currentPrice": 9.38,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "SIP": {
     "symbol": "SIP",
@@ -868,7 +868,7 @@
     "q3Perf": -13,
     "q4Perf": -10.2,
     "currentPrice": 42.55,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "VHM": {
     "symbol": "VHM",
@@ -881,7 +881,7 @@
     "q3Perf": 18.9,
     "q4Perf": 8.4,
     "currentPrice": 54.9,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "TDP": {
     "symbol": "TDP",
@@ -894,7 +894,7 @@
     "q3Perf": -4.5,
     "q4Perf": -0.8,
     "currentPrice": 26.05,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "HSG": {
     "symbol": "HSG",
@@ -907,7 +907,7 @@
     "q3Perf": -7.5,
     "q4Perf": -20.9,
     "currentPrice": 10.25,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "VPB": {
     "symbol": "VPB",
@@ -920,7 +920,7 @@
     "q3Perf": -1.3,
     "q4Perf": -16,
     "currentPrice": 19.8,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "MWG": {
     "symbol": "MWG",
@@ -933,7 +933,7 @@
     "q3Perf": -15.7,
     "q4Perf": -16.9,
     "currentPrice": 69.3,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "SSB": {
     "symbol": "SSB",
@@ -946,7 +946,7 @@
     "q3Perf": 7.8,
     "q4Perf": 0.7,
     "currentPrice": 14.8,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "ACB": {
     "symbol": "ACB",
@@ -959,7 +959,7 @@
     "q3Perf": -0.3,
     "q4Perf": -7.2,
     "currentPrice": 19.9,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "NKG": {
     "symbol": "NKG",
@@ -972,7 +972,7 @@
     "q3Perf": -15.3,
     "q4Perf": -27.8,
     "currentPrice": 10.7,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "HAG": {
     "symbol": "HAG",
@@ -985,7 +985,7 @@
     "q3Perf": -9.2,
     "q4Perf": -23.8,
     "currentPrice": 13.75,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "CTG": {
     "symbol": "CTG",
@@ -998,7 +998,7 @@
     "q3Perf": -13,
     "q4Perf": -17,
     "currentPrice": 29.4,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "QTP": {
     "symbol": "QTP",
@@ -1011,7 +1011,7 @@
     "q3Perf": -18.5,
     "q4Perf": -10,
     "currentPrice": 10,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "APH": {
     "symbol": "APH",
@@ -1024,7 +1024,7 @@
     "q3Perf": 0.5,
     "q4Perf": -16.8,
     "currentPrice": 5.66,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "HAH": {
     "symbol": "HAH",
@@ -1037,7 +1037,7 @@
     "q3Perf": -18.1,
     "q4Perf": -22.4,
     "currentPrice": 45.85,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "MBB": {
     "symbol": "MBB",
@@ -1050,7 +1050,7 @@
     "q3Perf": -13.7,
     "q4Perf": -11.8,
     "currentPrice": 18.15,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "TV2": {
     "symbol": "TV2",
@@ -1063,7 +1063,7 @@
     "q3Perf": -28.2,
     "q4Perf": -24.7,
     "currentPrice": 25.8,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "KBC": {
     "symbol": "KBC",
@@ -1076,7 +1076,7 @@
     "q3Perf": -16.2,
     "q4Perf": -24.6,
     "currentPrice": 26.8,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "VGI": {
     "symbol": "VGI",
@@ -1089,7 +1089,7 @@
     "q3Perf": -12.7,
     "q4Perf": 0.1,
     "currentPrice": 71,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "VIB": {
     "symbol": "VIB",
@@ -1102,7 +1102,7 @@
     "q3Perf": -11.2,
     "q4Perf": -21.8,
     "currentPrice": 12.8,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "ANV": {
     "symbol": "ANV",
@@ -1115,7 +1115,7 @@
     "q3Perf": -28.1,
     "q4Perf": -39.9,
     "currentPrice": 16.4,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "PPC": {
     "symbol": "PPC",
@@ -1128,7 +1128,7 @@
     "q3Perf": -16.5,
     "q4Perf": -16.9,
     "currentPrice": 7.92,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "REE": {
     "symbol": "REE",
@@ -1141,7 +1141,7 @@
     "q3Perf": -19.3,
     "q4Perf": -19.8,
     "currentPrice": 43.85,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "VHC": {
     "symbol": "VHC",
@@ -1154,7 +1154,7 @@
     "q3Perf": -17.9,
     "q4Perf": -16.3,
     "currentPrice": 45.25,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "TAL": {
     "symbol": "TAL",
@@ -1167,7 +1167,7 @@
     "q3Perf": -20.8,
     "q4Perf": -33.1,
     "currentPrice": 23.5,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "BVB": {
     "symbol": "BVB",
@@ -1180,7 +1180,7 @@
     "q3Perf": -18.5,
     "q4Perf": -19.7,
     "currentPrice": 10.4,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "DGW": {
     "symbol": "DGW",
@@ -1193,7 +1193,7 @@
     "q3Perf": -11.8,
     "q4Perf": -11.5,
     "currentPrice": 37.2,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "HPG": {
     "symbol": "HPG",
@@ -1206,7 +1206,7 @@
     "q3Perf": -17.3,
     "q4Perf": -18.8,
     "currentPrice": 19.8,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "TCH": {
     "symbol": "TCH",
@@ -1219,7 +1219,7 @@
     "q3Perf": -12.6,
     "q4Perf": -38.5,
     "currentPrice": 11.6,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "CSV": {
     "symbol": "CSV",
@@ -1232,7 +1232,7 @@
     "q3Perf": -28.5,
     "q4Perf": -31.7,
     "currentPrice": 21.1,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "VOS": {
     "symbol": "VOS",
@@ -1245,7 +1245,7 @@
     "q3Perf": -25.2,
     "q4Perf": -21.1,
     "currentPrice": 10,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "PHR": {
     "symbol": "PHR",
@@ -1258,7 +1258,7 @@
     "q3Perf": -15.9,
     "q4Perf": -11.2,
     "currentPrice": 28.05,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "BSI": {
     "symbol": "BSI",
@@ -1271,7 +1271,7 @@
     "q3Perf": -20.3,
     "q4Perf": -28.5,
     "currentPrice": 26.1,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "PLC": {
     "symbol": "PLC",
@@ -1284,7 +1284,7 @@
     "q3Perf": -30.4,
     "q4Perf": -27.7,
     "currentPrice": 18.8,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "GAS": {
     "symbol": "GAS",
@@ -1297,7 +1297,7 @@
     "q3Perf": -27.8,
     "q4Perf": 9.7,
     "currentPrice": 69.3,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "BVH": {
     "symbol": "BVH",
@@ -1310,7 +1310,7 @@
     "q3Perf": -22.8,
     "q4Perf": 5.7,
     "currentPrice": 55,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "BVS": {
     "symbol": "BVS",
@@ -1323,7 +1323,7 @@
     "q3Perf": -13.2,
     "q4Perf": -24,
     "currentPrice": 23.7,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "BSR": {
     "symbol": "BSR",
@@ -1336,7 +1336,7 @@
     "q3Perf": -41.9,
     "q4Perf": 42,
     "currentPrice": 21.7,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "HHV": {
     "symbol": "HHV",
@@ -1349,7 +1349,7 @@
     "q3Perf": -18.3,
     "q4Perf": -32.5,
     "currentPrice": 9.1,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "DPG": {
     "symbol": "DPG",
@@ -1362,7 +1362,7 @@
     "q3Perf": -28.2,
     "q4Perf": -32.8,
     "currentPrice": 29,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "SZC": {
     "symbol": "SZC",
@@ -1375,7 +1375,7 @@
     "q3Perf": -33.5,
     "q4Perf": -36.9,
     "currentPrice": 18.8,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "PVD": {
     "symbol": "PVD",
@@ -1388,7 +1388,7 @@
     "q3Perf": -34.9,
     "q4Perf": 1.2,
     "currentPrice": 16.1,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "MCH": {
     "symbol": "MCH",
@@ -1401,7 +1401,7 @@
     "q3Perf": -11.8,
     "q4Perf": -29.7,
     "currentPrice": 122,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "EVF": {
     "symbol": "EVF",
@@ -1414,7 +1414,7 @@
     "q3Perf": -27.2,
     "q4Perf": -13,
     "currentPrice": 10.7,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "VVS": {
     "symbol": "VVS",
@@ -1427,7 +1427,7 @@
     "q3Perf": -38.9,
     "q4Perf": 45.6,
     "currentPrice": 55.9,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "AAA": {
     "symbol": "AAA",
@@ -1440,7 +1440,7 @@
     "q3Perf": -9.1,
     "q4Perf": -25.3,
     "currentPrice": 6.17,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "CMG": {
     "symbol": "CMG",
@@ -1453,7 +1453,7 @@
     "q3Perf": -25,
     "q4Perf": -33.9,
     "currentPrice": 22.25,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "TVS": {
     "symbol": "TVS",
@@ -1466,7 +1466,7 @@
     "q3Perf": -14.6,
     "q4Perf": -17,
     "currentPrice": 11.25,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "VRE": {
     "symbol": "VRE",
@@ -1479,7 +1479,7 @@
     "q3Perf": -8.6,
     "q4Perf": -31.2,
     "currentPrice": 22.85,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "SSI": {
     "symbol": "SSI",
@@ -1492,7 +1492,7 @@
     "q3Perf": -22.1,
     "q4Perf": -24,
     "currentPrice": 18.15,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "HUT": {
     "symbol": "HUT",
@@ -1505,7 +1505,7 @@
     "q3Perf": -23.8,
     "q4Perf": -27.8,
     "currentPrice": 12.2,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "FCN": {
     "symbol": "FCN",
@@ -1518,7 +1518,7 @@
     "q3Perf": -15.9,
     "q4Perf": -32.2,
     "currentPrice": 10.05,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "HNG": {
     "symbol": "HNG",
@@ -1531,7 +1531,7 @@
     "q3Perf": -11.9,
     "q4Perf": -11.9,
     "currentPrice": 5.2,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "GEG": {
     "symbol": "GEG",
@@ -1544,7 +1544,7 @@
     "q3Perf": -28.7,
     "q4Perf": -18.3,
     "currentPrice": 11.2,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "PVT": {
     "symbol": "PVT",
@@ -1557,7 +1557,7 @@
     "q3Perf": -27.4,
     "q4Perf": 1.3,
     "currentPrice": 17.5,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "AGR": {
     "symbol": "AGR",
@@ -1570,7 +1570,7 @@
     "q3Perf": -22.3,
     "q4Perf": -25.8,
     "currentPrice": 10.85,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "VND": {
     "symbol": "VND",
@@ -1583,7 +1583,7 @@
     "q3Perf": -17.3,
     "q4Perf": -29.1,
     "currentPrice": 13.3,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "TCX": {
     "symbol": "TCX",
@@ -1596,7 +1596,7 @@
     "q3Perf": -25.8,
     "q4Perf": -16.4,
     "currentPrice": 27.1,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "PVS": {
     "symbol": "PVS",
@@ -1609,7 +1609,7 @@
     "q3Perf": -27.2,
     "q4Perf": -4.3,
     "currentPrice": 26.4,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "DBC": {
     "symbol": "DBC",
@@ -1622,7 +1622,7 @@
     "q3Perf": -26.4,
     "q4Perf": -36.6,
     "currentPrice": 15.3,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "VCK": {
     "symbol": "VCK",
@@ -1635,7 +1635,7 @@
     "q3Perf": -17.8,
     "q4Perf": -21.3,
     "currentPrice": 25,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "EIB": {
     "symbol": "EIB",
@@ -1648,7 +1648,7 @@
     "q3Perf": -30.4,
     "q4Perf": -30.2,
     "currentPrice": 15.7,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "HDG": {
     "symbol": "HDG",
@@ -1661,7 +1661,7 @@
     "q3Perf": -36,
     "q4Perf": -42.4,
     "currentPrice": 16.4,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "NVL": {
     "symbol": "NVL",
@@ -1674,7 +1674,7 @@
     "q3Perf": -8.8,
     "q4Perf": -27.9,
     "currentPrice": 9.98,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "CTR": {
     "symbol": "CTR",
@@ -1687,7 +1687,7 @@
     "q3Perf": -15.3,
     "q4Perf": -22,
     "currentPrice": 60.2,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "VCB": {
     "symbol": "VCB",
@@ -1700,7 +1700,7 @@
     "q3Perf": -19.1,
     "q4Perf": -17.8,
     "currentPrice": 48,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "DSE": {
     "symbol": "DSE",
@@ -1713,7 +1713,7 @@
     "q3Perf": -23.7,
     "q4Perf": -23,
     "currentPrice": 18.3,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "DCM": {
     "symbol": "DCM",
@@ -1726,7 +1726,7 @@
     "q3Perf": -39.5,
     "q4Perf": -11.4,
     "currentPrice": 28.7,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "DXG": {
     "symbol": "DXG",
@@ -1739,7 +1739,7 @@
     "q3Perf": -17.9,
     "q4Perf": -40.8,
     "currentPrice": 9.94,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "MBS": {
     "symbol": "MBS",
@@ -1752,7 +1752,7 @@
     "q3Perf": -22.1,
     "q4Perf": -34.6,
     "currentPrice": 14.6,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "VFS": {
     "symbol": "VFS",
@@ -1765,7 +1765,7 @@
     "q3Perf": -29.8,
     "q4Perf": -37.3,
     "currentPrice": 9,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "OIL": {
     "symbol": "OIL",
@@ -1778,7 +1778,7 @@
     "q3Perf": -46.2,
     "q4Perf": 7.7,
     "currentPrice": 11.1,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "NTL": {
     "symbol": "NTL",
@@ -1791,7 +1791,7 @@
     "q3Perf": -27.6,
     "q4Perf": -34.5,
     "currentPrice": 11.55,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "KHG": {
     "symbol": "KHG",
@@ -1804,7 +1804,7 @@
     "q3Perf": -23.4,
     "q4Perf": -44.5,
     "currentPrice": 4.2,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "VCG": {
     "symbol": "VCG",
@@ -1817,7 +1817,7 @@
     "q3Perf": -32.7,
     "q4Perf": -37.3,
     "currentPrice": 13.6,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "BID": {
     "symbol": "BID",
@@ -1830,7 +1830,7 @@
     "q3Perf": -23.3,
     "q4Perf": -18.2,
     "currentPrice": 24.5,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "ACV": {
     "symbol": "ACV",
@@ -1843,7 +1843,7 @@
     "q3Perf": -28.8,
     "q4Perf": -36.1,
     "currentPrice": 35.1,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "VTP": {
     "symbol": "VTP",
@@ -1856,7 +1856,7 @@
     "q3Perf": -26,
     "q4Perf": -32.7,
     "currentPrice": 42.5,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "PAN": {
     "symbol": "PAN",
@@ -1869,7 +1869,7 @@
     "q3Perf": -32.5,
     "q4Perf": -23.9,
     "currentPrice": 16.3,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "VIX": {
     "symbol": "VIX",
@@ -1882,7 +1882,7 @@
     "q3Perf": -26.2,
     "q4Perf": -41.1,
     "currentPrice": 11.8,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "CSM": {
     "symbol": "CSM",
@@ -1895,7 +1895,7 @@
     "q3Perf": -20.8,
     "q4Perf": -26.5,
     "currentPrice": 9.7,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "IJC": {
     "symbol": "IJC",
@@ -1908,7 +1908,7 @@
     "q3Perf": -32,
     "q4Perf": -43.1,
     "currentPrice": 6.47,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "VCI": {
     "symbol": "VCI",
@@ -1921,7 +1921,7 @@
     "q3Perf": -35,
     "q4Perf": -31.1,
     "currentPrice": 17.5,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "PLX": {
     "symbol": "PLX",
@@ -1934,7 +1934,7 @@
     "q3Perf": -41.7,
     "q4Perf": -13.3,
     "currentPrice": 29.25,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "GEE": {
     "symbol": "GEE",
@@ -1947,7 +1947,7 @@
     "q3Perf": -31,
     "q4Perf": -51.7,
     "currentPrice": 58.7,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "GEL": {
     "symbol": "GEL",
@@ -1960,7 +1960,7 @@
     "q3Perf": -35.6,
     "q4Perf": -35.6,
     "currentPrice": 23.2,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "KSB": {
     "symbol": "KSB",
@@ -1973,7 +1973,7 @@
     "q3Perf": -31.8,
     "q4Perf": -38,
     "currentPrice": 11.5,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "VPX": {
     "symbol": "VPX",
@@ -1986,7 +1986,7 @@
     "q3Perf": -34.3,
     "q4Perf": -34.1,
     "currentPrice": 14,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "YEG": {
     "symbol": "YEG",
@@ -1999,7 +1999,7 @@
     "q3Perf": -36.2,
     "q4Perf": -44.6,
     "currentPrice": 6.5,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "SHS": {
     "symbol": "SHS",
@@ -2012,7 +2012,7 @@
     "q3Perf": -24.6,
     "q4Perf": -42.7,
     "currentPrice": 12.1,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "SHB": {
     "symbol": "SHB",
@@ -2025,7 +2025,7 @@
     "q3Perf": -30.8,
     "q4Perf": -40.2,
     "currentPrice": 10.2,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "LPS": {
     "symbol": "LPS",
@@ -2038,7 +2038,7 @@
     "q3Perf": -23.6,
     "q4Perf": -23.6,
     "currentPrice": 16.15,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "DIG": {
     "symbol": "DIG",
@@ -2051,7 +2051,7 @@
     "q3Perf": -27.9,
     "q4Perf": -53.4,
     "currentPrice": 9.15,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "AAN": {
     "symbol": "AAN",
@@ -2064,7 +2064,7 @@
     "q3Perf": -24,
     "q4Perf": -24,
     "currentPrice": 12.05,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "NLG": {
     "symbol": "NLG",
@@ -2077,7 +2077,7 @@
     "q3Perf": -24.6,
     "q4Perf": -43.8,
     "currentPrice": 19.9,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "LCG": {
     "symbol": "LCG",
@@ -2090,7 +2090,7 @@
     "q3Perf": -33.7,
     "q4Perf": -37.2,
     "currentPrice": 5.95,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "LAS": {
     "symbol": "LAS",
@@ -2103,7 +2103,7 @@
     "q3Perf": -47.4,
     "q4Perf": -36.1,
     "currentPrice": 9.8,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "CII": {
     "symbol": "CII",
@@ -2116,7 +2116,7 @@
     "q3Perf": -25.9,
     "q4Perf": -55.9,
     "currentPrice": 12,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "PAC": {
     "symbol": "PAC",
@@ -2129,7 +2129,7 @@
     "q3Perf": -44.3,
     "q4Perf": -40.9,
     "currentPrice": 13.1,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "ELC": {
     "symbol": "ELC",
@@ -2142,7 +2142,7 @@
     "q3Perf": -32.4,
     "q4Perf": -44,
     "currentPrice": 11.35,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "LPB": {
     "symbol": "LPB",
@@ -2155,7 +2155,7 @@
     "q3Perf": -15.3,
     "q4Perf": -29.7,
     "currentPrice": 32.9,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "PDR": {
     "symbol": "PDR",
@@ -2168,7 +2168,7 @@
     "q3Perf": -30.8,
     "q4Perf": -53.3,
     "currentPrice": 10.55,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "DGC": {
     "symbol": "DGC",
@@ -2181,7 +2181,7 @@
     "q3Perf": -49.2,
     "q4Perf": -55.7,
     "currentPrice": 34.1,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "HDC": {
     "symbol": "HDC",
@@ -2194,7 +2194,7 @@
     "q3Perf": -32.2,
     "q4Perf": -56,
     "currentPrice": 10.5,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "DRC": {
     "symbol": "DRC",
@@ -2207,7 +2207,7 @@
     "q3Perf": -37.3,
     "q4Perf": -42.6,
     "currentPrice": 8.52,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "IDI": {
     "symbol": "IDI",
@@ -2220,7 +2220,7 @@
     "q3Perf": -41,
     "q4Perf": -43,
     "currentPrice": 4.15,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "CEO": {
     "symbol": "CEO",
@@ -2233,25 +2233,12 @@
     "q3Perf": -27,
     "q4Perf": -58.1,
     "currentPrice": 10.5,
-    "calculatedDate": "2026-12-11"
-  },
-  "GEX": {
-    "symbol": "GEX",
-    "rsRating": 11,
-    "rank": 173,
-    "totalStocks": 193,
-    "rawScore": -0.27,
-    "q1Perf": -17,
-    "q2Perf": -37.3,
-    "q3Perf": -21.9,
-    "q4Perf": -41.9,
-    "currentPrice": 18.5,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "FTS": {
     "symbol": "FTS",
     "rsRating": 11,
-    "rank": 174,
+    "rank": 173,
     "totalStocks": 193,
     "rawScore": -0.27,
     "q1Perf": -16.4,
@@ -2259,7 +2246,20 @@
     "q3Perf": -32.5,
     "q4Perf": -42.9,
     "currentPrice": 16.8,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
+  },
+  "GEX": {
+    "symbol": "GEX",
+    "rsRating": 11,
+    "rank": 174,
+    "totalStocks": 193,
+    "rawScore": -0.27,
+    "q1Perf": -17,
+    "q2Perf": -37.3,
+    "q3Perf": -21.9,
+    "q4Perf": -41.9,
+    "currentPrice": 18.5,
+    "calculatedDate": "2026-12-12"
   },
   "DPM": {
     "symbol": "DPM",
@@ -2272,7 +2272,7 @@
     "q3Perf": -46.3,
     "q4Perf": -22.4,
     "currentPrice": 17.1,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "HHS": {
     "symbol": "HHS",
@@ -2285,7 +2285,7 @@
     "q3Perf": -28.1,
     "q4Perf": -45.3,
     "currentPrice": 7.91,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "VSC": {
     "symbol": "VSC",
@@ -2298,7 +2298,7 @@
     "q3Perf": -50,
     "q4Perf": -47.6,
     "currentPrice": 12.1,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "VDS": {
     "symbol": "VDS",
@@ -2311,7 +2311,7 @@
     "q3Perf": -40,
     "q4Perf": -50.2,
     "currentPrice": 8.46,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "FPT": {
     "symbol": "FPT",
@@ -2324,7 +2324,7 @@
     "q3Perf": -30.1,
     "q4Perf": -44.3,
     "currentPrice": 47.6,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "KDH": {
     "symbol": "KDH",
@@ -2337,7 +2337,7 @@
     "q3Perf": -43.5,
     "q4Perf": -58,
     "currentPrice": 13.15,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "TCM": {
     "symbol": "TCM",
@@ -2350,7 +2350,7 @@
     "q3Perf": -38.5,
     "q4Perf": -47.1,
     "currentPrice": 13.5,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "AGG": {
     "symbol": "AGG",
@@ -2363,7 +2363,7 @@
     "q3Perf": -33.3,
     "q4Perf": -45.9,
     "currentPrice": 7.79,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "ASM": {
     "symbol": "ASM",
@@ -2376,7 +2376,7 @@
     "q3Perf": -32.6,
     "q4Perf": -44.6,
     "currentPrice": 3.86,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "HQC": {
     "symbol": "HQC",
@@ -2389,7 +2389,7 @@
     "q3Perf": -38,
     "q4Perf": -49.4,
     "currentPrice": 1.6,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "C4G": {
     "symbol": "C4G",
@@ -2402,7 +2402,7 @@
     "q3Perf": -40,
     "q4Perf": -50.6,
     "currentPrice": 4.2,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "BCM": {
     "symbol": "BCM",
@@ -2415,7 +2415,7 @@
     "q3Perf": -42.4,
     "q4Perf": -51.1,
     "currentPrice": 31.85,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "DDV": {
     "symbol": "DDV",
@@ -2428,7 +2428,7 @@
     "q3Perf": -50.5,
     "q4Perf": -43.7,
     "currentPrice": 14,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "SCR": {
     "symbol": "SCR",
@@ -2441,7 +2441,7 @@
     "q3Perf": -41.5,
     "q4Perf": -60,
     "currentPrice": 3.33,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "BGE": {
     "symbol": "BGE",
@@ -2454,7 +2454,7 @@
     "q3Perf": -28.6,
     "q4Perf": -28.6,
     "currentPrice": 3,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "DXS": {
     "symbol": "DXS",
@@ -2467,7 +2467,7 @@
     "q3Perf": -34,
     "q4Perf": -61.5,
     "currentPrice": 4.08,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "HBC": {
     "symbol": "HBC",
@@ -2480,7 +2480,7 @@
     "q3Perf": -51.9,
     "q4Perf": -59.4,
     "currentPrice": 2.6,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "CRE": {
     "symbol": "CRE",
@@ -2493,7 +2493,7 @@
     "q3Perf": -52.1,
     "q4Perf": -63.6,
     "currentPrice": 3.5,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   },
   "PNJ": {
     "symbol": "PNJ",
@@ -2506,6 +2506,6 @@
     "q3Perf": -84.8,
     "q4Perf": -80,
     "currentPrice": 11.95,
-    "calculatedDate": "2026-12-11"
+    "calculatedDate": "2026-12-12"
   }
 }
