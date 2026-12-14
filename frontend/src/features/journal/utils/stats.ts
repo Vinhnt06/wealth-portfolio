@@ -76,13 +76,19 @@ export function groupBy(closed: Cycle[], keys: (c: Cycle) => string[]): GroupRow
 
 export const mistakesOf = (c: Cycle) => c.trades.flatMap((t) => t.mistakes);
 
-/** Lãi/lỗ đã chốt theo tháng (bán + cổ tức tiền) */
-export function realizedByMonth(ledger: Ledger): { month: string; pnl: number }[] {
-  const map = new Map<string, number>();
-  const add = (date: string, v: number) => map.set(date.slice(0, 7), (map.get(date.slice(0, 7)) ?? 0) + v);
+/** Từng khoản lãi/lỗ đã chốt (lần bán và cổ tức tiền), có ngày và mã */
+export function realizedEvents(ledger: Ledger): { date: string; symbol: string; pnl: number }[] {
+  const out: { date: string; symbol: string; pnl: number }[] = [];
   for (const c of ledger.cycles) {
-    for (const s of c.sells) add(s.date, s.pnl);
-    for (const t of c.trades) if (t.side === 'DIV_CASH') add(t.tradeDate, Math.round(t.quantity * t.price * 1000) - t.tax - t.fee);
+    for (const s of c.sells) out.push({ date: s.date, symbol: c.symbol, pnl: s.pnl });
+    for (const t of c.trades) if (t.side === 'DIV_CASH') out.push({ date: t.tradeDate, symbol: c.symbol, pnl: Math.round(t.quantity * t.price * 1000) - t.tax - t.fee });
   }
+  return out;
+}
+
+/** Lãi/lỗ đã chốt theo tháng */
+export function realizedByMonth(events: { date: string; pnl: number }[]): { month: string; pnl: number }[] {
+  const map = new Map<string, number>();
+  for (const e of events) map.set(e.date.slice(0, 7), (map.get(e.date.slice(0, 7)) ?? 0) + e.pnl);
   return [...map].sort(([a], [b]) => a.localeCompare(b)).map(([month, pnl]) => ({ month, pnl }));
 }

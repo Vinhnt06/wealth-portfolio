@@ -11,7 +11,8 @@ import {
   Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Line, LineChart, ReferenceLine, ResponsiveContainer, Scatter, ScatterChart, Tooltip, XAxis, YAxis,
 } from 'recharts';
 import { rebase, type DayPoint } from '../utils/performance';
-import { realizedByMonth } from '../utils/stats';
+import { periodLabel, slicePoints, within, type Bounds, type Period, periodBounds } from '../utils/period';
+import { realizedByMonth, realizedEvents } from '../utils/stats';
 import { useJournal } from './JournalProvider';
 import { Card, dmy, Empty, money, pct, today, tone } from './ui';
 
@@ -75,34 +76,48 @@ function Bars({ rows, format }: { rows: { key: string; value: number }[]; format
   );
 }
 
-export function ChartsTab() {
+export function ChartsTab({ period }: { period: Period | null }) {
   const { performance, ledger, positions, market } = useJournal();
   const [range, setRange] = useState<string>('all');
-  const points = useMemo(() => rebase(performance.points, fromDate(range)), [performance.points, range]);
-  const months = useMemo(() => monthly(performance.points).reverse(), [performance.points]);
-  const realized = useMemo(() => realizedByMonth(ledger), [ledger]);
+  const bounds: Bounds | null = periodBounds(period);
+  const from = bounds?.from;
+  const to = bounds?.to;
+  const inKy = useMemo(() => (from && to ? { from, to } : null), [from, to]);
+  const points = useMemo(
+    () => (inKy ? slicePoints(performance.points, inKy) : rebase(performance.points, fromDate(range))),
+    [performance.points, inKy, range]
+  );
+  const months = useMemo(() => monthly(inKy ? slicePoints(performance.points, inKy) : performance.points).reverse(), [performance.points, inKy]);
+  const events = useMemo(() => realizedEvents(ledger).filter((e) => within(e.date, inKy)), [ledger, inKy]);
+  const realized = useMemo(() => realizedByMonth(events), [events]);
+  const holdingNow = !inKy || within(today(), inKy);
 
   const bySymbol = useMemo(() => {
     const map = new Map<string, number>();
-    ledger.cycles.forEach((c) => map.set(c.symbol, (map.get(c.symbol) ?? 0) + c.realized));
-    positions.forEach((p) => map.set(p.symbol, (map.get(p.symbol) ?? 0) + p.unrealized));
+    events.forEach((e) => map.set(e.symbol, (map.get(e.symbol) ?? 0) + e.pnl));
+    // Lãi tạm tính là tính đến hôm nay nên chỉ cộng khi xem tất cả
+    if (!inKy) positions.forEach((p) => map.set(p.symbol, (map.get(p.symbol) ?? 0) + p.unrealized));
     return [...map].map(([key, value]) => ({ key, value })).sort((a, b) => b.value - a.value);
-  }, [ledger, positions]);
+  }, [events, positions, inKy]);
 
-  const holding = ledger.closed.map((c) => ({ days: c.holdingDays, ret: +(c.returnPct ?? 0).toFixed(2), symbol: c.symbol }));
+  const holding = ledger.closed
+    .filter((c) => within(c.closeDate!, inKy))
+    .map((c) => ({ days: c.holdingDays, ret: +(c.returnPct ?? 0).toFixed(2), symbol: c.symbol }));
   const last = points[points.length - 1];
 
   if (market.loading) return <Card><Empty>Đang lấy giá để vẽ biểu đồ…</Empty></Card>;
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap gap-1.5">
-        {RANGES.map((r) => (
-          <button key={r.id} type="button" onClick={() => setRange(r.id)} aria-pressed={range === r.id} className={`rounded-full border px-3 py-1 text-xs ${range === r.id ? 'border-white/40 bg-white/10 text-white' : 'border-zinc-800 text-zinc-400'}`}>
-            {r.label}
-          </button>
-        ))}
-      </div>
+      {!period && (
+        <div className="flex flex-wrap gap-1.5">
+          {RANGES.map((r) => (
+            <button key={r.id} type="button" onClick={() => setRange(r.id)} aria-pressed={range === r.id} className={`rounded-full border px-3 py-1 text-xs ${range === r.id ? 'border-white/40 bg-white/10 text-white' : 'border-zinc-800 text-zinc-400'}`}>
+              {r.label}
+            </button>
+          ))}
+        </div>
+      )}
 
       {!last ? (
         <Card><Empty>Chưa đủ dữ liệu giá trong khoảng này.</Empty></Card>
@@ -198,10 +213,10 @@ export function ChartsTab() {
             </ResponsiveContainer>
           )}
         </Card>
-        <Card title="Lãi/lỗ theo mã" hint="Đã chốt cộng phần đang giữ">
+        <Card title="Lãi/lỗ theo mã" hint={period ? `Đã chốt trong ${periodLabel(period)}` : 'Đã chốt cộng phần đang giữ'}>
           {bySymbol.length === 0 ? <Empty>Chưa có dữ liệu.</Empty> : <Bars rows={bySymbol} format={(v) => money(v, true)} />}
         </Card>
-        <Card title="Tỷ trọng cổ phiếu đang giữ">
+        {holdingNow && <Card title="Tỷ trọng cổ phiếu đang giữ" hint="Tại thời điểm hiện tại">
           {positions.length === 0 ? <Empty>Không giữ mã nào.</Empty> : (
             <ul className="space-y-1.5">
               {[...positions].sort((a, b) => b.weightPct - a.weightPct).map((p) => (
@@ -213,7 +228,7 @@ export function ChartsTab() {
               ))}
             </ul>
           )}
-        </Card>
+        </Card>}
       </div>
 
       <Card title="Số ngày giữ và kết quả" hint="Mỗi chấm là một vòng đã đóng. Chấm lỗ nằm xa về bên phải = đang gồng lỗ.">

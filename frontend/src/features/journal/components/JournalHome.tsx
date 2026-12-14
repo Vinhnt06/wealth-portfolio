@@ -3,8 +3,9 @@
 /** Trang chính của nhật ký: số tổng quan và bốn thẻ Hôm nay / Biểu đồ / Lịch sử / Bài học. */
 import React, { useState } from 'react';
 import { DownloadSimple, Plus, Wallet } from '@phosphor-icons/react';
-import { tradeStats } from '../utils/stats';
-import { sortTrades } from '../utils/ledger';
+import { realizedEvents, tradeStats } from '../utils/stats';
+import { periodBounds, periodLabel, periodOptions, slicePoints, within, type Period } from '../utils/period';
+import { buildLedger, sortTrades } from '../utils/ledger';
 import type { Trade } from '../types';
 import { ChartsTab } from './ChartsTab';
 import { CycleCard } from './CycleCard';
@@ -21,7 +22,31 @@ const TABS = [
   { id: 'lessons', label: 'Bài học' },
 ] as const;
 
-function exportCsv(trades: Trade[]) {
+/** Chọn Tất cả / năm / quý, áp dụng cho số tổng quan, Biểu đồ, Lịch sử, Bài học và CSV */
+function PeriodPicker({ options, value, onChange }: { options: { year: number; quarters: number[] }[]; value: Period | null; onChange: (p: Period | null) => void }) {
+  const chip = (label: string, active: boolean, next: Period | null) => (
+    <button key={label} type="button" onClick={() => onChange(next)} aria-pressed={active} className={`rounded-full border px-3 py-1 text-xs ${active ? 'border-emerald-400/60 bg-emerald-500/15 text-white' : 'border-zinc-800 text-zinc-400 hover:text-zinc-200'}`}>
+      {label}
+    </button>
+  );
+  const quarters = options.find((o) => o.year === value?.year)?.quarters ?? [];
+  return (
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+      <div className="flex flex-wrap gap-1.5">
+        {chip('Tất cả', !value, null)}
+        {options.map((o) => chip(`Năm ${o.year}`, value?.year === o.year, { year: o.year, quarter: null }))}
+      </div>
+      {value && (
+        <div className="flex flex-wrap gap-1.5">
+          {chip('Cả năm', value.quarter === null, { year: value.year, quarter: null })}
+          {quarters.map((q) => chip(`Quý ${q}`, value.quarter === q, { year: value.year, quarter: q }))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function exportCsv(trades: Trade[], name: string) {
   // Ô bắt đầu bằng = + - @ sẽ bị Excel hiểu là công thức
   const cell = (v: unknown) => {
     let s = String(v ?? '');
@@ -37,7 +62,7 @@ function exportCsv(trades: Trade[]) {
   const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
   const a = document.createElement('a');
   a.href = url;
-  a.download = `nhat-ky-giao-dich-${today()}.csv`;
+  a.download = `nhat-ky-giao-dich-${name}.csv`;
   a.click();
   URL.revokeObjectURL(url);
 }
@@ -46,11 +71,24 @@ export function JournalHome() {
   const { trades, ledger, positions, performance, market, openTrade, openCash } = useJournal();
   const [tab, setTab] = useState<(typeof TABS)[number]['id']>('today');
 
-  const realized = ledger.cycles.reduce((s, c) => s + c.realized, 0);
+  const [period, setPeriod] = useState<Period | null>(null);
+  const bounds = periodBounds(period);
+  const now = today();
+  const firstDate = trades.reduce<string | null>((min, t) => (!min || t.tradeDate < min ? t.tradeDate : min), null);
+  const options = periodOptions(firstDate, now);
+
+  const periodTrades = trades.filter((t) => within(t.tradeDate, bounds));
+  const realized = realizedEvents(ledger).filter((e) => within(e.date, bounds)).reduce((s, e) => s + e.pnl, 0);
   const unrealized = positions.reduce((s, p) => s + p.unrealized, 0);
-  const marketValue = positions.reduce((s, p) => s + p.marketValue, 0);
-  const stats = tradeStats(ledger.closed);
-  const last = performance.points[performance.points.length - 1];
+  const stats = tradeStats(ledger.closed.filter((c) => within(c.closeDate!, bounds)));
+  const points = slicePoints(performance.points, bounds);
+  const last = points[points.length - 1];
+  // Kỳ đã qua thì "đang giữ" là số tại cuối kỳ, không phải hôm nay
+  const past = bounds !== null && bounds.to < now;
+  const heldCount = past ? buildLedger(trades.filter((t) => t.tradeDate <= bounds.to), bounds.to).open.length : positions.length;
+  const marketValue = past ? (last?.marketValue ?? 0) : positions.reduce((s, p) => s + p.marketValue, 0);
+  const totalPnl = period ? (last?.pnl ?? 0) : realized + unrealized;
+  const history = [...ledger.open, ...ledger.closed].filter((c) => !bounds || (c.openDate <= bounds.to && (c.closeDate ?? now) >= bounds.from));
   const needAction = positions.filter((p) => p.signal.level === 'ACT').length;
 
   return (
@@ -62,7 +100,7 @@ export function JournalHome() {
         <div className="flex flex-wrap gap-2">
           <button type="button" className={btnPrimary} onClick={() => openTrade()}><Plus size={15} weight="bold" /> Ghi giao dịch</button>
           <button type="button" className={btnGhost} onClick={openCash}><Wallet size={15} /> Vốn nộp/rút</button>
-          <button type="button" className={btnGhost} onClick={() => exportCsv(trades)} disabled={!trades.length} aria-label="Xuất CSV"><DownloadSimple size={15} /> CSV</button>
+          <button type="button" className={btnGhost} onClick={() => exportCsv(periodTrades, period ? periodLabel(period).replace(/[ /]/g, '-') : today())} disabled={!periodTrades.length} aria-label="Xuất CSV"><DownloadSimple size={15} /> CSV</button>
         </div>
       </div>
 
@@ -84,12 +122,14 @@ export function JournalHome() {
         </Card>
       ) : (
         <>
+          <PeriodPicker options={options} value={period} onChange={setPeriod} />
+
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <Stat
-              label="Tổng lãi/lỗ"
-              value={market.loading ? '…' : money(realized + unrealized, true)}
-              valueCls={tone(realized + unrealized)}
-              sub={`đã chốt ${money(realized, true)} · tạm tính ${money(unrealized, true)}`}
+              label={period ? `Lãi/lỗ ${periodLabel(period)}` : 'Tổng lãi/lỗ'}
+              value={market.loading ? '…' : money(totalPnl, true)}
+              valueCls={tone(totalPnl)}
+              sub={period ? `đã chốt trong kỳ ${money(realized, true)}` : `đã chốt ${money(realized, true)} · tạm tính ${money(unrealized, true)}`}
             />
             <Stat
               label="Tỷ suất của bạn"
@@ -97,7 +137,7 @@ export function JournalHome() {
               valueCls={tone(last?.ret ?? 0)}
               sub={last ? `VN-Index ${pct(last.vni)} · chênh ${pct(last.ret - last.vni)}` : undefined}
             />
-            <Stat label="Cổ phiếu đang giữ" value={market.loading ? '…' : money(marketValue)} sub={`${positions.length} mã${performance.mode === 'account' && last ? ` · tiền mặt ${money(last.cash)}` : ''}`} />
+            <Stat label={past ? 'Cổ phiếu cuối kỳ' : 'Cổ phiếu đang giữ'} value={market.loading ? '…' : money(marketValue)} sub={`${heldCount} mã${performance.mode === 'account' && last ? ` · tiền mặt ${money(last.cash)}` : ''}`} />
             <Stat
               label="Tỷ lệ thắng"
               value={stats.count ? `${Math.round(stats.winRate)}%` : '—'}
@@ -133,13 +173,14 @@ export function JournalHome() {
               </>
             )
           )}
-          {tab === 'charts' && <ChartsTab />}
+          {tab === 'charts' && <ChartsTab period={period} />}
           {tab === 'history' && (
             <div className="space-y-2">
-              {[...ledger.open, ...ledger.closed].map((c) => <CycleCard key={c.id} cycle={c} />)}
+              {period && history.length > 0 && <p className="text-[11px] text-zinc-500">Các vòng có hoạt động trong {periodLabel(period)}. Số trên mỗi vòng tính cho cả vòng.</p>}
+              {history.length === 0 ? <Card><Empty>Không có giao dịch trong kỳ này.</Empty></Card> : history.map((c) => <CycleCard key={c.id} cycle={c} />)}
             </div>
           )}
-          {tab === 'lessons' && <LessonsTab />}
+          {tab === 'lessons' && <LessonsTab period={period} />}
         </>
       )}
     </div>

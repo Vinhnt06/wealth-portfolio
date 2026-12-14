@@ -5,6 +5,7 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { groupBy, mistakesOf, tradeStats, type GroupRow } from '../utils/stats';
 import { sortTrades } from '../utils/ledger';
+import { periodBounds, within, type Period } from '../utils/period';
 import { useJournal } from './JournalProvider';
 import { SIDE_TEXT } from './TradeForm';
 import { Card, dmy, Empty, inputCls, money, pct, price, tone } from './ui';
@@ -46,12 +47,15 @@ function GroupTable({ title, rows, empty }: { title: string; rows: GroupRow[]; e
   );
 }
 
-export function LessonsTab() {
+export function LessonsTab({ period }: { period: Period | null }) {
   const { ledger, trades } = useJournal();
   const [find, setFind] = useState('');
-  const s = tradeStats(ledger.closed);
+  const bounds = periodBounds(period);
+  const closed = ledger.closed.filter((c) => within(c.closeDate!, bounds));
+  const s = tradeStats(closed);
   const notes = sortTrades(trades)
     .reverse()
+    .filter((t) => within(t.tradeDate, bounds))
     .filter((t) => t.lesson || t.reason)
     .filter((t) => !find || `${t.symbol} ${t.reason} ${t.lesson} ${t.mistakes.join(' ')} ${t.emotion} ${t.setup}`.toLowerCase().includes(find.toLowerCase()));
 
@@ -60,9 +64,9 @@ export function LessonsTab() {
     if (s.avgHoldLoss > s.avgHoldWin * 1.3 && s.count > s.wins && s.wins > 0)
       insights.push(`Bạn giữ lệnh lỗ lâu hơn lệnh lãi (${Math.round(s.avgHoldLoss)} so với ${Math.round(s.avgHoldWin)} ngày).`);
     if (s.payoff !== null && s.payoff < 1) insights.push(`Lệnh lỗ trung bình (${pct(s.avgLossPct)}) lớn hơn lệnh lãi trung bình (${pct(s.avgWinPct)}).`);
-    const worst = groupBy(ledger.closed, mistakesOf).filter((r) => r.pnl < 0).pop();
+    const worst = groupBy(closed, mistakesOf).filter((r) => r.pnl < 0).pop();
     if (worst) insights.push(`Lỗi tốn tiền nhất: “${worst.key}”, ${worst.count} lần, ${money(worst.pnl, true)}.`);
-    const best = groupBy(ledger.closed, (c) => [c.setup])[0];
+    const best = groupBy(closed, (c) => [c.setup])[0];
     if (best && best.pnl > 0) insights.push(`Kiểu vào lệnh hiệu quả nhất: “${best.key}” (${money(best.pnl, true)}, thắng ${Math.round(best.winRate)}%).`);
   }
 
@@ -80,9 +84,9 @@ export function LessonsTab() {
         )}
       </Card>
       <div className="grid gap-4 lg:grid-cols-3">
-        <GroupTable title="Theo kiểu vào lệnh" rows={groupBy(ledger.closed, (c) => [c.setup])} empty="Chọn “Kiểu vào lệnh” khi ghi lệnh mua." />
-        <GroupTable title="Theo tâm lý lúc mua" rows={groupBy(ledger.closed, (c) => [c.emotion])} empty="Chọn “Tâm lý” khi ghi lệnh mua." />
-        <GroupTable title="Theo lỗi mắc phải" rows={groupBy(ledger.closed, mistakesOf)} empty="Chưa đánh dấu lỗi nào." />
+        <GroupTable title="Theo kiểu vào lệnh" rows={groupBy(closed, (c) => [c.setup])} empty="Chọn “Kiểu vào lệnh” khi ghi lệnh mua." />
+        <GroupTable title="Theo tâm lý lúc mua" rows={groupBy(closed, (c) => [c.emotion])} empty="Chọn “Tâm lý” khi ghi lệnh mua." />
+        <GroupTable title="Theo lỗi mắc phải" rows={groupBy(closed, mistakesOf)} empty="Chưa đánh dấu lỗi nào." />
       </div>
       <Card title="Sổ ghi chép" action={<input value={find} onChange={(e) => setFind(e.target.value)} placeholder="Tìm mã, từ khoá, lỗi…" className={`${inputCls} !w-56 !py-1.5`} />}>
         {notes.length === 0 ? (
