@@ -35,6 +35,7 @@ import { MarketCandleChart } from './MarketCandleChart';
 import { OrderBook } from './OrderBook';
 import { InvestorFlowAnalysis } from './InvestorFlowAnalysis';
 import { VolumeSurgeTracker } from './VolumeSurgeTracker';
+import { JournalStockStrip } from '../../journal/components/JournalStockStrip';
 import { MinerviniStrategyPanel } from './MinerviniStrategyPanel';
 import { StockShortTermPanel } from './ShortTermTemplateCard';
 import { MinerviniExpectancyCalculator } from './MinerviniExpectancyCalculator';
@@ -650,6 +651,8 @@ export const StockDetailSection: React.FC<StockDetailSectionProps> = ({ onBackTo
           </div>
         </div>
       </div>
+
+      {!isIndex && <JournalStockStrip key={selectedSymbol} symbol={selectedSymbol} livePrice={price > 0 ? price / 1000 : null} />}
 
       {/* Main Terminal Grid: Candlestick Chart (Expanded Space) + Minervini Strategy Terminal */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-5 items-start">

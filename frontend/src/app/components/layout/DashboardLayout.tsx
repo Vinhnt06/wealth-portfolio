@@ -22,6 +22,7 @@ import {
     ChartPieSlice,
     Funnel,
     Compass,
+    Notebook,
     SignOut,
     CaretDown,
     WarningCircle,
@@ -94,6 +95,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
             title: tr('DANH MỤC', 'MENU'),
             items: [
                 { icon: House, labelKey: 'dash.nav.overview', href: '/dashboard', mode: null },
+                { icon: Notebook, labelKey: tr('Nhật ký giao dịch', 'Trading journal'), href: '/journal', mode: null },
             ],
         },
         {
@@ -119,7 +121,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
         if (item.mode) {
             return currentPathname === '/market' && (viewMode === item.mode || (item.mode === 'overview' && viewMode === 'detail'));
         }
-        return currentPathname === item.href;
+        return currentPathname === item.href || (item.href === '/journal' && currentPathname.startsWith('/journal/'));
     };
 
     const topNavItems = [
