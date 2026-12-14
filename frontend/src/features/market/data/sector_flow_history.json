@@ -1,5 +1,98 @@
 [
   {
+    "date": "2026-12-14",
+    "displayDate": "26-12-14",
+    "totalMarket": 7055,
+    "bds": {
+      "total": 1395.32,
+      "buy": 829.27,
+      "sell": 566.05,
+      "ratioPct": 19.78,
+      "isClimax": false,
+      "isTrough": false
+    },
+    "nh": {
+      "total": 1662.69,
+      "buy": 775.52,
+      "sell": 887.17,
+      "ratioPct": 23.57,
+      "isClimax": false,
+      "isTrough": false
+    },
+    "ck": {
+      "total": 755.25,
+      "buy": 314.93,
+      "sell": 440.31,
+      "ratioPct": 10.71,
+      "isClimax": false,
+      "isTrough": false
+    },
+    "thep": {
+      "total": 296.63,
+      "buy": 115.4,
+      "sell": 181.23,
+      "ratioPct": 4.2,
+      "isClimax": false,
+      "isTrough": false
+    },
+    "thuc_pham": {
+      "total": 338.91,
+      "buy": 137.36,
+      "sell": 201.56,
+      "ratioPct": 4.8,
+      "isClimax": false,
+      "isTrough": false
+    },
+    "cong_nghiep": {
+      "total": 381.48,
+      "buy": 151,
+      "sell": 230.48,
+      "ratioPct": 5.41,
+      "isClimax": false,
+      "isTrough": false
+    },
+    "ban_le": {
+      "total": 365.66,
+      "buy": 213.02,
+      "sell": 152.65,
+      "ratioPct": 5.18,
+      "isClimax": false,
+      "isTrough": false
+    },
+    "dau_khi": {
+      "total": 484.37,
+      "buy": 195.88,
+      "sell": 288.49,
+      "ratioPct": 6.87,
+      "isClimax": false,
+      "isTrough": false
+    },
+    "cntt": {
+      "total": 421.26,
+      "buy": 220.31,
+      "sell": 200.96,
+      "ratioPct": 5.97,
+      "isClimax": false,
+      "isTrough": false
+    },
+    "hoa_chat": {
+      "total": 106.63,
+      "buy": 48.79,
+      "sell": 57.83,
+      "ratioPct": 1.51,
+      "isClimax": false,
+      "isTrough": false
+    },
+    "vin": {
+      "total": 1252.08,
+      "buy": 764.87,
+      "sell": 487.21,
+      "ratioPct": 17.75,
+      "isClimax": true,
+      "isTrough": false
+    }
+  },
+  {
     "date": "2026-12-11",
     "displayDate": "26-12-11",
     "totalMarket": 7291,
@@ -45937,99 +46030,6 @@
       "buy": 66.5,
       "sell": 67.66,
       "ratioPct": 2.03,
-      "isClimax": false,
-      "isTrough": false
-    }
-  },
-  {
-    "date": "2024-12-13",
-    "displayDate": "24-12-13",
-    "totalMarket": 7086,
-    "bds": {
-      "total": 857.97,
-      "buy": 416.46,
-      "sell": 441.51,
-      "ratioPct": 12.11,
-      "isClimax": false,
-      "isTrough": false
-    },
-    "nh": {
-      "total": 1490.88,
-      "buy": 725.63,
-      "sell": 765.25,
-      "ratioPct": 21.04,
-      "isClimax": false,
-      "isTrough": false
-    },
-    "ck": {
-      "total": 810.49,
-      "buy": 384.24,
-      "sell": 426.24,
-      "ratioPct": 11.44,
-      "isClimax": false,
-      "isTrough": false
-    },
-    "thep": {
-      "total": 494.77,
-      "buy": 201.45,
-      "sell": 293.32,
-      "ratioPct": 6.98,
-      "isClimax": false,
-      "isTrough": false
-    },
-    "thuc_pham": {
-      "total": 617.78,
-      "buy": 273.66,
-      "sell": 344.12,
-      "ratioPct": 8.72,
-      "isClimax": false,
-      "isTrough": false
-    },
-    "cong_nghiep": {
-      "total": 231.33,
-      "buy": 91.85,
-      "sell": 139.48,
-      "ratioPct": 3.26,
-      "isClimax": false,
-      "isTrough": false
-    },
-    "ban_le": {
-      "total": 460.02,
-      "buy": 274.32,
-      "sell": 185.69,
-      "ratioPct": 6.49,
-      "isClimax": false,
-      "isTrough": false
-    },
-    "dau_khi": {
-      "total": 310.82,
-      "buy": 179.08,
-      "sell": 131.73,
-      "ratioPct": 4.39,
-      "isClimax": false,
-      "isTrough": false
-    },
-    "cntt": {
-      "total": 600.64,
-      "buy": 270.73,
-      "sell": 329.91,
-      "ratioPct": 8.48,
-      "isClimax": false,
-      "isTrough": false
-    },
-    "hoa_chat": {
-      "total": 360.68,
-      "buy": 154.36,
-      "sell": 206.32,
-      "ratioPct": 5.09,
-      "isClimax": false,
-      "isTrough": false
-    },
-    "vin": {
-      "total": 160.8,
-      "buy": 82.94,
-      "sell": 77.86,
-      "ratioPct": 2.27,
       "isClimax": false,
       "isTrough": false
     }
