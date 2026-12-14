@@ -4,8 +4,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { saveTrade, savePlan } from '../data/journalRepo';
 import { fetchCandles } from '../hooks/useMarketData';
-import { holdingAt, newIssues } from '../utils/ledger';
+import { buildLedger, holdingAt, newIssues } from '../utils/ledger';
 import type { Side, SymbolPlan, Trade, TradeInput } from '../types';
+import { PercentPrice } from './PercentPrice';
 import { btnGhost, btnPrimary, Chips, Field, inputCls, Modal, money, parseNum, pct, price as fmtPrice, qty as fmtQty, today, tone, vnd } from './ui';
 
 export const SETUPS = ['Phá vỡ nền', 'Mua điều chỉnh', 'SuperTrend ★', 'Bắt đáy', 'Theo tin / phím hàng', 'Tích sản dài hạn'];
@@ -125,6 +126,18 @@ export function TradeForm({ preset, trades, plans, feeRate, onClose, onSaved }: 
       if (side === 'BUY' && !t && (opening || sl || tp)) {
         await savePlan({ symbol, stopLoss: opening ? sl : sl ?? plan?.stopLoss ?? null, target: opening ? tp : tp ?? plan?.target ?? null, note: plan?.note ?? '' });
       }
+      // Sửa cắt lỗ / mục tiêu trên lệnh mua của vị thế đang giữ thì kế hoạch đang áp dụng đổi theo
+      if (side === 'BUY' && t && (sl !== t.stopLoss || tp !== t.target)) {
+        const cycle = buildLedger(after.filter((x) => x.symbol === symbol), today()).open.find((c) => c.trades.some((x) => x.id === t.id));
+        if (cycle) {
+          await savePlan({
+            symbol,
+            stopLoss: sl !== t.stopLoss ? sl : plan ? plan.stopLoss : cycle.initialStop,
+            target: tp !== t.target ? tp : plan ? plan.target : cycle.initialTarget,
+            note: plan?.note ?? '',
+          });
+        }
+      }
       if (isTrade && Math.abs(rateNum - feeRate) > 1e-9 && rateNum >= 0 && rateNum < 0.02) {
         localStorage.setItem('yourfin-journal-fee', String(rateNum));
       }
@@ -216,13 +229,9 @@ export function TradeForm({ preset, trades, plans, feeRate, onClose, onSaved }: 
         )}
 
         {side === 'BUY' && (
-          <div className="grid grid-cols-2 gap-3">
-            <Field label="Giá cắt lỗ" hint={p && sl && sl < p ? pct((sl / p - 1) * 100) : 'Nên đặt trước khi mua'}>
-              <input inputMode="decimal" value={stop} onChange={(e) => setStop(e.target.value)} placeholder={plan?.stopLoss ? str(plan.stopLoss) : ''} className={inputCls} />
-            </Field>
-            <Field label="Giá mục tiêu" hint={p && tp && tp > p ? `${pct((tp / p - 1) * 100)}${rr ? ` · lời/rủi ro ${fmtPrice(+rr.toFixed(1))}` : ''}` : undefined}>
-              <input inputMode="decimal" value={target} onChange={(e) => setTarget(e.target.value)} placeholder={plan?.target ? str(plan.target) : ''} className={inputCls} />
-            </Field>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <PercentPrice kind="stop" label="Giá cắt lỗ" value={stop} onChange={setStop} base={p || null} baseName="giá mua" placeholder={plan?.stopLoss ? str(plan.stopLoss) : ''} />
+            <PercentPrice kind="target" label="Giá mục tiêu" value={target} onChange={setTarget} base={p || null} baseName="giá mua" placeholder={plan?.target ? str(plan.target) : ''} extra={rr ? `lời/rủi ro ${fmtPrice(+rr.toFixed(1))}` : undefined} />
           </div>
         )}
 

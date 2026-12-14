@@ -1,64 +1,26 @@
 'use client';
 
 /** Hồ sơ một mã trong nhật ký: thông tin, vị thế, nhận định hôm nay, kế hoạch, biểu đồ và toàn bộ lịch sử. */
-import React, { useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft, Plus } from '@phosphor-icons/react';
 import { useMarketStore } from '../../market/store/marketStore';
 import { SECTOR_TONE_TEXT } from '../../market/i18n/decision';
 import { MARKET_STATE_TEXT } from '../../market/utils/marketState';
-import { savePlan } from '../data/journalRepo';
 import type { Position } from '../utils/positions';
 import type { SymbolPlan } from '../types';
 import { CycleCard } from './CycleCard';
 import { useJournal } from './JournalProvider';
 import { PriceChart, type Level } from './PriceChart';
+import { PlanForm } from './PlanForm';
 import { SignalBox } from './PositionList';
-import { btnGhost, btnPrimary, Card, Empty, Field, inputCls, money, parseNum, pct, price, qty, Stat, tone } from './ui';
+import { btnGhost, btnPrimary, Card, Empty, money, pct, price, qty, Stat, tone } from './ui';
 
 function PlanEditor({ position, plan }: { position: Position; plan: SymbolPlan | undefined }) {
-  const { reload } = useJournal();
-  const text = (v: number | null) => (v ? String(v).replace('.', ',') : '');
-  const [stop, setStop] = useState(text(position.stopLoss));
-  const [target, setTarget] = useState(text(position.target));
-  const [note, setNote] = useState(plan?.note ?? '');
-  const [state, setState] = useState('');
-
-  const save = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const sl = parseNum(stop);
-    const tp = parseNum(target);
-    if ((stop.trim() && (!sl || sl <= 0)) || (target.trim() && (!tp || tp <= 0))) return setState('Giá không hợp lệ.');
-    setState('Đang lưu…');
-    try {
-      await savePlan({ symbol: position.symbol, stopLoss: sl, target: tp, note: note.trim() });
-      await reload();
-      setState('Đã lưu');
-    } catch (err) {
-      setState((err as Error).message);
-    }
-  };
-
   return (
     <Card title="Kế hoạch đang áp dụng" hint="Nhận định hằng ngày dựa trên các mức này">
-      <form onSubmit={save} className="space-y-3">
-        <div className="grid grid-cols-2 gap-3">
-          <Field label="Cắt lỗ" hint={parseNum(stop) ? `${pct((parseNum(stop)! / position.cycle.avgCost - 1) * 100)} so với vốn` : undefined}>
-            <input inputMode="decimal" value={stop} onChange={(e) => setStop(e.target.value)} className={inputCls} />
-          </Field>
-          <Field label="Mục tiêu" hint={parseNum(target) ? `${pct((parseNum(target)! / position.cycle.avgCost - 1) * 100)} so với vốn` : undefined}>
-            <input inputMode="decimal" value={target} onChange={(e) => setTarget(e.target.value)} className={inputCls} />
-          </Field>
-        </div>
-        <Field label="Luận điểm / điều cần theo dõi">
-          <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={3} className={inputCls} />
-        </Field>
-        <div className="flex items-center gap-3">
-          <button type="submit" className={btnPrimary}>Lưu kế hoạch</button>
-          <span role="status" className="text-xs text-zinc-400">{state}</span>
-        </div>
-      </form>
+      <PlanForm position={position} plan={plan} />
     </Card>
   );
 }

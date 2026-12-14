@@ -1,0 +1,51 @@
+'use client';
+
+/** Đặt / sửa cắt lỗ, mục tiêu và luận điểm của vị thế đang giữ. */
+import React, { useState } from 'react';
+import { savePlan } from '../data/journalRepo';
+import type { Position } from '../utils/positions';
+import type { SymbolPlan } from '../types';
+import { useJournal } from './JournalProvider';
+import { PercentPrice } from './PercentPrice';
+import { btnPrimary, Field, inputCls, parseNum } from './ui';
+
+export function PlanForm({ position, plan, onSaved }: { position: Position; plan: SymbolPlan | undefined; onSaved?: () => void }) {
+  const { reload } = useJournal();
+  const text = (v: number | null) => (v ? String(v).replace('.', ',') : '');
+  const [stop, setStop] = useState(text(position.stopLoss));
+  const [target, setTarget] = useState(text(position.target));
+  const [note, setNote] = useState(plan?.note ?? '');
+  const [state, setState] = useState('');
+
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const sl = parseNum(stop);
+    const tp = parseNum(target);
+    if ((stop.trim() && (!sl || sl <= 0)) || (target.trim() && (!tp || tp <= 0))) return setState('Giá không hợp lệ.');
+    setState('Đang lưu…');
+    try {
+      await savePlan({ symbol: position.symbol, stopLoss: sl, target: tp, note: note.trim() });
+      await reload();
+      setState('Đã lưu');
+      onSaved?.();
+    } catch (err) {
+      setState((err as Error).message);
+    }
+  };
+
+  return (
+    <form onSubmit={save} className="space-y-3">
+      <div className="grid gap-3 sm:grid-cols-2">
+        <PercentPrice kind="stop" label="Cắt lỗ" value={stop} onChange={setStop} base={position.cycle.avgCost} baseName="giá vốn" />
+        <PercentPrice kind="target" label="Mục tiêu" value={target} onChange={setTarget} base={position.cycle.avgCost} baseName="giá vốn" />
+      </div>
+      <Field label="Luận điểm / điều cần theo dõi">
+        <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={3} className={inputCls} />
+      </Field>
+      <div className="flex items-center gap-3">
+        <button type="submit" className={btnPrimary}>Lưu kế hoạch</button>
+        <span role="status" className="text-xs text-zinc-400">{state}</span>
+      </div>
+    </form>
+  );
+}

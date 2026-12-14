@@ -1,12 +1,13 @@
 'use client';
 
 /** Danh mục đang giữ, mỗi mã kèm nhận định hôm nay. */
-import React from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
 import type { Position } from '../utils/positions';
 import type { SignalLevel } from '../utils/signals';
 import { useJournal } from './JournalProvider';
-import { money, pct, price, qty, tone } from './ui';
+import { PlanForm } from './PlanForm';
+import { Modal, money, pct, price, qty, tone } from './ui';
 
 export const LEVEL_STYLE: Record<SignalLevel, { label: string; cls: string }> = {
   ACT: { label: '● Cần xử lý', cls: 'border-rose-500/40 bg-rose-500/10 text-rose-300' },
@@ -27,7 +28,10 @@ export function SignalBox({ p }: { p: Position }) {
 }
 
 export function PositionList() {
-  const { positions, openTrade, market } = useJournal();
+  const { positions, plans, openTrade, market } = useJournal();
+  const [planFor, setPlanFor] = useState<string | null>(null);
+  const editing = positions.find((p) => p.symbol === planFor);
+  const small = 'flex-1 whitespace-nowrap rounded-lg border border-zinc-800 px-3 py-1.5 text-center text-xs text-zinc-300 hover:border-zinc-600 hover:text-white';
   return (
     <div className="space-y-2">
       {positions.map((p) => (
@@ -45,12 +49,28 @@ export function PositionList() {
             </p>
           </div>
           {market.loading ? <p className="text-xs text-zinc-500">Đang lấy giá…</p> : <SignalBox p={p} />}
+          <div className="flex flex-col gap-2">
           <div className="flex gap-2">
             <button type="button" onClick={() => openTrade({ symbol: p.symbol, side: 'BUY' })} className="flex-1 rounded-lg border border-emerald-500/30 px-3 py-1.5 text-xs text-emerald-300 hover:bg-emerald-500/10">Mua thêm</button>
             <button type="button" onClick={() => openTrade({ symbol: p.symbol, side: 'SELL' })} className="flex-1 rounded-lg border border-rose-500/30 px-3 py-1.5 text-xs text-rose-300 hover:bg-rose-500/10">Bán</button>
           </div>
+          <div className="flex gap-2">
+            <button type="button" onClick={() => setPlanFor(p.symbol)} className={small}>Cắt lỗ / mục tiêu</button>
+            {p.cycle.trades.length === 1 ? (
+              <button type="button" onClick={() => openTrade({ trade: p.cycle.trades[0] })} className={small}>Sửa lệnh</button>
+            ) : (
+              <Link href={`/journal/${p.symbol}`} className={small}>Sửa lệnh</Link>
+            )}
+          </div>
+          </div>
         </div>
       ))}
+      {editing && (
+        <Modal title={`Cắt lỗ / mục tiêu · ${editing.symbol}`} onClose={() => setPlanFor(null)}>
+          <p className="mb-3 text-xs text-zinc-400">Giá vốn {price(editing.cycle.avgCost)} · giá hiện tại {editing.hasPrice ? price(editing.price) : '—'}</p>
+          <PlanForm position={editing} plan={plans.find((x) => x.symbol === editing.symbol)} onSaved={() => setPlanFor(null)} />
+        </Modal>
+      )}
     </div>
   );
 }
