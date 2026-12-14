@@ -3,9 +3,10 @@
 /** Ghi / sửa một lần khớp. Xem trước ngay giá vốn mới, rủi ro (khi mua) và lãi lỗ (khi bán). */
 import React, { useEffect, useMemo, useState } from 'react';
 import { saveTrade, savePlan } from '../data/journalRepo';
-import { fetchCandles } from '../hooks/useMarketData';
+import { fetchCandles, type Candle } from '../hooks/useMarketData';
 import { buildLedger, holdingAt, newIssues, type Cycle } from '../utils/ledger';
 import type { Side, SymbolPlan, Trade, TradeInput } from '../types';
+import { LevelAdvice } from './LevelAdvice';
 import { PercentPrice } from './PercentPrice';
 import { RRHint } from './RRHint';
 import { btnGhost, btnPrimary, Chips, Field, inputCls, Modal, money, parseNum, pct, price as fmtPrice, qty as fmtQty, today, tone, vnd } from './ui';
@@ -56,7 +57,8 @@ export function TradeForm({ preset, trades, plans, feeRate, targetRR, closed, on
   const [lesson, setLesson] = useState(t?.lesson ?? '');
   const [mistakes, setMistakes] = useState<string[]>(t?.mistakes ?? []);
   const [followed, setFollowed] = useState<boolean | null>(t?.followedPlan ?? null);
-  const [quote, setQuote] = useState<{ symbol: string; close: number | null } | null>(null);
+  const [quote, setQuote] = useState<{ symbol: string; close: number | null; bars: Candle[] } | null>(null);
+  const [adjust, setAdjust] = useState(true);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -65,8 +67,8 @@ export function TradeForm({ preset, trades, plans, feeRate, targetRR, closed, on
     if (symbol.length < 3) return;
     let stopped = false;
     const timer = setTimeout(async () => {
-      const bars = await fetchCandles(symbol, 20).catch(() => []);
-      if (!stopped) setQuote({ symbol, close: bars.length ? bars[bars.length - 1].close : null });
+      const bars = await fetchCandles(symbol, 150).catch(() => []);
+      if (!stopped) setQuote({ symbol, close: bars.length ? bars[bars.length - 1].close : null, bars });
     }, 400);
     return () => {
       stopped = true;
@@ -91,6 +93,19 @@ export function TradeForm({ preset, trades, plans, feeRate, targetRR, closed, on
   const newAvg = side === 'BUY' && q && value ? (held.avgCost * 1000 * held.qty + value + fee) / (held.qty + q) / 1000 : null;
   const sellPnl = side === 'SELL' && q && value && held.qty > 0 ? value - fee - tax - q * held.avgCost * 1000 : null;
   const risk = side === 'BUY' && q && p && sl && sl < p ? q * (p - sl) * 1000 + fee : null;
+
+  // Cổ tức làm giá tham chiếu giảm: cắt lỗ / mục tiêu đang áp dụng phải hạ theo, không thì báo thủng oan
+  const openCycle = useMemo(() => buildLedger(others.filter((x) => x.symbol === symbol), today()).open[0], [others, symbol]);
+  const levelsNow = openCycle ? { stop: plan ? plan.stopLoss : openCycle.initialStop, target: plan ? plan.target : openCycle.initialTarget } : null;
+  const afterDividend = (v: number | null) => {
+    if (v === null || !q) return v;
+    if (side === 'DIV_STOCK') return held.qty > 0 ? +((v * held.qty) / (held.qty + q)).toFixed(2) : v;
+    return p ? +(v - p).toFixed(2) : v;
+  };
+  const adjusted =
+    !t && (side === 'DIV_CASH' || side === 'DIV_STOCK') && q && (side === 'DIV_STOCK' || p) && levelsNow && (levelsNow.stop || levelsNow.target)
+      ? { stop: afterDividend(levelsNow.stop), target: afterDividend(levelsNow.target) }
+      : null;
 
   const validate = (): string | null => {
     if (!/^[A-Z0-9]{3,10}$/.test(symbol)) return 'Nhập mã cổ phiếu (3–10 ký tự).';
@@ -139,6 +154,9 @@ export function TradeForm({ preset, trades, plans, feeRate, targetRR, closed, on
             note: plan?.note ?? '',
           });
         }
+      }
+      if (adjusted && adjust) {
+        await savePlan({ symbol, stopLoss: adjusted.stop, target: adjusted.target, note: plan?.note ?? '' });
       }
       if (isTrade && Math.abs(rateNum - feeRate) > 1e-9 && rateNum >= 0 && rateNum < 0.02) {
         localStorage.setItem('yourfin-journal-fee', String(rateNum));
@@ -212,6 +230,7 @@ export function TradeForm({ preset, trades, plans, feeRate, targetRR, closed, on
               }
             >
               <input inputMode="decimal" value={priceText} onChange={(e) => setPriceText(e.target.value)} placeholder={side === 'DIV_CASH' ? '1500' : '25,4'} className={inputCls} />
+              {side === 'DIV_CASH' && <span className="mt-1 block text-[11px] text-zinc-500">Công bố 15% nghĩa là 1.500 đ/CP</span>}
             </Field>
           )}
         </div>
@@ -238,6 +257,19 @@ export function TradeForm({ preset, trades, plans, feeRate, targetRR, closed, on
         )}
 
         {side === 'BUY' && <RRHint entry={p || null} stop={sl} target={tp} targetRR={targetRR} closed={closed} setup={setup} onSetTarget={setTarget} />}
+
+        {side === 'BUY' && <LevelAdvice symbol={symbol} bars={quote?.symbol === symbol ? quote.bars : []} entry={p || null} stop={sl} target={tp} />}
+
+        {adjusted && (
+          <label className="flex gap-2 rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-xs text-amber-200">
+            <input type="checkbox" checked={adjust} onChange={(e) => setAdjust(e.target.checked)} className="accent-emerald-500" />
+            <span>
+              Hạ cắt lỗ / mục tiêu theo cổ tức:
+              {levelsNow?.stop ? ` cắt lỗ ${fmtPrice(levelsNow.stop)} → ${fmtPrice(adjusted.stop!)}` : ''}
+              {levelsNow?.target ? ` · mục tiêu ${fmtPrice(levelsNow.target)} → ${fmtPrice(adjusted.target!)}` : ''}
+            </span>
+          </label>
+        )}
 
         {value > 0 && (
           <div className="rounded-lg border border-zinc-800 bg-zinc-900/60 p-3 text-xs text-zinc-400">

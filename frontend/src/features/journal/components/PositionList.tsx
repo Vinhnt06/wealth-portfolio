@@ -6,6 +6,7 @@ import Link from 'next/link';
 import type { Position } from '../utils/positions';
 import type { SignalLevel } from '../utils/signals';
 import { useJournal } from './JournalProvider';
+import { brokenRules, checkCycle, RULES } from '../utils/discipline';
 import { PlanForm } from './PlanForm';
 import { TargetBar } from './TargetBar';
 import { Modal, money, pct, price, qty, tone } from './ui';
@@ -28,8 +29,17 @@ export function SignalBox({ p }: { p: Position }) {
   );
 }
 
+function Discipline({ broken }: { broken: (keyof typeof RULES)[] | null }) {
+  if (!broken) return null;
+  return broken.length === 0 ? (
+    <p className="text-[11px] text-emerald-400 md:col-span-3">✓ Đang đúng kỷ luật</p>
+  ) : (
+    <p className="text-[11px] text-rose-300 md:col-span-3">✗ Phá kỷ luật: {broken.map((k) => RULES[k].broken).join(' · ')}</p>
+  );
+}
+
 export function PositionList() {
-  const { positions, plans, openTrade, market } = useJournal();
+  const { positions, plans, openTrade, market, targetRR } = useJournal();
   const [planFor, setPlanFor] = useState<string | null>(null);
   const editing = positions.find((p) => p.symbol === planFor);
   const small = 'flex-1 whitespace-nowrap rounded-lg border border-zinc-800 px-3 py-1.5 text-center text-xs text-zinc-300 hover:border-zinc-600 hover:text-white';
@@ -72,6 +82,7 @@ export function PositionList() {
               ▲ Chưa đặt cắt lỗ và mục tiêu — bấm để đặt, mới thấy được tiến trình và R:R
             </button>
           )}
+          <Discipline broken={market.loading ? null : brokenRules(checkCycle(p.cycle, targetRR, { price: p.price, stopLoss: p.stopLoss }))} />
         </div>
       ))}
       {editing && (

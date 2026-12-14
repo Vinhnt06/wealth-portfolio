@@ -6,12 +6,13 @@ import { savePlan, setTradeLevels } from '../data/journalRepo';
 import type { Position } from '../utils/positions';
 import type { SymbolPlan } from '../types';
 import { useJournal } from './JournalProvider';
+import { LevelAdvice } from './LevelAdvice';
 import { PercentPrice } from './PercentPrice';
 import { RRHint } from './RRHint';
 import { btnPrimary, Field, inputCls, parseNum } from './ui';
 
 export function PlanForm({ position, plan, onSaved }: { position: Position; plan: SymbolPlan | undefined; onSaved?: () => void }) {
-  const { reload, ledger, targetRR } = useJournal();
+  const { reload, ledger, targetRR, market } = useJournal();
   const text = (v: number | null) => (v ? String(v).replace('.', ',') : '');
   const [stop, setStop] = useState(text(position.stopLoss));
   const [target, setTarget] = useState(text(position.target));
@@ -49,6 +50,7 @@ export function PlanForm({ position, plan, onSaved }: { position: Position; plan
         <PercentPrice kind="target" label="Mục tiêu" value={target} onChange={setTarget} base={position.cycle.avgCost} baseName="giá vốn" />
       </div>
       <RRHint entry={position.cycle.avgCost} stop={parseNum(stop)} target={parseNum(target)} targetRR={targetRR} closed={ledger.closed} setup={position.cycle.setup} onSetTarget={setTarget} />
+      <LevelAdvice symbol={position.symbol} bars={market.prices[position.symbol] ?? []} entry={position.cycle.avgCost} stop={parseNum(stop)} target={parseNum(target)} />
       <Field label="Luận điểm / điều cần theo dõi">
         <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={3} className={inputCls} />
       </Field>

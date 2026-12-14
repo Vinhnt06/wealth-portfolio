@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { groupBy, mistakesOf, tradeStats, type GroupRow } from '../utils/stats';
 import { sortTrades } from '../utils/ledger';
 import { periodBounds, within, type Period } from '../utils/period';
+import { DisciplineCard } from './DisciplineCard';
 import { useJournal } from './JournalProvider';
 import { RRCard } from './RRCard';
 import { SIDE_TEXT } from './TradeForm';
@@ -73,6 +74,7 @@ export function LessonsTab({ period }: { period: Period | null }) {
 
   return (
     <div className="space-y-4">
+      <DisciplineCard closed={closed} />
       <RRCard closed={closed} />
       <Card title="Điều rút ra từ số liệu" hint={`Tính trên ${s.count} vòng đã đóng`}>
         {s.count < 5 ? (
