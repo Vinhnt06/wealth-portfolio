@@ -7,6 +7,7 @@ import { groupBy, mistakesOf, tradeStats, type GroupRow } from '../utils/stats';
 import { sortTrades } from '../utils/ledger';
 import { periodBounds, within, type Period } from '../utils/period';
 import { useJournal } from './JournalProvider';
+import { RRCard } from './RRCard';
 import { SIDE_TEXT } from './TradeForm';
 import { Card, dmy, Empty, inputCls, money, pct, price, tone } from './ui';
 
@@ -72,6 +73,7 @@ export function LessonsTab({ period }: { period: Period | null }) {
 
   return (
     <div className="space-y-4">
+      <RRCard closed={closed} />
       <Card title="Điều rút ra từ số liệu" hint={`Tính trên ${s.count} vòng đã đóng`}>
         {s.count < 5 ? (
           <p className="text-sm text-zinc-500">Cần ít nhất 5 vòng đã đóng để nhận xét (hiện có {s.count}).</p>

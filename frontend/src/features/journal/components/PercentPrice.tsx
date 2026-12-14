@@ -18,10 +18,9 @@ interface Props {
   base: number | null;
   baseName: string;
   placeholder?: string;
-  extra?: string;
 }
 
-export function PercentPrice({ kind, label, value, onChange, base, baseName, placeholder, extra }: Props) {
+export function PercentPrice({ kind, label, value, onChange, base, baseName, placeholder }: Props) {
   const k = KINDS[kind];
   const typed = parseNum(value);
   const change = typed && base ? (typed / base - 1) * 100 : null;
@@ -55,7 +54,6 @@ export function PercentPrice({ kind, label, value, onChange, base, baseName, pla
       </div>
       <p className="mt-1 text-[11px] text-zinc-500">
         {!base ? `Nhập ${baseName} để kéo %` : change === null ? 'Chưa đặt' : `${pct(change)} so với ${baseName}`}
-        {extra ? ` · ${extra}` : ''}
       </p>
     </div>
   );

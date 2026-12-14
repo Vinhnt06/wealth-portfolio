@@ -72,6 +72,15 @@ export async function saveTrade(input: TradeInput, id?: string) {
   check(error);
 }
 
+/** Ghi mức cắt lỗ / mục tiêu đầu tiên lên lệnh mua, để sau khi bán còn tính được R */
+export async function setTradeLevels(id: string, levels: { stopLoss?: number; target?: number }) {
+  const patch = {
+    ...(levels.stopLoss ? { stop_loss: levels.stopLoss } : {}),
+    ...(levels.target ? { target: levels.target } : {}),
+  };
+  if (Object.keys(patch).length) check((await supabase.from('journal_trades').update(patch).eq('id', id)).error);
+}
+
 export async function deleteTrade(id: string) {
   check((await supabase.from('journal_trades').delete().eq('id', id)).error);
 }

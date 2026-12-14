@@ -4,9 +4,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { saveTrade, savePlan } from '../data/journalRepo';
 import { fetchCandles } from '../hooks/useMarketData';
-import { buildLedger, holdingAt, newIssues } from '../utils/ledger';
+import { buildLedger, holdingAt, newIssues, type Cycle } from '../utils/ledger';
 import type { Side, SymbolPlan, Trade, TradeInput } from '../types';
 import { PercentPrice } from './PercentPrice';
+import { RRHint } from './RRHint';
 import { btnGhost, btnPrimary, Chips, Field, inputCls, Modal, money, parseNum, pct, price as fmtPrice, qty as fmtQty, today, tone, vnd } from './ui';
 
 export const SETUPS = ['Phá vỡ nền', 'Mua điều chỉnh', 'SuperTrend ★', 'Bắt đáy', 'Theo tin / phím hàng', 'Tích sản dài hạn'];
@@ -25,13 +26,15 @@ interface Props {
   trades: Trade[];
   plans: SymbolPlan[];
   feeRate: number;
+  targetRR: number;
+  closed: Cycle[];
   onClose: () => void;
   onSaved: () => Promise<void> | void;
 }
 
 const str = (v: number | null | undefined) => (v === null || v === undefined || v === 0 ? '' : String(v).replace('.', ','));
 
-export function TradeForm({ preset, trades, plans, feeRate, onClose, onSaved }: Props) {
+export function TradeForm({ preset, trades, plans, feeRate, targetRR, closed, onClose, onSaved }: Props) {
   const t = preset.trade;
   const [side, setSide] = useState<Side>(t?.side ?? preset.side ?? 'BUY');
   const [symbol, setSymbol] = useState(t?.symbol ?? preset.symbol ?? '');
@@ -88,7 +91,6 @@ export function TradeForm({ preset, trades, plans, feeRate, onClose, onSaved }: 
   const newAvg = side === 'BUY' && q && value ? (held.avgCost * 1000 * held.qty + value + fee) / (held.qty + q) / 1000 : null;
   const sellPnl = side === 'SELL' && q && value && held.qty > 0 ? value - fee - tax - q * held.avgCost * 1000 : null;
   const risk = side === 'BUY' && q && p && sl && sl < p ? q * (p - sl) * 1000 + fee : null;
-  const rr = p && sl && tp && sl < p && tp > p ? (tp - p) / (p - sl) : null;
 
   const validate = (): string | null => {
     if (!/^[A-Z0-9]{3,10}$/.test(symbol)) return 'Nhập mã cổ phiếu (3–10 ký tự).';
@@ -231,9 +233,11 @@ export function TradeForm({ preset, trades, plans, feeRate, onClose, onSaved }: 
         {side === 'BUY' && (
           <div className="grid gap-3 sm:grid-cols-2">
             <PercentPrice kind="stop" label="Giá cắt lỗ" value={stop} onChange={setStop} base={p || null} baseName="giá mua" placeholder={plan?.stopLoss ? str(plan.stopLoss) : ''} />
-            <PercentPrice kind="target" label="Giá mục tiêu" value={target} onChange={setTarget} base={p || null} baseName="giá mua" placeholder={plan?.target ? str(plan.target) : ''} extra={rr ? `lời/rủi ro ${fmtPrice(+rr.toFixed(1))}` : undefined} />
+            <PercentPrice kind="target" label="Giá mục tiêu" value={target} onChange={setTarget} base={p || null} baseName="giá mua" placeholder={plan?.target ? str(plan.target) : ''} />
           </div>
         )}
+
+        {side === 'BUY' && <RRHint entry={p || null} stop={sl} target={tp} targetRR={targetRR} closed={closed} setup={setup} onSetTarget={setTarget} />}
 
         {value > 0 && (
           <div className="rounded-lg border border-zinc-800 bg-zinc-900/60 p-3 text-xs text-zinc-400">

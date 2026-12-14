@@ -25,7 +25,7 @@ export interface Position {
 
 const LEVEL_ORDER = { ACT: 0, WATCH: 1, HOLD: 2 };
 
-export function buildPositions(open: Cycle[], data: MarketData, plans: SymbolPlan[]): Position[] {
+export function buildPositions(open: Cycle[], data: MarketData, plans: SymbolPlan[], minRR: number): Position[] {
   const planMap = new Map(plans.map((p) => [p.symbol, p]));
   const valued = open.map((cycle) => {
     const bars = data.prices[cycle.symbol] ?? [];
@@ -75,6 +75,7 @@ export function buildPositions(open: Cycle[], data: MarketData, plans: SymbolPla
           ma50,
           sectorTone: data.meta[cycle.symbol]?.tone ?? null,
           market: data.market,
+          minRR,
         }),
       };
     })

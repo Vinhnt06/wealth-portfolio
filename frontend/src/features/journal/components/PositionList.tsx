@@ -7,6 +7,7 @@ import type { Position } from '../utils/positions';
 import type { SignalLevel } from '../utils/signals';
 import { useJournal } from './JournalProvider';
 import { PlanForm } from './PlanForm';
+import { TargetBar } from './TargetBar';
 import { Modal, money, pct, price, qty, tone } from './ui';
 
 export const LEVEL_STYLE: Record<SignalLevel, { label: string; cls: string }> = {
@@ -45,7 +46,6 @@ export function PositionList() {
             </div>
             <p className="mt-0.5 text-[11px] text-zinc-500">
               {qty(p.cycle.qtyOpen)} CP · vốn {price(p.cycle.avgCost)} · {money(p.marketValue)} ({Math.round(p.weightPct)}%)
-              {p.stopLoss ? ` · cắt lỗ ${price(p.stopLoss)}` : ''}{p.target ? ` · mục tiêu ${price(p.target)}` : ''}
             </p>
           </div>
           {market.loading ? <p className="text-xs text-zinc-500">Đang lấy giá…</p> : <SignalBox p={p} />}
@@ -63,6 +63,15 @@ export function PositionList() {
             )}
           </div>
           </div>
+          {p.stopLoss || p.target ? (
+            <div className="md:col-span-3">
+              <TargetBar avgCost={p.cycle.avgCost} price={p.price} stop={p.stopLoss} target={p.target} />
+            </div>
+          ) : (
+            <button type="button" onClick={() => setPlanFor(p.symbol)} className="rounded-lg border border-dashed border-amber-500/40 px-3 py-2 text-left text-xs text-amber-300 hover:bg-amber-500/10 md:col-span-3">
+              ▲ Chưa đặt cắt lỗ và mục tiêu — bấm để đặt, mới thấy được tiến trình và R:R
+            </button>
+          )}
         </div>
       ))}
       {editing && (

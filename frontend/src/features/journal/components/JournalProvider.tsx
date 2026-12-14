@@ -6,6 +6,7 @@ import { JournalError, loadJournal } from '../data/journalRepo';
 import { useMarketData, type MarketData } from '../hooks/useMarketData';
 import { buildLedger, type Ledger } from '../utils/ledger';
 import { buildPerformance, type Performance } from '../utils/performance';
+import { DEFAULT_TARGET_RR } from '../utils/rr';
 import { buildPositions, type Position } from '../utils/positions';
 import type { CashFlow, SymbolPlan, Trade } from '../types';
 import { CashFlowModal } from './CashFlowModal';
@@ -22,6 +23,9 @@ interface JournalValue {
   performance: Performance;
   reload: () => Promise<void>;
   openTrade: (preset?: FormPreset) => void;
+  /** R:R tối thiểu muốn đạt, nhớ trên trình duyệt */
+  targetRR: number;
+  setTargetRR: (v: number) => void;
   openCash: () => void;
 }
 
@@ -41,6 +45,17 @@ export function JournalProvider({ children }: { children: React.ReactNode }) {
   const [form, setForm] = useState<FormPreset | null>(null);
   const [cashOpen, setCashOpen] = useState(false);
   const [feeRate, setFeeRate] = useState(0.0015);
+  const [targetRR, setRR] = useState(DEFAULT_TARGET_RR);
+
+  useEffect(() => {
+    const saved = Number(localStorage.getItem('yourfin-journal-rr'));
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- đọc lựa chọn đã lưu trên trình duyệt
+    if (saved >= 0.5 && saved <= 10) setRR(saved);
+  }, []);
+  const setTargetRR = useCallback((v: number) => {
+    setRR(v);
+    localStorage.setItem('yourfin-journal-rr', String(v));
+  }, []);
 
   const reload = useCallback(async () => {
     try {
@@ -64,7 +79,7 @@ export function JournalProvider({ children }: { children: React.ReactNode }) {
   const firstDate = useMemo(() => [...trades.map((t) => t.tradeDate), ...flows.map((f) => f.date)].sort()[0] ?? null, [trades, flows]);
   const market = useMarketData(symbols, firstDate);
   const ledger = useMemo(() => buildLedger(trades, today()), [trades]);
-  const positions = useMemo(() => buildPositions(ledger.open, market, plans), [ledger, market, plans]);
+  const positions = useMemo(() => buildPositions(ledger.open, market, plans, targetRR), [ledger, market, plans, targetRR]);
   const performance = useMemo(() => buildPerformance(trades, flows, market.prices, market.vni), [trades, flows, market.prices, market.vni]);
 
   const openTrade = useCallback((preset: FormPreset = {}) => {
@@ -104,7 +119,7 @@ export function JournalProvider({ children }: { children: React.ReactNode }) {
   if (!data) return <p className="py-16 text-center text-sm text-zinc-500">Đang tải nhật ký…</p>;
 
   const value: JournalValue = {
-    trades, flows, plans, ledger, market, positions, performance, reload, openTrade, openCash,
+    trades, flows, plans, ledger, market, positions, performance, reload, openTrade, openCash, targetRR, setTargetRR,
   };
 
   return (
@@ -117,6 +132,8 @@ export function JournalProvider({ children }: { children: React.ReactNode }) {
           trades={trades}
           plans={plans}
           feeRate={feeRate}
+          targetRR={targetRR}
+          closed={ledger.closed}
           onClose={closeForm}
           onSaved={reload}
         />

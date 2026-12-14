@@ -2,15 +2,16 @@
 
 /** Đặt / sửa cắt lỗ, mục tiêu và luận điểm của vị thế đang giữ. */
 import React, { useState } from 'react';
-import { savePlan } from '../data/journalRepo';
+import { savePlan, setTradeLevels } from '../data/journalRepo';
 import type { Position } from '../utils/positions';
 import type { SymbolPlan } from '../types';
 import { useJournal } from './JournalProvider';
 import { PercentPrice } from './PercentPrice';
+import { RRHint } from './RRHint';
 import { btnPrimary, Field, inputCls, parseNum } from './ui';
 
 export function PlanForm({ position, plan, onSaved }: { position: Position; plan: SymbolPlan | undefined; onSaved?: () => void }) {
-  const { reload } = useJournal();
+  const { reload, ledger, targetRR } = useJournal();
   const text = (v: number | null) => (v ? String(v).replace('.', ',') : '');
   const [stop, setStop] = useState(text(position.stopLoss));
   const [target, setTarget] = useState(text(position.target));
@@ -25,6 +26,14 @@ export function PlanForm({ position, plan, onSaved }: { position: Position; plan
     setState('Đang lưu…');
     try {
       await savePlan({ symbol: position.symbol, stopLoss: sl, target: tp, note: note.trim() });
+      const { cycle } = position;
+      const first = cycle.trades.find((t) => t.side === 'BUY');
+      if (first) {
+        await setTradeLevels(first.id, {
+          stopLoss: cycle.initialStop === null && sl && sl < cycle.avgBuyPrice ? sl : undefined,
+          target: cycle.initialTarget === null && tp && tp > cycle.avgBuyPrice ? tp : undefined,
+        });
+      }
       await reload();
       setState('Đã lưu');
       onSaved?.();
@@ -39,6 +48,7 @@ export function PlanForm({ position, plan, onSaved }: { position: Position; plan
         <PercentPrice kind="stop" label="Cắt lỗ" value={stop} onChange={setStop} base={position.cycle.avgCost} baseName="giá vốn" />
         <PercentPrice kind="target" label="Mục tiêu" value={target} onChange={setTarget} base={position.cycle.avgCost} baseName="giá vốn" />
       </div>
+      <RRHint entry={position.cycle.avgCost} stop={parseNum(stop)} target={parseNum(target)} targetRR={targetRR} closed={ledger.closed} setup={position.cycle.setup} onSetTarget={setTarget} />
       <Field label="Luận điểm / điều cần theo dõi">
         <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={3} className={inputCls} />
       </Field>

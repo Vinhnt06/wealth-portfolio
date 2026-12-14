@@ -12,6 +12,7 @@ import type { MarketStateKey } from '../../market/utils/marketState';
 export const MAX_LOSS_PCT = 8;
 const NEAR_STOP_PCT = 3;
 const BIG_WEIGHT_PCT = 30;
+const NEAR_TARGET_PCT = 3;
 
 export type SignalLevel = 'ACT' | 'WATCH' | 'HOLD';
 
@@ -28,6 +29,8 @@ export interface SignalInput {
   ma50: number | null;
   sectorTone: SectorTone | null;
   market: MarketStateKey | null;
+  /** R:R tối thiểu bạn muốn */
+  minRR?: number;
 }
 
 export interface DailySignal {
@@ -52,10 +55,18 @@ export function dailySignal(i: SignalInput): DailySignal {
   if (i.target && i.price >= i.target) watch.push(['Đã đạt mục tiêu', `Giá ${k(i.price)} ≥ mục tiêu ${k(i.target)}: xem lại kế hoạch chốt`]);
   if (i.stopLoss && i.price > i.stopLoss && (i.price / i.stopLoss - 1) * 100 <= NEAR_STOP_PCT)
     watch.push(['Sát cắt lỗ', `Cách cắt lỗ ${k(i.stopLoss)} chỉ ${k((i.price / i.stopLoss - 1) * 100)}%`]);
+  if (i.target && i.price < i.target && (i.target / i.price - 1) * 100 <= NEAR_TARGET_PCT)
+    watch.push(['Gần mục tiêu', `Còn ${k((i.target / i.price - 1) * 100)}% tới mục tiêu ${k(i.target)}`]);
+  const risk = i.stopLoss && i.stopLoss < i.avgCost ? i.avgCost - i.stopLoss : null;
+  if (risk && i.price - i.avgCost >= risk && !(i.target && i.price >= i.target))
+    watch.push(['Đã lãi 1R', 'Cân nhắc dời cắt lỗ về giá vốn để không lãi thành lỗ']);
   if (i.ma50 && i.price < i.ma50) watch.push(['Dưới MA50', `Giá dưới đường trung bình 50 phiên (${k(i.ma50)})`]);
   if (i.positions > 1 && i.weightPct > BIG_WEIGHT_PCT) watch.push(['Tỷ trọng lớn', `Chiếm ${Math.round(i.weightPct)}% danh mục`]);
 
   if (!i.stopLoss) notes.push('Chưa đặt giá cắt lỗ');
+  else if (!i.target) notes.push('Chưa đặt mục tiêu nên chưa biết lời/rủi ro');
+  if (risk && i.target && i.minRR && (i.target - i.avgCost) / risk < i.minRR - 0.05)
+    notes.push(`Lời/rủi ro 1:${k(Math.max(0, (i.target - i.avgCost) / risk))} thấp hơn mức bạn muốn 1:${k(i.minRR)}`);
   if (i.sectorTone === 'HEADWIND') notes.push('Ngành đang ngược gió');
   if (i.market === 'UNFAVORABLE') notes.push('Thị trường bất lợi, không nên mua thêm');
   if (pnlPct < 0) notes.push('Đang lỗ: không mua thêm để bình quân giá');
