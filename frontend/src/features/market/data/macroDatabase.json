@@ -37,7 +37,7 @@
       "type": "deposit",
       "isCrawled": true,
       "source": "CafeF, trung vị 27 ngân hàng (khớp Vietcombank 5.4%)",
-      "updatedAt": "2026-12-14T13:55:56.532Z"
+      "updatedAt": "2026-12-15T19:29:02.904Z"
     },
     {
       "bank": "Liên ngân hàng",
@@ -46,7 +46,7 @@
       "type": "interbank",
       "isCrawled": true,
       "source": "Liên ngân hàng qua TradingView",
-      "updatedAt": "2026-12-14T13:55:56.532Z"
+      "updatedAt": "2026-12-15T19:29:02.904Z"
     },
     {
       "bank": "Lãi suất Tái cấp vốn NHNN",
@@ -54,10 +54,10 @@
       "term": "Chính sách",
       "isCrawled": true,
       "source": "NHNN qua TradingView",
-      "updatedAt": "2026-12-14T13:55:56.532Z"
+      "updatedAt": "2026-12-15T19:29:02.904Z"
     }
   ],
-  "interestRateLastCrawled": "14/12/2026 20:55",
+  "interestRateLastCrawled": "16/12/2026 02:29",
   "interestRateSource": "Ngân hàng Nhà nước & Thị trường liên ngân hàng",
   "_note": "Chỉ chứa số liệu thật có nguồn (cập nhật tự động bởi scripts/cron_update_macro.js). Không có số nhập tay / giả lập.",
   "capitalHistory": [
@@ -195,6 +195,12 @@
     },
     {
       "date": "2026-12-14",
+      "interbank": 6.41,
+      "deposit12M": 5.65,
+      "policy": 4.5
+    },
+    {
+      "date": "2026-12-16",
       "interbank": 6.41,
       "deposit12M": 5.65,
       "policy": 4.5
@@ -1089,6 +1095,16 @@
       "m1": 7.2,
       "omoNet": 8269.23,
       "omoOutstanding": 178201.02,
+      "omoRate": 4.5
+    },
+    {
+      "date": "2026-12-14",
+      "on": 5.3,
+      "w1": 5.5,
+      "w2": 5.6,
+      "m1": 8,
+      "omoNet": 9290.88,
+      "omoOutstanding": 176314.77,
       "omoRate": 4.5
     }
   ]
