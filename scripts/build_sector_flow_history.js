@@ -31,9 +31,11 @@ async function fetchCandles(symbol, isIndex = false, fromSec, nowSec) {
 
 /**
  * Giá trị khớp lệnh thật của cả sàn theo ngày (tỷ đồng) từ chỉ số HOSE và HNX của Vietcap.
- * accumulatedValue tính bằng triệu đồng. UPCOM chưa lấy được nên tổng là HOSE + HNX.
+ * accumulatedValue tính bằng triệu đồng, nhưng các phiên trước 12/08/2025 Vietcap trả theo đồng
+ * (lớn gấp 1.000.000 lần). Phân biệt bằng độ lớn: trên `maxMillion` thì chắc chắn là đồng.
+ * UPCOM chưa lấy được nên tổng là HOSE + HNX.
  */
-async function fetchExchangeValues(vciSymbol, count) {
+async function fetchExchangeValues(vciSymbol, count, maxMillion) {
   // Vietcap lúc trả lời lúc không khi gọi từ máy chủ GitHub, nên thử lại vài lần
   for (let attempt = 1; attempt <= 5; attempt++) {
     try {
@@ -49,7 +51,9 @@ async function fetchExchangeValues(vciSymbol, count) {
         if (item && Array.isArray(item.t) && Array.isArray(item.accumulatedValue)) {
           const out = new Map();
           item.t.forEach((ts, i) => {
-            const value = Number(item.accumulatedValue[i]) / 1000;
+            const raw = Number(item.accumulatedValue[i]);
+            // triệu đồng → tỷ: /1e3; đồng → tỷ: /1e9
+            const value = raw > maxMillion ? raw / 1e9 : raw / 1e3;
             if (value > 0) out.set(new Date(Number(ts) * 1000).toLocaleDateString('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }), value);
           });
           if (out.size > 0) return out;
@@ -86,8 +90,8 @@ async function main() {
 
   // Tổng giá trị khớp lệnh thật của thị trường (mẫu số hiển thị), không ước lượng
   const [hoseValues, hnxValues] = await Promise.all([
-    fetchExchangeValues('VNINDEX', sessionsCount + 20),
-    fetchExchangeValues('HNXIndex', sessionsCount + 20),
+    fetchExchangeValues('VNINDEX', sessionsCount + 20, 2e8),
+    fetchExchangeValues('HNXIndex', sessionsCount + 20, 1e7),
   ]);
   if (!hoseValues || hoseValues.size === 0) {
     // Giữ nguyên file lịch sử cũ và thoát êm để các bước sau của workflow (quét Minervini, ghi tín hiệu) vẫn chạy.
