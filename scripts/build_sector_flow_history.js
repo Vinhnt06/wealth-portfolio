@@ -29,6 +29,32 @@ async function fetchCandles(symbol, isIndex = false, fromSec, nowSec) {
   }
 }
 
+/**
+ * Giá trị khớp lệnh thật của cả sàn theo ngày (tỷ đồng) từ chỉ số HOSE và HNX của Vietcap.
+ * accumulatedValue tính bằng triệu đồng. UPCOM chưa lấy được nên tổng là HOSE + HNX.
+ */
+async function fetchExchangeValues(vciSymbol, count) {
+  try {
+    const res = await fetch('https://trading.vietcap.com.vn/api/chart/OHLCChart/gap-chart', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Referer: 'https://trading.vietcap.com.vn/', 'User-Agent': 'Mozilla/5.0' },
+      body: JSON.stringify({ timeFrame: 'ONE_DAY', symbols: [vciSymbol], to: Math.floor(Date.now() / 1000) + 86400, countBack: count }),
+    });
+    if (!res.ok) return null;
+    const data = await res.json();
+    const item = Array.isArray(data) ? data[0] : null;
+    if (!item || !Array.isArray(item.t) || !Array.isArray(item.accumulatedValue)) return null;
+    const out = new Map();
+    item.t.forEach((ts, i) => {
+      const value = Number(item.accumulatedValue[i]) / 1000;
+      if (value > 0) out.set(new Date(Number(ts) * 1000).toLocaleDateString('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }), value);
+    });
+    return out;
+  } catch (e) {
+    return null;
+  }
+}
+
 async function sleep(ms) {
   return new Promise(r => setTimeout(r, ms));
 }
@@ -48,6 +74,16 @@ async function main() {
   const sessionTimestamps = vnData.t;
   const sessionsCount = sessionTimestamps.length;
   console.log(`Found ${sessionsCount} trading sessions.`);
+
+  // Tổng giá trị khớp lệnh thật của thị trường (mẫu số hiển thị), không ước lượng
+  const [hoseValues, hnxValues] = await Promise.all([
+    fetchExchangeValues('VNINDEX', sessionsCount + 20),
+    fetchExchangeValues('HNXIndex', sessionsCount + 20),
+  ]);
+  if (!hoseValues || hoseValues.size === 0) {
+    console.error('Không lấy được giá trị khớp lệnh VN-Index từ Vietcap, dừng để không ghi số ước lượng.');
+    process.exit(1);
+  }
 
   // 2. Fetch all sector tickers
   const allSymbols = new Set();
@@ -124,29 +160,18 @@ async function main() {
 
           sectorStats[secKey].total += valBillion;
 
-          // Estimate buy/sell distribution based on candle body & wick momentum
-          const delta = closeP - openP;
-          let buyRatio = 0.5;
-          if (delta > 0) {
-            buyRatio = 0.55 + Math.min(0.25, (delta / openP) * 5);
-          } else if (delta < 0) {
-            buyRatio = 0.45 - Math.min(0.25, (Math.abs(delta) / openP) * 5);
-          }
-          buyRatio = Math.max(0.3, Math.min(0.7, buyRatio));
-
-          sectorStats[secKey].buy += valBillion * buyRatio;
-          sectorStats[secKey].sell += valBillion * (1 - buyRatio);
         }
       }
     }
 
-    // Estimate total market turnover from pillar sum across all sectors
-    // All 11 sectors represent ~85-90% of total market
-    let allSectorsSum = 0;
+    // Tổng các mã theo dõi (không cộng Vin vì là tập con của BĐS) và tổng thị trường thật
+    let pillarTotal = 0;
     for (const [secKey, stats] of Object.entries(sectorStats)) {
-      if (secKey !== 'vin') allSectorsSum += stats.total; // Vin is subset of BDS
+      if (secKey !== 'vin') pillarTotal += stats.total;
     }
-    const totalMarket = Math.round(allSectorsSum / 0.88);
+    const hose = hoseValues.get(dateStr);
+    if (!hose) continue; // phiên không có số liệu thị trường thật thì bỏ, không bịa
+    const totalMarket = hose + (hnxValues?.get(dateStr) ?? 0);
 
     const round2 = v => Number(v.toFixed(2));
 
@@ -154,17 +179,19 @@ async function main() {
       date: dateStr,
       displayDate,
       totalMarket: round2(totalMarket),
+      pillarTotal: round2(pillarTotal),
     };
 
     for (const [secKey, stats] of Object.entries(sectorStats)) {
-      const ratio = round2((stats.total / (totalMarket || 1)) * 100);
+      const ratio = round2((stats.total / (pillarTotal || 1)) * 100);
       sessionObj[secKey] = {
         total: round2(stats.total),
-        buy: round2(stats.buy),
-        sell: round2(stats.sell),
+        buy: 0,
+        sell: 0,
         ratioPct: ratio,
-        isClimax: (secKey === 'nh' && ratio >= 30) || (secKey === 'ck' && ratio >= 20) || (secKey === 'bds' && ratio >= 22) || (secKey === 'thep' && ratio >= 9) || (secKey === 'vin' && ratio >= 15),
-        isTrough: (secKey === 'nh' && ratio <= 16) || (secKey === 'ck' && ratio <= 8) || (secKey === 'bds' && ratio <= 8) || (secKey === 'thep' && ratio <= 4),
+        // Cờ đỉnh / trũng tính lúc đọc, theo phân vị lịch sử của chính ngành (xem sectorFlowStats)
+        isClimax: false,
+        isTrough: false,
       };
     }
 

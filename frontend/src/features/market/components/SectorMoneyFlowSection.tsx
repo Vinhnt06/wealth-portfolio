@@ -63,7 +63,7 @@ export function SectorMoneyFlowSection() {
             </span>
           </h1>
           <p className="text-xs text-zinc-400 mt-0.5">
-            Dữ liệu thời gian thực từ 3 sàn HOSE, HNX, UPCOM • Đơn vị: Tỷ VNĐ
+            Tổng thị trường là giá trị khớp lệnh HOSE + HNX • Tỷ trọng ngành tính trên nhóm mã trụ đang theo dõi • Đơn vị: Tỷ VNĐ
           </p>
         </div>
 
@@ -147,10 +147,6 @@ export function SectorMoneyFlowSection() {
                 {latest.nh?.total?.toLocaleString('vi-VN')} Tỷ
               </span>
             </div>
-            <div className="mt-2 text-[11px] text-zinc-500 flex items-center justify-between font-mono">
-              <span className="text-emerald-400">Mua: {latest.nh?.buy?.toLocaleString('vi-VN')}</span>
-              <span className="text-rose-400">Bán: {latest.nh?.sell?.toLocaleString('vi-VN')}</span>
-            </div>
           </div>
 
           {/* Chứng khoán */}
@@ -179,10 +175,6 @@ export function SectorMoneyFlowSection() {
               <span className="text-xs font-mono text-zinc-400">
                 {latest.ck?.total?.toLocaleString('vi-VN')} Tỷ
               </span>
-            </div>
-            <div className="mt-2 text-[11px] text-zinc-500 flex items-center justify-between font-mono">
-              <span className="text-emerald-400">Mua: {latest.ck?.buy?.toLocaleString('vi-VN')}</span>
-              <span className="text-rose-400">Bán: {latest.ck?.sell?.toLocaleString('vi-VN')}</span>
             </div>
           </div>
 
@@ -213,10 +205,6 @@ export function SectorMoneyFlowSection() {
                 {latest.bds?.total?.toLocaleString('vi-VN')} Tỷ
               </span>
             </div>
-            <div className="mt-2 text-[11px] text-zinc-500 flex items-center justify-between font-mono">
-              <span className="text-emerald-400">Mua: {latest.bds?.buy?.toLocaleString('vi-VN')}</span>
-              <span className="text-rose-400">Bán: {latest.bds?.sell?.toLocaleString('vi-VN')}</span>
-            </div>
           </div>
 
           {/* Thép */}
@@ -246,10 +234,6 @@ export function SectorMoneyFlowSection() {
                 {latest.thep?.total?.toLocaleString('vi-VN')} Tỷ
               </span>
             </div>
-            <div className="mt-2 text-[11px] text-zinc-500 flex items-center justify-between font-mono">
-              <span className="text-emerald-400">Mua: {latest.thep?.buy?.toLocaleString('vi-VN')}</span>
-              <span className="text-rose-400">Bán: {latest.thep?.sell?.toLocaleString('vi-VN')}</span>
-            </div>
           </div>
 
           {/* Họ Vin */}
@@ -278,10 +262,6 @@ export function SectorMoneyFlowSection() {
               <span className="text-xs font-mono text-zinc-400">
                 {latest.vin?.total?.toLocaleString('vi-VN')} Tỷ
               </span>
-            </div>
-            <div className="mt-2 text-[11px] text-zinc-500 flex items-center justify-between font-mono">
-              <span className="text-emerald-400">Mua: {latest.vin?.buy?.toLocaleString('vi-VN')}</span>
-              <span className="text-rose-400">Bán: {latest.vin?.sell?.toLocaleString('vi-VN')}</span>
             </div>
           </div>
         </div>

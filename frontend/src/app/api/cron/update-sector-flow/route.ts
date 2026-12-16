@@ -73,6 +73,7 @@ export async function GET(request: NextRequest) {
     const upcom = upcomRes.ok ? await upcomRes.json() : { data: [] };
 
     let totalMarketVal = 0;
+    let pillarVal = 0;
     const stats: Record<string, { total: number; buy: number; sell: number }> = {};
     for (const k of Object.keys(SECTORS_LIST)) {
       stats[k] = { total: 0, buy: 0, sell: 0 };
@@ -89,22 +90,17 @@ export async function GET(request: NextRequest) {
         tradeDateRaw = String(s.tradingDate);
       }
       const val = Number(s.nmTotalTradedValue || 0);
-      const avgP = Number(s.avgPrice || s.matchedPrice || s.refPrice || 0);
-      const buVol = Number(s.stockBUVol || 0);
-      const sdVol = Number(s.stockSDVol || 0);
-      const buVal = buVol * avgP;
-      const sdVal = sdVol * avgP;
-
       totalMarketVal += val;
 
       const sym = s.stockSymbol;
+      let counted = false;
       for (const [secKey, set] of Object.entries(SECTORS_LIST)) {
         if (set.has(sym)) {
           stats[secKey].total += val;
-          stats[secKey].buy += buVal;
-          stats[secKey].sell += sdVal;
+          if (secKey !== 'vin') counted = true;
         }
       }
+      if (counted) pillarVal += val;
     }
 
     if (totalMarketVal <= 0) {
@@ -118,24 +114,22 @@ export async function GET(request: NextRequest) {
     const displayDate = dateStr.slice(2);
 
     const toB = (v: number) => Number((v / 1e9).toFixed(2));
-    const toPct = (secVal: number) => Number(((secVal / (totalMarketVal || 1)) * 100).toFixed(2));
+    const toPct = (secVal: number) => Number(((secVal / (pillarVal || 1)) * 100).toFixed(2));
 
-    const buildSectorItem = (key: string) => {
-      const ratio = toPct(stats[key].total);
-      return {
-        total: toB(stats[key].total),
-        buy: toB(stats[key].buy),
-        sell: toB(stats[key].sell),
-        ratioPct: ratio,
-        isClimax: (key === 'nh' && ratio >= 30) || (key === 'ck' && ratio >= 20) || (key === 'bds' && ratio >= 22) || (key === 'thep' && ratio >= 9) || (key === 'vin' && ratio >= 15),
-        isTrough: (key === 'nh' && ratio <= 16) || (key === 'ck' && ratio <= 8) || (key === 'bds' && ratio <= 8) || (key === 'thep' && ratio <= 4),
-      };
-    };
+    const buildSectorItem = (key: string) => ({
+      total: toB(stats[key].total),
+      buy: 0,
+      sell: 0,
+      ratioPct: toPct(stats[key].total),
+      isClimax: false,
+      isTrough: false,
+    });
 
     const sessionData: any = {
       date: dateStr,
       displayDate,
       totalMarket: toB(totalMarketVal),
+      pillarTotal: toB(pillarVal),
       bds: buildSectorItem('bds'),
       nh: buildSectorItem('nh'),
       ck: buildSectorItem('ck'),

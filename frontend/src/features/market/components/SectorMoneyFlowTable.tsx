@@ -165,7 +165,7 @@ export function SectorMoneyFlowTable({
   // Compact Mode vs Detailed Mode in Timeline View
   // - compact (true): Chỉ hiển thị Tổng & % (Ẩn Mua CĐ, Bán CĐ)
   // - detailed (false): Hiển thị đầy đủ Mua CĐ, Bán CĐ
-  const [isCompact, setIsCompact] = useState<boolean>(true);
+  const isCompact = true; // Mua/Bán chủ động không có nguồn thật nên chỉ hiện Tổng và %
 
   // Detail Modal for a specific session
   const [selectedSession, setSelectedSession] = useState<SessionSectorFlow | null>(null);
@@ -277,32 +277,6 @@ export function SectorMoneyFlowTable({
             </button>
           </div>
 
-          {/* Compact Toggle Button (Only active in Timeline View) */}
-          {viewLayout === 'timeline' && (
-            <div className="flex items-center p-1 rounded-xl bg-zinc-900 border border-zinc-800 text-xs font-medium">
-              <button
-                onClick={() => setIsCompact(true)}
-                className={`px-3 py-1.5 rounded-lg transition-all ${
-                  isCompact
-                    ? 'bg-blue-600/30 text-blue-300 border border-blue-500/40 shadow-sm'
-                    : 'text-zinc-400 hover:text-zinc-200'
-                }`}
-              >
-                Thu Gọn (Tổng & %)
-              </button>
-              <button
-                onClick={() => setIsCompact(false)}
-                className={`px-3 py-1.5 rounded-lg transition-all ${
-                  !isCompact
-                    ? 'bg-blue-600/30 text-blue-300 border border-blue-500/40 shadow-sm'
-                    : 'text-zinc-400 hover:text-zinc-200'
-                }`}
-              >
-                Chi Tiết (Mua/Bán CĐ)
-              </button>
-            </div>
-          )}
-
           {/* Timeframe Limit Pills (Hidden if managed globally at top of page) */}
           {!hideTimeframe && propData === undefined && (
             <div className="flex items-center p-1 rounded-xl bg-zinc-900/90 border border-zinc-800 text-xs font-medium">
@@ -389,7 +363,7 @@ export function SectorMoneyFlowTable({
                   Ngày GD
                 </th>
                 <th rowSpan={2} className="px-3.5 py-3 whitespace-nowrap border-r border-zinc-700 text-emerald-400 bg-emerald-950/20 text-right font-bold">
-                  Tổng TT (Tỷ)
+                  GTGD HOSE+HNX (Tỷ)
                 </th>
 
                 {/* Khối % Tỷ trọng Dòng tiền */}
@@ -751,7 +725,6 @@ export function SectorMoneyFlowTable({
                 const item = (selectedSession as any)[key] as SectorItemData | undefined;
                 if (!item) return null;
                 const heat = getMoneyFlowHeatStyle(item.ratioPct);
-                const netBuyVal = (item.buy || 0) - (item.sell || 0);
 
                 return (
                   <div
@@ -774,18 +747,11 @@ export function SectorMoneyFlowTable({
                     </div>
 
                     <div className="flex items-center gap-4 text-xs font-mono">
-                      <div className="text-right">
-                        <div className="text-emerald-400">Mua CĐ: {formatVal(item.buy)} Tỷ</div>
-                        <div className="text-rose-400">Bán CĐ: {formatVal(item.sell)} Tỷ</div>
-                      </div>
 
                       <div className="text-right pl-3 border-l border-zinc-800">
                         <span className={`inline-block px-2.5 py-1 rounded text-xs font-bold ${heat.className}`}>
                           {item.ratioPct}%
                         </span>
-                        <div className={`text-[10px] mt-1 ${netBuyVal >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
-                          {netBuyVal >= 0 ? `+${formatVal(netBuyVal)} Tỷ` : `${formatVal(netBuyVal)} Tỷ`}
-                        </div>
                       </div>
                     </div>
                   </div>

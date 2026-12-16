@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import fs from 'fs';
 import path from 'path';
 import sectorFlowHistory from '@/features/market/data/sector_flow_history.json';
+import { applyFlowFlags } from '@/features/market/utils/sectorFlowStats';
 
 function loadSectorFlowHistory(): SessionSectorFlow[] {
   try {
@@ -36,7 +37,10 @@ export interface SectorItemData {
 export interface SessionSectorFlow {
   date: string;
   displayDate: string;
+  /** Giá trị khớp lệnh thật của HOSE + HNX, tỷ đồng */
   totalMarket: number;
+  /** Tổng giá trị khớp lệnh của các mã trụ đang theo dõi, tỷ đồng; mẫu số của ratioPct */
+  pillarTotal?: number;
   bds: SectorItemData;
   nh: SectorItemData;
   ck: SectorItemData;
@@ -65,108 +69,101 @@ const SECTORS_LIST = {
   vin: new Set(['VIC', 'VHM', 'VRE']),
 };
 
-async function fetchLiveFromVietcap(): Promise<SessionSectorFlow | null> {
+/** Giá trị khớp lệnh trong ngày của một chỉ số sàn (đồng), từ biểu đồ Vietcap; accumulatedValue tính bằng triệu đồng */
+async function fetchIndexValueVnd(vciSymbol: string): Promise<number> {
   try {
-    const symbols = Array.from(
-      new Set(Object.values(SECTORS_LIST).flatMap((s) => Array.from(s)))
-    );
-
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 4000);
-
-    const res = await fetch('https://trading.vietcap.com.vn/api/price/symbols/getList', {
+    const res = await fetch('https://trading.vietcap.com.vn/api/chart/OHLCChart/gap-chart', {
       method: 'POST',
-      headers: {
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Safari/537.36',
-        'Content-Type': 'application/json',
-        Origin: 'https://trading.vietcap.com.vn',
-        Referer: 'https://trading.vietcap.com.vn/',
-      },
-      body: JSON.stringify({ symbols }),
-      signal: controller.signal,
+      headers: { 'Content-Type': 'application/json', Referer: 'https://trading.vietcap.com.vn/', 'User-Agent': 'Mozilla/5.0' },
+      body: JSON.stringify({ timeFrame: 'ONE_DAY', symbols: [vciSymbol], to: Math.floor(Date.now() / 1000) + 86400, countBack: 2 }),
+      signal: AbortSignal.timeout(3500),
       cache: 'no-store',
     });
-    clearTimeout(timeout);
+    if (!res.ok) return 0;
+    const data = await res.json();
+    const item = Array.isArray(data) ? data[0] : null;
+    const last = item?.accumulatedValue?.length ? Number(item.accumulatedValue[item.accumulatedValue.length - 1]) : 0;
+    return last > 0 ? last * 1_000_000 : 0;
+  } catch {
+    return 0;
+  }
+}
+
+async function fetchLiveFromVietcap(): Promise<SessionSectorFlow | null> {
+  try {
+    const symbols = Array.from(new Set(Object.values(SECTORS_LIST).flatMap((s) => Array.from(s))));
+
+    const [res, hoseVnd, hnxVnd] = await Promise.all([
+      fetch('https://trading.vietcap.com.vn/api/price/symbols/getList', {
+        method: 'POST',
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Safari/537.36',
+          'Content-Type': 'application/json',
+          Origin: 'https://trading.vietcap.com.vn',
+          Referer: 'https://trading.vietcap.com.vn/',
+        },
+        body: JSON.stringify({ symbols }),
+        signal: AbortSignal.timeout(4000),
+        cache: 'no-store',
+      }),
+      fetchIndexValueVnd('VNINDEX'),
+      fetchIndexValueVnd('HNXIndex'),
+    ]);
 
     if (!res.ok) return null;
     const list = await res.json();
     if (!Array.isArray(list) || list.length === 0) return null;
+    // Không có tổng thị trường thật thì không dựng phiên tạm, để khỏi hiện số ước lượng
+    if (hoseVnd <= 0) return null;
 
-    let totalMarketVal = 0;
-    const stats: Record<string, { total: number; buy: number; sell: number }> = {};
-    for (const k of Object.keys(SECTORS_LIST)) {
-      stats[k] = { total: 0, buy: 0, sell: 0 };
-    }
+    let pillarVal = 0;
+    const stats: Record<string, number> = {};
+    for (const k of Object.keys(SECTORS_LIST)) stats[k] = 0;
 
     for (const item of list) {
       const sym = item.listingInfo?.symbol;
       if (!sym) continue;
-
-      const refPrice = Number(item.listingInfo?.refPrice || 0);
-      const matched = Number(item.matchPrice?.matchPrice || 0);
-      const livePrice = matched > 0 ? matched : refPrice;
-      const valMillion = Number(item.matchPrice?.accumulatedValue || 0);
-      const valVND = valMillion * 1_000_000;
-
-      totalMarketVal += valVND;
-
-      // Estimate buy/sell distribution based on price direction relative to refPrice
-      const delta = livePrice - refPrice;
-      let buyRatio = 0.5;
-      if (delta > 0) {
-        buyRatio = 0.55 + Math.min(0.25, (delta / (refPrice || 1)) * 5);
-      } else if (delta < 0) {
-        buyRatio = 0.45 - Math.min(0.25, (Math.abs(delta) / (refPrice || 1)) * 5);
-      }
-      buyRatio = Math.max(0.3, Math.min(0.7, buyRatio));
-
-      const symUpper = sym.toUpperCase();
+      const valVND = Number(item.matchPrice?.accumulatedValue || 0) * 1_000_000;
+      const symUpper = String(sym).toUpperCase();
+      let counted = false;
       for (const [secKey, set] of Object.entries(SECTORS_LIST)) {
         if (set.has(symUpper)) {
-          stats[secKey].total += valVND;
-          stats[secKey].buy += valVND * buyRatio;
-          stats[secKey].sell += valVND * (1 - buyRatio);
+          stats[secKey] += valVND;
+          // Vin là tập con của BĐS nên không cộng hai lần vào tổng các mã trụ
+          if (secKey !== 'vin') counted = true;
         }
       }
+      if (counted) pillarVal += valVND;
     }
+    if (pillarVal <= 0) return null;
 
-    if (totalMarketVal <= 0) return null;
-
-    // Scale up totalMarketVal by 1.15 to account for remaining non-pillar stocks
-    const fullMarketEstimate = totalMarketVal * 1.15;
     const dateStr = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' });
-    const displayDate = dateStr.slice(2);
-
     const toB = (v: number) => Number((v / 1e9).toFixed(2));
-    const toPct = (secVal: number) => Number(((secVal / (fullMarketEstimate || 1)) * 100).toFixed(2));
-
-    const buildSectorItem = (key: string): SectorItemData => {
-      const ratio = toPct(stats[key].total);
-      return {
-        total: toB(stats[key].total),
-        buy: toB(stats[key].buy),
-        sell: toB(stats[key].sell),
-        ratioPct: ratio,
-        isClimax: (key === 'nh' && ratio >= 30) || (key === 'ck' && ratio >= 20) || (key === 'bds' && ratio >= 22) || (key === 'thep' && ratio >= 9) || (key === 'vin' && ratio >= 15),
-        isTrough: (key === 'nh' && ratio <= 16) || (key === 'ck' && ratio <= 8) || (key === 'bds' && ratio <= 8) || (key === 'thep' && ratio <= 4),
-      };
-    };
+    const build = (key: string): SectorItemData => ({
+      total: toB(stats[key]),
+      buy: 0,
+      sell: 0,
+      ratioPct: Number(((stats[key] / pillarVal) * 100).toFixed(2)),
+      isClimax: false,
+      isTrough: false,
+    });
 
     return {
       date: dateStr,
-      displayDate,
-      totalMarket: toB(fullMarketEstimate),
-      bds: buildSectorItem('bds'),
-      nh: buildSectorItem('nh'),
-      ck: buildSectorItem('ck'),
-      thep: buildSectorItem('thep'),
-      thuc_pham: buildSectorItem('thuc_pham'),
-      cong_nghiep: buildSectorItem('cong_nghiep'),
-      ban_le: buildSectorItem('ban_le'),
-      dau_khi: buildSectorItem('dau_khi'),
-      cntt: buildSectorItem('cntt'),
-      hoa_chat: buildSectorItem('hoa_chat'),
-      vin: buildSectorItem('vin'),
+      displayDate: dateStr.slice(2),
+      totalMarket: toB(hoseVnd + hnxVnd),
+      pillarTotal: toB(pillarVal),
+      bds: build('bds'),
+      nh: build('nh'),
+      ck: build('ck'),
+      thep: build('thep'),
+      thuc_pham: build('thuc_pham'),
+      cong_nghiep: build('cong_nghiep'),
+      ban_le: build('ban_le'),
+      dau_khi: build('dau_khi'),
+      cntt: build('cntt'),
+      hoa_chat: build('hoa_chat'),
+      vin: build('vin'),
       isLive: true,
     };
   } catch {
@@ -208,6 +205,7 @@ async function fetchLiveFromSsi(): Promise<SessionSectorFlow | null> {
     const upcom = upcomRes.ok ? await upcomRes.json() : { data: [] };
 
     let totalMarketVal = 0;
+    let pillarVal = 0;
     const stats: Record<string, { total: number; buy: number; sell: number }> = {};
     for (const k of Object.keys(SECTORS_LIST)) {
       stats[k] = { total: 0, buy: 0, sell: 0 };
@@ -222,22 +220,17 @@ async function fetchLiveFromSsi(): Promise<SessionSectorFlow | null> {
         tradeDateRaw = String(s.tradingDate);
       }
       const val = Number(s.nmTotalTradedValue || 0);
-      const avgP = Number(s.avgPrice || s.matchedPrice || s.refPrice || 0);
-      const buVol = Number(s.stockBUVol || 0);
-      const sdVol = Number(s.stockSDVol || 0);
-      const buVal = buVol * avgP;
-      const sdVal = sdVol * avgP;
-
       totalMarketVal += val;
 
       const sym = s.stockSymbol;
+      let counted = false;
       for (const [secKey, set] of Object.entries(SECTORS_LIST)) {
         if (set.has(sym)) {
           stats[secKey].total += val;
-          stats[secKey].buy += buVal;
-          stats[secKey].sell += sdVal;
+          if (secKey !== 'vin') counted = true;
         }
       }
+      if (counted) pillarVal += val;
     }
 
     if (totalMarketVal <= 0) return null;
@@ -250,24 +243,22 @@ async function fetchLiveFromSsi(): Promise<SessionSectorFlow | null> {
     const displayDate = dateStr.slice(2);
 
     const toB = (v: number) => Number((v / 1e9).toFixed(2));
-    const toPct = (secVal: number) => Number(((secVal / (totalMarketVal || 1)) * 100).toFixed(2));
+    const toPct = (secVal: number) => Number(((secVal / (pillarVal || 1)) * 100).toFixed(2));
 
-    const buildSectorItem = (key: string): SectorItemData => {
-      const ratio = toPct(stats[key].total);
-      return {
-        total: toB(stats[key].total),
-        buy: toB(stats[key].buy),
-        sell: toB(stats[key].sell),
-        ratioPct: ratio,
-        isClimax: (key === 'nh' && ratio >= 30) || (key === 'ck' && ratio >= 20) || (key === 'bds' && ratio >= 22) || (key === 'thep' && ratio >= 9) || (key === 'vin' && ratio >= 15),
-        isTrough: (key === 'nh' && ratio <= 16) || (key === 'ck' && ratio <= 8) || (key === 'bds' && ratio <= 8) || (key === 'thep' && ratio <= 4),
-      };
-    };
+    const buildSectorItem = (key: string): SectorItemData => ({
+      total: toB(stats[key].total),
+      buy: 0,
+      sell: 0,
+      ratioPct: toPct(stats[key].total),
+      isClimax: false,
+      isTrough: false,
+    });
 
     return {
       date: dateStr,
       displayDate,
       totalMarket: toB(totalMarketVal),
+      pillarTotal: toB(pillarVal),
       bds: buildSectorItem('bds'),
       nh: buildSectorItem('nh'),
       ck: buildSectorItem('ck'),
@@ -314,6 +305,9 @@ export async function GET(req: NextRequest) {
       }
     }
 
+    // Cờ đỉnh / trũng theo phân vị lịch sử của từng ngành. Phiên đang chạy chưa đủ ngày nên không gắn cờ
+    const thresholds = applyFlowFlags(history.filter((h) => !h.isLive));
+
     let filtered = history;
     if (startDate || endDate) {
       filtered = history.filter((item) => {
@@ -347,13 +341,8 @@ export async function GET(req: NextRequest) {
       latestDate: latest?.date,
       warnings,
       data: sliced,
-      thresholds: {
-        nh: { climax: 30, trough: 16 },
-        ck: { climax: 20, trough: 8 },
-        bds: { climax: 22, trough: 8 },
-        thep: { climax: 9, trough: 4 },
-        vin: { climax: 15, trough: 5 },
-      },
+      thresholds,
+      thresholdNote: 'Đỉnh: từ phân vị 90 trở lên, trũng: từ phân vị 10 trở xuống, so với lịch sử 2 năm của chính ngành.',
     });
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : 'Failed to fetch sector money flow';

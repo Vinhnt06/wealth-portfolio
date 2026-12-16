@@ -55,7 +55,6 @@ export function SectorSessionDetailModal({
             const item = (session as any)[key] as SectorItemData | undefined;
             if (!item) return null;
             const heat = getMoneyFlowHeatStyle(item.ratioPct);
-            const netBuyVal = (item.buy || 0) - (item.sell || 0);
 
             return (
               <div
@@ -78,18 +77,11 @@ export function SectorSessionDetailModal({
                 </div>
 
                 <div className="flex items-center gap-4 text-xs font-mono">
-                  <div className="text-right">
-                    <div className="text-emerald-400">Mua CĐ: {formatVal(item.buy)} Tỷ</div>
-                    <div className="text-rose-400">Bán CĐ: {formatVal(item.sell)} Tỷ</div>
-                  </div>
 
                   <div className="text-right pl-3 border-l border-zinc-800">
                     <span className={`inline-block px-2.5 py-1 rounded text-xs font-bold ${heat.className}`}>
                       {item.ratioPct}%
                     </span>
-                    <div className={`text-[10px] mt-1 ${netBuyVal >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
-                      {netBuyVal >= 0 ? `+${formatVal(netBuyVal)} Tỷ` : `${formatVal(netBuyVal)} Tỷ`}
-                    </div>
                   </div>
                 </div>
               </div>
