@@ -25,6 +25,7 @@ import { RotationCyclePanel } from './RotationCyclePanel';
 import { omoChange } from '../utils/omo';
 import { PLAYBOOK_SECTORS, RS_TOP_N, type PlaybookChip, type RegimeFactor, type RotationResult } from '../utils/rotationCycle';
 import { BuyTimingPanel } from './BuyTimingPanel';
+import { SixFactorsPanel } from './SixFactorsPanel';
 import { CycleShiftPanel } from './CycleShiftPanel';
 import { scorePhases, type CycleInputs, type CyclePhaseKey, type ShiftContext } from '../utils/cyclePhase';
 import macroDatabase from '../data/macroDatabase.json';
@@ -942,6 +943,7 @@ export const EconomicCycleWheel: React.FC<EconomicCycleWheelProps> = ({ onSelect
       {/* ── 0. Quyết định chính (thu gọn 1 thanh) + Tỷ trọng Lợi nhuận × Vốn ── */}
       <div className="space-y-2">
         <BuyTimingPanel />
+        <SixFactorsPanel />
         <CapitalContextPanel />
       </div>
 
