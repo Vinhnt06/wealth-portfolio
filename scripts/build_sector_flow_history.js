@@ -34,25 +34,34 @@ async function fetchCandles(symbol, isIndex = false, fromSec, nowSec) {
  * accumulatedValue tính bằng triệu đồng. UPCOM chưa lấy được nên tổng là HOSE + HNX.
  */
 async function fetchExchangeValues(vciSymbol, count) {
-  try {
-    const res = await fetch('https://trading.vietcap.com.vn/api/chart/OHLCChart/gap-chart', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Referer: 'https://trading.vietcap.com.vn/', 'User-Agent': 'Mozilla/5.0' },
-      body: JSON.stringify({ timeFrame: 'ONE_DAY', symbols: [vciSymbol], to: Math.floor(Date.now() / 1000) + 86400, countBack: count }),
-    });
-    if (!res.ok) return null;
-    const data = await res.json();
-    const item = Array.isArray(data) ? data[0] : null;
-    if (!item || !Array.isArray(item.t) || !Array.isArray(item.accumulatedValue)) return null;
-    const out = new Map();
-    item.t.forEach((ts, i) => {
-      const value = Number(item.accumulatedValue[i]) / 1000;
-      if (value > 0) out.set(new Date(Number(ts) * 1000).toLocaleDateString('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }), value);
-    });
-    return out;
-  } catch (e) {
-    return null;
+  // Vietcap lúc trả lời lúc không khi gọi từ máy chủ GitHub, nên thử lại vài lần
+  for (let attempt = 1; attempt <= 5; attempt++) {
+    try {
+      const res = await fetch('https://trading.vietcap.com.vn/api/chart/OHLCChart/gap-chart', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Referer: 'https://trading.vietcap.com.vn/', 'User-Agent': 'Mozilla/5.0' },
+        body: JSON.stringify({ timeFrame: 'ONE_DAY', symbols: [vciSymbol], to: Math.floor(Date.now() / 1000) + 86400, countBack: count }),
+        signal: AbortSignal.timeout(20000),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        const item = Array.isArray(data) ? data[0] : null;
+        if (item && Array.isArray(item.t) && Array.isArray(item.accumulatedValue)) {
+          const out = new Map();
+          item.t.forEach((ts, i) => {
+            const value = Number(item.accumulatedValue[i]) / 1000;
+            if (value > 0) out.set(new Date(Number(ts) * 1000).toLocaleDateString('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }), value);
+          });
+          if (out.size > 0) return out;
+        }
+      }
+      console.log(`${vciSymbol}: lần ${attempt} chưa có dữ liệu (HTTP ${res.status})`);
+    } catch (e) {
+      console.log(`${vciSymbol}: lần ${attempt} lỗi ${e && e.message ? e.message : e}`);
+    }
+    await new Promise(r => setTimeout(r, attempt * 3000));
   }
+  return null;
 }
 
 async function sleep(ms) {
@@ -81,8 +90,10 @@ async function main() {
     fetchExchangeValues('HNXIndex', sessionsCount + 20),
   ]);
   if (!hoseValues || hoseValues.size === 0) {
-    console.error('Không lấy được giá trị khớp lệnh VN-Index từ Vietcap, dừng để không ghi số ước lượng.');
-    process.exit(1);
+    // Giữ nguyên file lịch sử cũ và thoát êm để các bước sau của workflow (quét Minervini, ghi tín hiệu) vẫn chạy.
+    // Không ghi số ước lượng thay thế; lần chạy sau sẽ dựng lại toàn bộ.
+    console.log('::warning::Không lấy được giá trị khớp lệnh VN-Index từ Vietcap sau nhiều lần thử, giữ nguyên lịch sử dòng tiền ngành cũ.');
+    process.exit(0);
   }
 
   // 2. Fetch all sector tickers
