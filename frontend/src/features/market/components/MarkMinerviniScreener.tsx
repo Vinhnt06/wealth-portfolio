@@ -38,6 +38,8 @@ import { getStockPriceColor } from '../utils/priceColors';
 import { SECTOR_MAPPING, ICB_20_SECTORS } from '../data/sectorMapping';
 import { EconomicCycleWheel } from './EconomicCycleWheel';
 import { MarketStateBanner } from './MarketStateBanner';
+import { PassedByGroupBoard } from './PassedByGroupBoard';
+import type { PassInput } from '../utils/passedByGroup';
 import { isMarketTradingSession } from '../utils/marketHours';
 import financialsDatabase from '../data/financialsDatabase.json';
 
@@ -602,6 +604,20 @@ export const MarkMinerviniScreener: React.FC = () => {
       });
   }, [liveEnrichedItems, sectorSortBy]);
 
+  // Dữ liệu cho bảng "nhóm nào có nhiều mã đạt chuẩn": cùng rổ đã lọc thanh khoản như phần còn lại của Bộ lọc
+  const passInputs = useMemo<PassInput[]>(
+    () =>
+      liveEnrichedItems.map((it) => ({
+        symbol: it.symbol,
+        sector: SECTOR_MAPPING[it.symbol] || it.sector || 'Khác',
+        mktCapT: it.mktCapT || 0,
+        rsRating: it.rsRating,
+        criteriaPassed: it.criteriaPassed ?? 0,
+        changePct: it.changePct,
+      })),
+    [liveEnrichedItems]
+  );
+
   // Summary counts
   const stage2Count = useMemo(() => liveEnrichedItems.filter((x) => x.criteriaPassed === 8).length, [liveEnrichedItems]);
   const nearStage2Count = useMemo(() => liveEnrichedItems.filter((x) => x.criteriaPassed === 7).length, [liveEnrichedItems]);
@@ -724,6 +740,21 @@ export const MarkMinerviniScreener: React.FC = () => {
         onSelectFilter={handleSelectActionFilter}
         onSelectStock={handleSelectStock}
       />
+
+      {/* ── Nhóm nào đang có nhiều mã đạt chuẩn nhất ── */}
+      {mainViewMode !== 'cycle' && (
+        <PassedByGroupBoard
+          items={passInputs}
+          onInspect={handleSelectStock}
+          onFilterSector={(sector) => {
+            setSelectedSector(sector);
+            setMinRs(70);
+            setOnlyStage2(false);
+            setSearchQuery('');
+            setMainViewMode('table');
+          }}
+        />
+      )}
 
       {/* ═══════════════════════════════════════════════════════════════ */}
       {/* VIEW MODE 1: TOP CỔ PHIẾU THEO NHÓM NGÀNH (SECTOR LEADERS)   */}
