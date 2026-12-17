@@ -77,10 +77,23 @@
     "currentPrice": 15.75,
     "calculatedDate": "2026-12-17"
   },
-  "HTN": {
-    "symbol": "HTN",
+  "MSR": {
+    "symbol": "MSR",
     "rsRating": 96,
     "rank": 7,
+    "totalStocks": 193,
+    "rawScore": 0.426,
+    "q1Perf": 18.2,
+    "q2Perf": 40.3,
+    "q3Perf": 12.3,
+    "q4Perf": 123.8,
+    "currentPrice": 51.5,
+    "calculatedDate": "2026-12-17"
+  },
+  "HTN": {
+    "symbol": "HTN",
+    "rsRating": 95,
+    "rank": 8,
     "totalStocks": 193,
     "rawScore": 0.403,
     "q1Perf": 14.1,
@@ -93,7 +106,7 @@
   "AAS": {
     "symbol": "AAS",
     "rsRating": 95,
-    "rank": 8,
+    "rank": 9,
     "totalStocks": 193,
     "rawScore": 0.384,
     "q1Perf": 31.5,
@@ -101,19 +114,6 @@
     "q3Perf": 42.4,
     "q4Perf": 42.4,
     "currentPrice": 12.1,
-    "calculatedDate": "2026-12-17"
-  },
-  "MSR": {
-    "symbol": "MSR",
-    "rsRating": 95,
-    "rank": 9,
-    "totalStocks": 193,
-    "rawScore": 0.354,
-    "q1Perf": 12.2,
-    "q2Perf": 33.2,
-    "q3Perf": 6.7,
-    "q4Perf": 112.5,
-    "currentPrice": 51.5,
     "calculatedDate": "2026-12-17"
   },
   "PCB": {
@@ -870,10 +870,23 @@
     "currentPrice": 17.45,
     "calculatedDate": "2026-12-17"
   },
-  "HAH": {
-    "symbol": "HAH",
+  "VNM": {
+    "symbol": "VNM",
     "rsRating": 65,
     "rank": 68,
+    "totalStocks": 193,
+    "rawScore": -0.073,
+    "q1Perf": -9,
+    "q2Perf": -2.9,
+    "q3Perf": -6.8,
+    "q4Perf": -8.9,
+    "currentPrice": 51.8,
+    "calculatedDate": "2026-12-17"
+  },
+  "HAH": {
+    "symbol": "HAH",
+    "rsRating": 64,
+    "rank": 69,
     "totalStocks": 193,
     "rawScore": -0.073,
     "q1Perf": 0.1,
@@ -886,7 +899,7 @@
   "VHM": {
     "symbol": "VHM",
     "rsRating": 64,
-    "rank": 69,
+    "rank": 70,
     "totalStocks": 193,
     "rawScore": -0.076,
     "q1Perf": -21.5,
@@ -898,8 +911,8 @@
   },
   "QTP": {
     "symbol": "QTP",
-    "rsRating": 64,
-    "rank": 70,
+    "rsRating": 63,
+    "rank": 71,
     "totalStocks": 193,
     "rawScore": -0.079,
     "q1Perf": -2,
@@ -912,7 +925,7 @@
   "MSN": {
     "symbol": "MSN",
     "rsRating": 63,
-    "rank": 71,
+    "rank": 72,
     "totalStocks": 193,
     "rawScore": -0.084,
     "q1Perf": -3.5,
@@ -924,8 +937,8 @@
   },
   "TV2": {
     "symbol": "TV2",
-    "rsRating": 63,
-    "rank": 72,
+    "rsRating": 62,
+    "rank": 73,
     "totalStocks": 193,
     "rawScore": -0.084,
     "q1Perf": 6.2,
@@ -938,7 +951,7 @@
   "MWG": {
     "symbol": "MWG",
     "rsRating": 62,
-    "rank": 73,
+    "rank": 74,
     "totalStocks": 193,
     "rawScore": -0.085,
     "q1Perf": -2.7,
@@ -950,8 +963,8 @@
   },
   "CTG": {
     "symbol": "CTG",
-    "rsRating": 62,
-    "rank": 74,
+    "rsRating": 61,
+    "rank": 75,
     "totalStocks": 193,
     "rawScore": -0.088,
     "q1Perf": -2.1,
@@ -964,7 +977,7 @@
   "ACB": {
     "symbol": "ACB",
     "rsRating": 61,
-    "rank": 75,
+    "rank": 76,
     "totalStocks": 193,
     "rawScore": -0.091,
     "q1Perf": -11,
@@ -976,8 +989,8 @@
   },
   "KBC": {
     "symbol": "KBC",
-    "rsRating": 61,
-    "rank": 76,
+    "rsRating": 60,
+    "rank": 77,
     "totalStocks": 193,
     "rawScore": -0.091,
     "q1Perf": 1.7,
@@ -990,7 +1003,7 @@
   "VHC": {
     "symbol": "VHC",
     "rsRating": 60,
-    "rank": 77,
+    "rank": 78,
     "totalStocks": 193,
     "rawScore": -0.093,
     "q1Perf": -1.6,
@@ -1002,8 +1015,8 @@
   },
   "CTS": {
     "symbol": "CTS",
-    "rsRating": 60,
-    "rank": 78,
+    "rsRating": 59,
+    "rank": 79,
     "totalStocks": 193,
     "rawScore": -0.093,
     "q1Perf": -3.9,
@@ -1016,7 +1029,7 @@
   "MZG": {
     "symbol": "MZG",
     "rsRating": 59,
-    "rank": 79,
+    "rank": 80,
     "totalStocks": 193,
     "rawScore": -0.095,
     "q1Perf": -19.2,
@@ -1028,8 +1041,8 @@
   },
   "DGW": {
     "symbol": "DGW",
-    "rsRating": 59,
-    "rank": 80,
+    "rsRating": 58,
+    "rank": 81,
     "totalStocks": 193,
     "rawScore": -0.096,
     "q1Perf": -14.6,
@@ -1037,19 +1050,6 @@
     "q3Perf": -8.9,
     "q4Perf": -4.5,
     "currentPrice": 38,
-    "calculatedDate": "2026-12-17"
-  },
-  "VNM": {
-    "symbol": "VNM",
-    "rsRating": 58,
-    "rank": 81,
-    "totalStocks": 193,
-    "rawScore": -0.099,
-    "q1Perf": -11.5,
-    "q2Perf": -5.6,
-    "q3Perf": -9.4,
-    "q4Perf": -11.4,
-    "currentPrice": 51.8,
     "calculatedDate": "2026-12-17"
   },
   "HAG": {
@@ -1221,10 +1221,23 @@
     "currentPrice": 23.7,
     "calculatedDate": "2026-12-17"
   },
+  "BVS": {
+    "symbol": "BVS",
+    "rsRating": 51,
+    "rank": 95,
+    "totalStocks": 193,
+    "rawScore": -0.118,
+    "q1Perf": -13.2,
+    "q2Perf": -7.1,
+    "q3Perf": -6.7,
+    "q4Perf": -18.7,
+    "currentPrice": 23.9,
+    "calculatedDate": "2026-12-17"
+  },
   "SSB": {
     "symbol": "SSB",
     "rsRating": 51,
-    "rank": 95,
+    "rank": 96,
     "totalStocks": 193,
     "rawScore": -0.124,
     "q1Perf": -37.6,
@@ -1236,8 +1249,8 @@
   },
   "PPC": {
     "symbol": "PPC",
-    "rsRating": 51,
-    "rank": 96,
+    "rsRating": 50,
+    "rank": 97,
     "totalStocks": 193,
     "rawScore": -0.125,
     "q1Perf": -5.2,
@@ -1249,8 +1262,8 @@
   },
   "VGI": {
     "symbol": "VGI",
-    "rsRating": 50,
-    "rank": 97,
+    "rsRating": 49,
+    "rank": 98,
     "totalStocks": 193,
     "rawScore": -0.126,
     "q1Perf": -13.9,
@@ -1263,7 +1276,7 @@
   "SZC": {
     "symbol": "SZC",
     "rsRating": 49,
-    "rank": 98,
+    "rank": 99,
     "totalStocks": 193,
     "rawScore": -0.127,
     "q1Perf": 7.3,
@@ -1275,8 +1288,8 @@
   },
   "HPG": {
     "symbol": "HPG",
-    "rsRating": 49,
-    "rank": 99,
+    "rsRating": 48,
+    "rank": 100,
     "totalStocks": 193,
     "rawScore": -0.129,
     "q1Perf": -7.7,
@@ -1289,7 +1302,7 @@
   "BSR": {
     "symbol": "BSR",
     "rsRating": 48,
-    "rank": 100,
+    "rank": 101,
     "totalStocks": 193,
     "rawScore": -0.134,
     "q1Perf": -31,
@@ -1301,8 +1314,8 @@
   },
   "VRE": {
     "symbol": "VRE",
-    "rsRating": 48,
-    "rank": 101,
+    "rsRating": 47,
+    "rank": 102,
     "totalStocks": 193,
     "rawScore": -0.134,
     "q1Perf": -9.2,
@@ -1315,7 +1328,7 @@
   "PLC": {
     "symbol": "PLC",
     "rsRating": 47,
-    "rank": 102,
+    "rank": 103,
     "totalStocks": 193,
     "rawScore": -0.137,
     "q1Perf": -1,
@@ -1327,8 +1340,8 @@
   },
   "BSI": {
     "symbol": "BSI",
-    "rsRating": 47,
-    "rank": 103,
+    "rsRating": 46,
+    "rank": 104,
     "totalStocks": 193,
     "rawScore": -0.14,
     "q1Perf": -2.7,
@@ -1341,7 +1354,7 @@
   "EVF": {
     "symbol": "EVF",
     "rsRating": 46,
-    "rank": 104,
+    "rank": 105,
     "totalStocks": 193,
     "rawScore": -0.148,
     "q1Perf": -9.3,
@@ -1353,8 +1366,8 @@
   },
   "AAA": {
     "symbol": "AAA",
-    "rsRating": 46,
-    "rank": 105,
+    "rsRating": 45,
+    "rank": 106,
     "totalStocks": 193,
     "rawScore": -0.148,
     "q1Perf": -14.3,
@@ -1367,7 +1380,7 @@
   "PHR": {
     "symbol": "PHR",
     "rsRating": 45,
-    "rank": 106,
+    "rank": 107,
     "totalStocks": 193,
     "rawScore": -0.149,
     "q1Perf": -12.2,
@@ -1379,8 +1392,8 @@
   },
   "DPG": {
     "symbol": "DPG",
-    "rsRating": 45,
-    "rank": 107,
+    "rsRating": 44,
+    "rank": 108,
     "totalStocks": 193,
     "rawScore": -0.152,
     "q1Perf": 6.6,
@@ -1393,7 +1406,7 @@
   "VOS": {
     "symbol": "VOS",
     "rsRating": 44,
-    "rank": 108,
+    "rank": 109,
     "totalStocks": 193,
     "rawScore": -0.153,
     "q1Perf": -9.5,
@@ -1405,8 +1418,8 @@
   },
   "PVD": {
     "symbol": "PVD",
-    "rsRating": 44,
-    "rank": 109,
+    "rsRating": 43,
+    "rank": 110,
     "totalStocks": 193,
     "rawScore": -0.153,
     "q1Perf": -18.5,
@@ -1414,19 +1427,6 @@
     "q3Perf": -29.6,
     "q4Perf": 6,
     "currentPrice": 15.65,
-    "calculatedDate": "2026-12-17"
-  },
-  "BVS": {
-    "symbol": "BVS",
-    "rsRating": 43,
-    "rank": 110,
-    "totalStocks": 193,
-    "rawScore": -0.153,
-    "q1Perf": -16.7,
-    "q2Perf": -10.8,
-    "q3Perf": -10.5,
-    "q4Perf": -21.9,
-    "currentPrice": 23.9,
     "calculatedDate": "2026-12-17"
   },
   "KAI": {
@@ -2248,10 +2248,23 @@
     "currentPrice": 10.4,
     "calculatedDate": "2026-12-17"
   },
-  "TCM": {
-    "symbol": "TCM",
+  "NLG": {
+    "symbol": "NLG",
     "rsRating": 11,
     "rank": 174,
+    "totalStocks": 193,
+    "rawScore": -0.284,
+    "q1Perf": -20.1,
+    "q2Perf": -28.8,
+    "q3Perf": -29.2,
+    "q4Perf": -43.7,
+    "currentPrice": 19,
+    "calculatedDate": "2026-12-17"
+  },
+  "TCM": {
+    "symbol": "TCM",
+    "rsRating": 10,
+    "rank": 175,
     "totalStocks": 193,
     "rawScore": -0.288,
     "q1Perf": -15.1,
@@ -2264,7 +2277,7 @@
   "DDV": {
     "symbol": "DDV",
     "rsRating": 10,
-    "rank": 175,
+    "rank": 176,
     "totalStocks": 193,
     "rawScore": -0.289,
     "q1Perf": -11.8,
@@ -2272,19 +2285,6 @@
     "q3Perf": -45.9,
     "q4Perf": -35.9,
     "currentPrice": 14.9,
-    "calculatedDate": "2026-12-17"
-  },
-  "NLG": {
-    "symbol": "NLG",
-    "rsRating": 10,
-    "rank": 176,
-    "totalStocks": 193,
-    "rawScore": -0.293,
-    "q1Perf": -21.2,
-    "q2Perf": -29.8,
-    "q3Perf": -30.1,
-    "q4Perf": -44.4,
-    "currentPrice": 19,
     "calculatedDate": "2026-12-17"
   },
   "VSC": {
