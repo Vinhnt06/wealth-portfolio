@@ -3,6 +3,7 @@ import fs from 'fs';
 import path from 'path';
 import lastMinerviniScan from '@/features/market/data/lastMinerviniScan.json';
 import stockDatabase from '@/features/market/data/stockDatabase.json';
+import { buildGroupFlow, type GroupStockInput } from '@/features/market/utils/groupFlow';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -20,6 +21,8 @@ interface StockBaseline {
   price?: number;
   changePct?: number;
   volume?: number;
+  perf1W?: number | null;
+  perf1M?: number | null;
 }
 
 interface RawLiveStock {
@@ -89,6 +92,8 @@ function loadBaselines(): Map<string, StockBaseline> {
       price: item.price || 0,
       changePct: item.changePct || 0,
       volume: item.volume || 0,
+      perf1W: typeof item.perf1W === 'number' ? item.perf1W : null,
+      perf1M: typeof item.perf1M === 'number' ? item.perf1M : null,
     });
   });
 
@@ -207,6 +212,8 @@ export async function GET(req: NextRequest) {
     const filterType = searchParams.get('type') || 'all'; // all, buy, sell, monster
     const sectorFilter = (searchParams.get('sector') || 'all').toLowerCase();
     const limit = parseInt(searchParams.get('limit') || '50', 10);
+    // Bảng nhóm khá nặng, chỉ trả khi Radar yêu cầu (ticker và các nơi khác không cần)
+    const wantGroups = searchParams.get('groups') === '1';
 
     const baselineMap = loadBaselines();
 
@@ -242,6 +249,23 @@ export async function GET(req: NextRequest) {
     }
     elapsedTradingMins = Math.max(15, Math.min(255, elapsedTradingMins));
     const sessionProgressRatio = elapsedTradingMins / 255;
+
+    // Dòng tiền theo nhóm: tính trên toàn bộ mã nền có giá trực tuyến, không phụ thuộc ngưỡng rVol, ngành chọn hay giới hạn số dòng
+    const liveMap = new Map(allLiveStocks.map((l) => [l.symbol, l]));
+    const groupInputs: GroupStockInput[] = [];
+    if (wantGroups && liveMap.size > 0) {
+      baselineMap.forEach((b, sym) => {
+        const l = liveMap.get(sym);
+        if (!l || !(b.mktCapT && b.mktCapT > 0)) return;
+        const price = l.livePrice > 0 ? l.livePrice : b.price || 0;
+        groupInputs.push({
+          symbol: sym, sector: b.sector, mktCapT: b.mktCapT, price, changePct: l.changePct,
+          liveVol: l.liveVol, avgVol20: b.avgVol20, avgVal20B: b.avgVal20B || 0,
+          perf1W: b.perf1W ?? null, perf1M: b.perf1M ?? null,
+        });
+      });
+    }
+    const groupFlow = buildGroupFlow(groupInputs, sessionProgressRatio, isTradingSession);
 
     const surges: any[] = [];
     const seenSymbols = new Set<string>();
@@ -346,6 +370,7 @@ export async function GET(req: NextRequest) {
       isTradingSession,
       sessionProgressPct: Number((sessionProgressRatio * 100).toFixed(0)),
       stats,
+      ...(wantGroups ? { groups: groupFlow.groups, groupUniverse: groupFlow.universe } : {}),
       data: limitedSurges,
     });
   } catch (error: any) {

@@ -18,6 +18,8 @@ import {
   SlidersHorizontal,
 } from '@phosphor-icons/react';
 import { useMarketStore } from '../store/marketStore';
+import type { GroupFlow } from '../utils/groupFlow';
+import { GroupFlowBoard } from './GroupFlowBoard';
 
 interface SurgingStock {
   symbol: string;
@@ -52,6 +54,8 @@ interface RadarData {
     accumulations: number;
     monsterSurges: number;
   };
+  groups?: GroupFlow[];
+  groupUniverse?: number;
   data: SurgingStock[];
 }
 
@@ -78,7 +82,7 @@ export const RealtimeVolumeSurgeRadar: React.FC = () => {
   const fetchRadar = useCallback(async (isBackground = false) => {
     if (!isBackground) setIsLoading(true);
     try {
-      const res = await fetch(`/api/market/volume-surge-radar?minRVol=${minRVol}&sector=${selectedSector}&limit=60`);
+      const res = await fetch(`/api/market/volume-surge-radar?minRVol=${minRVol}&sector=${selectedSector}&limit=60&groups=1`);
       if (res.ok) {
         const json = await res.json();
         if (json.success) {
@@ -262,6 +266,17 @@ export const RealtimeVolumeSurgeRadar: React.FC = () => {
           </span>
         </button>
       </div>
+
+      {/* ── DÒNG TIỀN THEO NHÓM (NGÀNH × VỐN HÓA) ── */}
+      {radarData?.groups && radarData.groups.length > 0 && (
+        <GroupFlowBoard
+          groups={radarData.groups}
+          universe={radarData.groupUniverse ?? 0}
+          sessionProgressPct={radarData.sessionProgressPct}
+          isTradingSession={!!radarData.isTradingSession}
+          onInspect={handleInspectStock}
+        />
+      )}
 
       {/* ── TOOLBAR: FILTERS, SECTOR SELECT & SEARCH ── */}
       <div className="p-4 rounded-2xl bg-zinc-950/90 border border-zinc-800/80 flex flex-wrap items-center justify-between gap-3">
