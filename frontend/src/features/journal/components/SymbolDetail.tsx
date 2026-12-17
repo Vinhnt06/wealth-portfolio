@@ -14,6 +14,7 @@ import { CycleCard } from './CycleCard';
 import { useJournal } from './JournalProvider';
 import { PriceChart, type Level } from './PriceChart';
 import { PlanForm } from './PlanForm';
+import { StopMover } from './StopMover';
 import { SignalBox } from './PositionList';
 import { btnGhost, btnPrimary, Card, Empty, money, pct, price, qty, Stat, tone } from './ui';
 
@@ -37,7 +38,10 @@ export function SymbolDetail({ symbol }: { symbol: string }) {
   const levels = useMemo<Level[]>(() => {
     if (!position) return [];
     const out: Level[] = [{ title: 'Giá vốn', value: position.cycle.avgCost, color: '#e4e4e7' }];
-    if (position.stopLoss) out.push({ title: 'Cắt lỗ', value: position.stopLoss, color: '#f43f5e' });
+    if (position.stopLoss)
+      out.push(position.stopLoss >= position.cycle.avgCost
+        ? { title: 'Bảo vệ lời', value: position.stopLoss, color: '#38bdf8' }
+        : { title: 'Cắt lỗ', value: position.stopLoss, color: '#f43f5e' });
     if (position.target) out.push({ title: 'Mục tiêu', value: position.target, color: '#10b981' });
     return out;
   }, [position]);
@@ -83,6 +87,12 @@ export function SymbolDetail({ symbol }: { symbol: string }) {
               </Card>
               <PlanEditor key={`${symbol}-${position.stopLoss}-${position.target}`} position={position} plan={plans.find((p) => p.symbol === symbol)} />
             </div>
+          )}
+
+          {position && (
+            <Card title="Dời cắt lỗ bảo vệ vốn và lợi nhuận" hint="Giá đi đúng hướng thì dời cắt lỗ lên: về hoà vốn trước, rồi khoá dần phần lời">
+              <StopMover key={`${symbol}-${position.stopLoss}`} position={position} />
+            </Card>
           )}
 
           <Card title="Điểm mua bán trên biểu đồ">

@@ -8,6 +8,7 @@ import type { SignalLevel } from '../utils/signals';
 import { useJournal } from './JournalProvider';
 import { brokenRules, checkCycle, RULES } from '../utils/discipline';
 import { PlanForm } from './PlanForm';
+import { StopMover } from './StopMover';
 import { TargetBar } from './TargetBar';
 import { Modal, money, pct, price, qty, tone } from './ui';
 
@@ -41,7 +42,9 @@ function Discipline({ broken }: { broken: (keyof typeof RULES)[] | null }) {
 export function PositionList() {
   const { positions, plans, openTrade, market, targetRR } = useJournal();
   const [planFor, setPlanFor] = useState<string | null>(null);
+  const [moveFor, setMoveFor] = useState<string | null>(null);
   const editing = positions.find((p) => p.symbol === planFor);
+  const moving = positions.find((p) => p.symbol === moveFor);
   const small = 'flex-1 whitespace-nowrap rounded-lg border border-zinc-800 px-3 py-1.5 text-center text-xs text-zinc-300 hover:border-zinc-600 hover:text-white';
   return (
     <div className="space-y-2">
@@ -65,6 +68,7 @@ export function PositionList() {
             <button type="button" onClick={() => openTrade({ symbol: p.symbol, side: 'SELL' })} className="flex-1 rounded-lg border border-rose-500/30 px-3 py-1.5 text-xs text-rose-300 hover:bg-rose-500/10">Bán</button>
           </div>
           <div className="flex gap-2">
+            <button type="button" onClick={() => setMoveFor(p.symbol)} className={`${small} border-sky-500/30 text-sky-300`}>Dời cắt lỗ ↑</button>
             <button type="button" onClick={() => setPlanFor(p.symbol)} className={small}>Cắt lỗ / mục tiêu</button>
             {p.cycle.trades.length === 1 ? (
               <button type="button" onClick={() => openTrade({ trade: p.cycle.trades[0] })} className={small}>Sửa lệnh</button>
@@ -82,9 +86,14 @@ export function PositionList() {
               ▲ Chưa đặt cắt lỗ và mục tiêu — bấm để đặt, mới thấy được tiến trình và R:R
             </button>
           )}
-          <Discipline broken={market.loading ? null : brokenRules(checkCycle(p.cycle, targetRR, { price: p.price, stopLoss: p.stopLoss }))} />
+          <Discipline broken={market.loading ? null : brokenRules(checkCycle(p.cycle, targetRR, { price: p.price, stopLoss: p.stopLoss }, p.stopMoves))} />
         </div>
       ))}
+      {moving && (
+        <Modal title={`Dời cắt lỗ · ${moving.symbol}`} onClose={() => setMoveFor(null)}>
+          <StopMover position={moving} onDone={() => setMoveFor(null)} />
+        </Modal>
+      )}
       {editing && (
         <Modal title={`Cắt lỗ / mục tiêu · ${editing.symbol}`} onClose={() => setPlanFor(null)}>
           <p className="mb-3 text-xs text-zinc-400">Giá vốn {price(editing.cycle.avgCost)} · giá hiện tại {editing.hasPrice ? price(editing.price) : '—'}</p>

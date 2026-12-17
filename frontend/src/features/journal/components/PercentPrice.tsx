@@ -18,10 +18,12 @@ interface Props {
   base: number | null;
   baseName: string;
   placeholder?: string;
+  /** Đổi khoảng kéo % và các nút nhanh (mặc định theo loại) */
+  range?: { min: number; max: number; quick: number[] };
 }
 
-export function PercentPrice({ kind, label, value, onChange, base, baseName, placeholder }: Props) {
-  const k = KINDS[kind];
+export function PercentPrice({ kind, label, value, onChange, base, baseName, placeholder, range }: Props) {
+  const k = { ...KINDS[kind], ...range };
   const typed = parseNum(value);
   const change = typed && base ? (typed / base - 1) * 100 : null;
   const set = (p: number) => {

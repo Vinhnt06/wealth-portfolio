@@ -3,7 +3,7 @@
  * Không có đăng nhập: xem supabase/migrations/20261214130000_open_trading_journal.sql.
  */
 import { supabase } from '../../../lib/supabase';
-import type { CashFlow, SymbolPlan, Trade, TradeInput } from '../types';
+import type { CashFlow, StopMove, SymbolPlan, Trade, TradeInput } from '../types';
 
 export class JournalError extends Error {
   /** Chưa chạy file SQL tạo bảng */
@@ -51,14 +51,34 @@ async function readAll<T>(table: string, order: string): Promise<T[]> {
   }
 }
 
-export async function loadJournal(): Promise<{ trades: Trade[]; flows: CashFlow[]; plans: SymbolPlan[] }> {
-  const [trades, flows, plans] = await Promise.all([
+interface MoveRow {
+  id: string; symbol: string; move_date: string; from_stop: number | null; to_stop: number; reason: string; note: string; created_at: string;
+}
+
+/** Lịch sử dời cắt lỗ; bảng chưa tạo thì coi như chưa dời lần nào để nhật ký vẫn dùng được */
+async function loadMoves(): Promise<StopMove[]> {
+  try {
+    const rows = await readAll<MoveRow>('journal_stop_moves', 'move_date');
+    return rows.map((r) => ({
+      id: r.id, symbol: r.symbol, date: r.move_date, fromStop: num(r.from_stop), toStop: Number(r.to_stop),
+      reason: r.reason, note: r.note, createdAt: r.created_at,
+    }));
+  } catch (e) {
+    if (e instanceof JournalError && e.missingTables) return [];
+    throw e;
+  }
+}
+
+export async function loadJournal(): Promise<{ trades: Trade[]; flows: CashFlow[]; plans: SymbolPlan[]; moves: StopMove[] }> {
+  const [trades, flows, plans, moves] = await Promise.all([
     readAll<TradeRow>('journal_trades', 'trade_date'),
     readAll<{ id: string; flow_date: string; amount: number; note: string }>('journal_cashflows', 'flow_date'),
     supabase.from('journal_plans').select('symbol, stop_loss, target, note'),
+    loadMoves(),
   ]);
   check(plans.error);
   return {
+    moves,
     trades: trades.map(fromRow),
     flows: flows.map((f) => ({ id: f.id, date: f.flow_date, amount: Number(f.amount), note: f.note })),
     plans: (plans.data ?? []).map((p) => ({ symbol: p.symbol, stopLoss: num(p.stop_loss), target: num(p.target), note: p.note })),
@@ -98,4 +118,15 @@ export async function savePlan(p: SymbolPlan) {
     .from('journal_plans')
     .upsert({ symbol: p.symbol, stop_loss: p.stopLoss, target: p.target, note: p.note, updated_at: new Date().toISOString() }, { onConflict: 'user_id,symbol' });
   check(error);
+}
+
+export async function addStopMove(m: Omit<StopMove, 'id' | 'createdAt'>) {
+  const { error } = await supabase.from('journal_stop_moves').insert({
+    symbol: m.symbol, move_date: m.date, from_stop: m.fromStop, to_stop: m.toStop, reason: m.reason, note: m.note,
+  });
+  check(error);
+}
+
+export async function deleteStopMove(id: string) {
+  check((await supabase.from('journal_stop_moves').delete().eq('id', id)).error);
 }

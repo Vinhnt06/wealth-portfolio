@@ -1,6 +1,7 @@
 /** Chấm kỷ luật theo quy tắc cố định — module thuần. Mỗi quy tắc chỉ chấm khi có đủ dữ liệu. */
 import { sortTrades, type Cycle } from './ledger';
 import { plannedRR } from './rr';
+import type { StopMove } from '../types';
 
 export type RuleKey = 'stop' | 'rr' | 'cut' | 'loosen' | 'average' | 'plan';
 
@@ -34,17 +35,21 @@ function averagedDown(c: Cycle): boolean {
   return false;
 }
 
-/** `now`: giá và cắt lỗ hiện tại, chỉ có với vị thế đang giữ */
-export function checkCycle(c: Cycle, targetRR: number, now?: { price: number; stopLoss: number | null }): Checks {
+/** `now`: giá và cắt lỗ hiện tại, chỉ có với vị thế đang giữ. `moves`: các lần dời cắt lỗ của vòng này */
+export function checkCycle(c: Cycle, targetRR: number, now?: { price: number; stopLoss: number | null }, moves: StopMove[] = []): Checks {
   const out: Checks = { stop: c.initialStop !== null || !!now?.stopLoss, average: !averagedDown(c) };
   const rr = plannedRR(c);
   if (rr !== null) out.rr = rr >= targetRR - 0.05;
 
+  // Cổ tức làm giá điều chỉnh xuống nên dời cắt lỗ theo là đúng
+  const hasDividend = c.trades.some((t) => t.side === 'DIV_CASH' || t.side === 'DIV_STOCK');
+  const movedDown = moves.some((m) => m.fromStop !== null && m.toStop < m.fromStop - 0.001);
+  if (!hasDividend && moves.length) out.loosen = !movedDown;
+
   if (now) {
     if (now.stopLoss) out.cut = now.price > now.stopLoss;
-    // Cổ tức làm giá điều chỉnh xuống nên dời cắt lỗ theo là đúng
-    if (c.initialStop !== null && !c.trades.some((t) => t.side === 'DIV_CASH' || t.side === 'DIV_STOCK'))
-      out.loosen = now.stopLoss !== null && now.stopLoss >= c.initialStop - 0.001;
+    if (c.initialStop !== null && !hasDividend)
+      out.loosen = !movedDown && now.stopLoss !== null && now.stopLoss >= c.initialStop - 0.001;
   } else if (c.rMultiple !== null && c.rMultiple < 0) out.cut = c.rMultiple >= -1.15;
 
   const answered = c.trades.filter((t) => t.side === 'SELL' && t.followedPlan !== null);

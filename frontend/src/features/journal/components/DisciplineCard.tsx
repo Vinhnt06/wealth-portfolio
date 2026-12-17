@@ -5,13 +5,14 @@ import React from 'react';
 import { brokenRules, checkCycle, disciplineSummary, RULES } from '../utils/discipline';
 import type { Cycle } from '../utils/ledger';
 import { useJournal } from './JournalProvider';
+import { movesOf } from '../utils/stopMove';
 import { Card, dmy } from './ui';
 
 export function DisciplineCard({ closed }: { closed: Cycle[] }) {
-  const { positions, targetRR } = useJournal();
+  const { positions, targetRR, moves } = useJournal();
   const items = [
-    ...positions.map((p) => ({ symbol: p.symbol, when: 'đang giữ', checks: checkCycle(p.cycle, targetRR, { price: p.price, stopLoss: p.stopLoss }) })),
-    ...closed.map((c) => ({ symbol: c.symbol, when: `bán ${dmy(c.closeDate!)}`, checks: checkCycle(c, targetRR) })),
+    ...positions.map((p) => ({ symbol: p.symbol, when: 'đang giữ', checks: checkCycle(p.cycle, targetRR, { price: p.price, stopLoss: p.stopLoss }, p.stopMoves) })),
+    ...closed.map((c) => ({ symbol: c.symbol, when: `bán ${dmy(c.closeDate!)}`, checks: checkCycle(c, targetRR, undefined, movesOf(moves, c.symbol, c.openDate, c.closeDate)) })),
   ];
   const { rules, score } = disciplineSummary(items);
   const broken = items.flatMap((i) => brokenRules(i.checks).map((k) => `${i.symbol} (${i.when}): ${RULES[k].broken}`));

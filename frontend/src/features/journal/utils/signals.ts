@@ -21,6 +21,8 @@ export interface SignalInput {
   price: number;
   avgCost: number;
   stopLoss: number | null;
+  /** Cắt lỗ đặt lần đầu, để tính 1R */
+  initialStop?: number | null;
   target: number | null;
   /** Tỷ trọng trong danh mục cổ phiếu, % */
   weightPct: number;
@@ -47,19 +49,28 @@ export function dailySignal(i: SignalInput): DailySignal {
   const watch: [string, string][] = [];
   const notes: string[] = [];
 
-  if (i.stopLoss && i.price <= i.stopLoss) act.push(['Đã thủng cắt lỗ', `Giá ${k(i.price)} ≤ cắt lỗ ${k(i.stopLoss)} bạn đặt`]);
+  const locked = !!i.stopLoss && i.stopLoss >= i.avgCost;
+  if (i.stopLoss && i.price <= i.stopLoss)
+    act.push(locked
+      ? ['Chạm mức bảo vệ lời', `Giá ${k(i.price)} ≤ ${k(i.stopLoss)}: bán để giữ phần lời đã khoá`]
+      : ['Đã thủng cắt lỗ', `Giá ${k(i.price)} ≤ cắt lỗ ${k(i.stopLoss)} bạn đặt`]);
   else if (pnlPct <= -MAX_LOSS_PCT) act.push(['Lỗ vượt giới hạn', `Đang lỗ ${k(-pnlPct)}%, quá mức ${MAX_LOSS_PCT}%`]);
 
   if (i.stState === 'OUT' || i.stState === 'STOPPED') act.push(['Xu hướng ngày đã gãy', 'SuperTrend ngày không còn xu hướng tăng']);
 
   if (i.target && i.price >= i.target) watch.push(['Đã đạt mục tiêu', `Giá ${k(i.price)} ≥ mục tiêu ${k(i.target)}: xem lại kế hoạch chốt`]);
   if (i.stopLoss && i.price > i.stopLoss && (i.price / i.stopLoss - 1) * 100 <= NEAR_STOP_PCT)
-    watch.push(['Sát cắt lỗ', `Cách cắt lỗ ${k(i.stopLoss)} chỉ ${k((i.price / i.stopLoss - 1) * 100)}%`]);
+    watch.push([locked ? 'Sát mức bảo vệ lời' : 'Sát cắt lỗ', `Cách ${locked ? 'mức bảo vệ' : 'cắt lỗ'} ${k(i.stopLoss)} chỉ ${k((i.price / i.stopLoss - 1) * 100)}%`]);
   if (i.target && i.price < i.target && (i.target / i.price - 1) * 100 <= NEAR_TARGET_PCT)
     watch.push(['Gần mục tiêu', `Còn ${k((i.target / i.price - 1) * 100)}% tới mục tiêu ${k(i.target)}`]);
   const risk = i.stopLoss && i.stopLoss < i.avgCost ? i.avgCost - i.stopLoss : null;
-  if (risk && i.price - i.avgCost >= risk && !(i.target && i.price >= i.target))
-    watch.push(['Đã lãi 1R', 'Cân nhắc dời cắt lỗ về giá vốn để không lãi thành lỗ']);
+  // 1R tính theo cắt lỗ đặt lần đầu; chưa có thì theo cắt lỗ hiện tại
+  const r0 = i.initialStop && i.initialStop < i.avgCost ? i.avgCost - i.initialStop : risk;
+  const gain = i.price - i.avgCost;
+  if (r0 && i.stopLoss && !(i.target && i.price >= i.target)) {
+    if (gain >= 2 * r0 && i.stopLoss < i.avgCost + r0 - 0.001) watch.push(['Đã lãi 2R', 'Cân nhắc dời cắt lỗ lên khoá ít nhất 1R lời']);
+    else if (gain >= r0 && !locked) watch.push(['Đã lãi 1R', 'Cân nhắc dời cắt lỗ về hoà vốn để không lãi thành lỗ']);
+  }
   if (i.ma50 && i.price < i.ma50) watch.push(['Dưới MA50', `Giá dưới đường trung bình 50 phiên (${k(i.ma50)})`]);
   if (i.positions > 1 && i.weightPct > BIG_WEIGHT_PCT) watch.push(['Tỷ trọng lớn', `Chiếm ${Math.round(i.weightPct)}% danh mục`]);
 

@@ -37,6 +37,19 @@ export interface CashFlow {
   note: string;
 }
 
+/** Một lần dời cắt lỗ (giá nghìn đồng) */
+export interface StopMove {
+  id: string;
+  symbol: string;
+  /** YYYY-MM-DD */
+  date: string;
+  fromStop: number | null;
+  toStop: number;
+  reason: string;
+  note: string;
+  createdAt: string;
+}
+
 /** Kế hoạch đang áp dụng cho mã đang giữ (dời được theo thời gian) */
 export interface SymbolPlan {
   symbol: string;
