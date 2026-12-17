@@ -1,7 +1,7 @@
 {
   "success": true,
-  "scannedAt": 1797523435847,
-  "scannedAtText": "23:03:34 17/12/2026",
+  "scannedAt": 1797525398120,
+  "scannedAtText": "23:36:20 17/12/2026",
   "session": "AFTERNOON",
   "sessionLabel": "Phiên Chiều (15:00)",
   "rulesVersion": 2,
@@ -34,6 +34,11 @@
       "ret3M": -75.89
     },
     {
+      "symbol": "VTP",
+      "sector": "Vận tải",
+      "ret3M": -14.77
+    },
+    {
       "symbol": "VTO",
       "sector": "Vận tải",
       "ret3M": -3.79
@@ -42,11 +47,6 @@
       "symbol": "VTD",
       "sector": "Dịch vụ tiêu dùng",
       "ret3M": -33.33
-    },
-    {
-      "symbol": "VTP",
-      "sector": "Vận tải",
-      "ret3M": -14.77
     },
     {
       "symbol": "VSF",
@@ -74,54 +74,9 @@
       "ret3M": -13.83
     },
     {
-      "symbol": "VNM",
-      "sector": "Thực phẩm, đồ uống",
-      "ret3M": -9.01
-    },
-    {
-      "symbol": "VND",
-      "sector": "Dịch vụ tài chính",
-      "ret3M": -12.5
-    },
-    {
-      "symbol": "VLC",
-      "sector": "Thực phẩm, đồ uống",
-      "ret3M": -11.97
-    },
-    {
-      "symbol": "VLB",
-      "sector": "Hàng hóa công nghiệp",
-      "ret3M": 7.81
-    },
-    {
-      "symbol": "VHM",
-      "sector": "Bất động sản",
-      "ret3M": -21.55
-    },
-    {
-      "symbol": "VIC",
-      "sector": "Bất động sản",
-      "ret3M": 1.08
-    },
-    {
       "symbol": "VMS",
       "sector": "Vận tải",
       "ret3M": -39.42
-    },
-    {
-      "symbol": "VJC",
-      "sector": "Vận tải",
-      "ret3M": 3.88
-    },
-    {
-      "symbol": "VIW",
-      "sector": "Hàng hóa công nghiệp",
-      "ret3M": -26.07
-    },
-    {
-      "symbol": "VIX",
-      "sector": "Dịch vụ tài chính",
-      "ret3M": -9.13
     },
     {
       "symbol": "VIB",
@@ -129,24 +84,24 @@
       "ret3M": -4.41
     },
     {
-      "symbol": "VPL",
-      "sector": "Dịch vụ tiêu dùng",
-      "ret3M": 13.67
-    },
-    {
-      "symbol": "VPI",
-      "sector": "Bất động sản",
-      "ret3M": 9.83
-    },
-    {
       "symbol": "VPB",
       "sector": "Ngân hàng",
       "ret3M": -8.4
     },
     {
-      "symbol": "VOS",
-      "sector": "Vận tải",
-      "ret3M": -9.46
+      "symbol": "VLB",
+      "sector": "Hàng hóa công nghiệp",
+      "ret3M": 7.81
+    },
+    {
+      "symbol": "VPL",
+      "sector": "Dịch vụ tiêu dùng",
+      "ret3M": 13.67
+    },
+    {
+      "symbol": "VND",
+      "sector": "Dịch vụ tài chính",
+      "ret3M": -12.5
     },
     {
       "symbol": "VNZ",
@@ -154,19 +109,49 @@
       "ret3M": 0.19
     },
     {
-      "symbol": "VGC",
+      "symbol": "VIC",
       "sector": "Bất động sản",
-      "ret3M": -3.09
+      "ret3M": 1.08
     },
     {
-      "symbol": "VC7",
-      "sector": "Hàng hóa công nghiệp",
-      "ret3M": -7.14
+      "symbol": "VOS",
+      "sector": "Vận tải",
+      "ret3M": -9.46
     },
     {
-      "symbol": "VHC",
+      "symbol": "VLC",
       "sector": "Thực phẩm, đồ uống",
-      "ret3M": -1.55
+      "ret3M": -11.97
+    },
+    {
+      "symbol": "VJC",
+      "sector": "Vận tải",
+      "ret3M": 3.88
+    },
+    {
+      "symbol": "VIX",
+      "sector": "Dịch vụ tài chính",
+      "ret3M": -9.13
+    },
+    {
+      "symbol": "VPI",
+      "sector": "Bất động sản",
+      "ret3M": 9.83
+    },
+    {
+      "symbol": "VHM",
+      "sector": "Bất động sản",
+      "ret3M": -21.55
+    },
+    {
+      "symbol": "VNM",
+      "sector": "Thực phẩm, đồ uống",
+      "ret3M": -9.01
+    },
+    {
+      "symbol": "VIW",
+      "sector": "Hàng hóa công nghiệp",
+      "ret3M": -26.07
     },
     {
       "symbol": "VGT",
@@ -174,24 +159,29 @@
       "ret3M": -2.73
     },
     {
+      "symbol": "VFS",
+      "sector": "Dịch vụ tài chính",
+      "ret3M": -15.69
+    },
+    {
+      "symbol": "VGC",
+      "sector": "Bất động sản",
+      "ret3M": -3.09
+    },
+    {
       "symbol": "VEA",
       "sector": "Ô tô, linh kiện",
       "ret3M": -2.32
     },
     {
-      "symbol": "VGI",
-      "sector": "Viễn thông",
-      "ret3M": -13.93
+      "symbol": "VGP",
+      "sector": "Vận tải",
+      "ret3M": 8.91
     },
     {
-      "symbol": "VCP",
-      "sector": "Tiện ích",
-      "ret3M": 53.98
-    },
-    {
-      "symbol": "VFS",
-      "sector": "Dịch vụ tài chính",
-      "ret3M": -15.69
+      "symbol": "VGR",
+      "sector": "Vận tải",
+      "ret3M": 23.84
     },
     {
       "symbol": "VGS",
@@ -199,9 +189,14 @@
       "ret3M": 18.18
     },
     {
-      "symbol": "VDS",
-      "sector": "Dịch vụ tài chính",
-      "ret3M": -15.74
+      "symbol": "VGI",
+      "sector": "Viễn thông",
+      "ret3M": -13.93
+    },
+    {
+      "symbol": "VC7",
+      "sector": "Hàng hóa công nghiệp",
+      "ret3M": -7.14
     },
     {
       "symbol": "VCG",
@@ -209,14 +204,29 @@
       "ret3M": -6.6
     },
     {
+      "symbol": "VHC",
+      "sector": "Thực phẩm, đồ uống",
+      "ret3M": -1.55
+    },
+    {
+      "symbol": "VCI",
+      "sector": "Dịch vụ tài chính",
+      "ret3M": -15.5
+    },
+    {
       "symbol": "VCB",
       "sector": "Ngân hàng",
       "ret3M": -21.79
     },
     {
-      "symbol": "VGP",
-      "sector": "Vận tải",
-      "ret3M": 8.91
+      "symbol": "VCP",
+      "sector": "Tiện ích",
+      "ret3M": 53.98
+    },
+    {
+      "symbol": "VDS",
+      "sector": "Dịch vụ tài chính",
+      "ret3M": -15.74
     },
     {
       "symbol": "VCK",
@@ -229,14 +239,14 @@
       "ret3M": -2.94
     },
     {
-      "symbol": "VCI",
-      "sector": "Dịch vụ tài chính",
-      "ret3M": -15.5
+      "symbol": "TTA",
+      "sector": "Tiện ích",
+      "ret3M": -8.52
     },
     {
-      "symbol": "VGR",
-      "sector": "Vận tải",
-      "ret3M": 23.84
+      "symbol": "TVS",
+      "sector": "Dịch vụ tài chính",
+      "ret3M": -27.62
     },
     {
       "symbol": "VAB",
@@ -249,11 +259,6 @@
       "ret3M": 22.48
     },
     {
-      "symbol": "TVS",
-      "sector": "Dịch vụ tài chính",
-      "ret3M": -27.62
-    },
-    {
       "symbol": "TVN",
       "sector": "Nguyên vật liệu",
       "ret3M": 0
@@ -264,19 +269,9 @@
       "ret3M": 6.18
     },
     {
-      "symbol": "TTA",
-      "sector": "Tiện ích",
-      "ret3M": -8.52
-    },
-    {
-      "symbol": "TMB",
+      "symbol": "TRC",
       "sector": "Nguyên vật liệu",
-      "ret3M": 62.11
-    },
-    {
-      "symbol": "TNI",
-      "sector": "Nguyên vật liệu",
-      "ret3M": -21.14
+      "ret3M": -13.07
     },
     {
       "symbol": "TNG",
@@ -284,19 +279,14 @@
       "ret3M": 3.49
     },
     {
-      "symbol": "TRC",
-      "sector": "Nguyên vật liệu",
-      "ret3M": -13.07
-    },
-    {
-      "symbol": "TLD",
-      "sector": "Hàng hóa công nghiệp",
-      "ret3M": 1.29
-    },
-    {
       "symbol": "TNT",
       "sector": "Bất động sản",
       "ret3M": -12.21
+    },
+    {
+      "symbol": "TNI",
+      "sector": "Nguyên vật liệu",
+      "ret3M": -21.14
     },
     {
       "symbol": "TOS",
@@ -304,9 +294,9 @@
       "ret3M": -14.22
     },
     {
-      "symbol": "TLG",
-      "sector": "Hàng tiêu dùng",
-      "ret3M": 1.66
+      "symbol": "THD",
+      "sector": "Hàng hóa công nghiệp",
+      "ret3M": -55.51
     },
     {
       "symbol": "TIG",
@@ -314,14 +304,9 @@
       "ret3M": -54.39
     },
     {
-      "symbol": "TNC",
-      "sector": "Nguyên vật liệu",
-      "ret3M": 109.55
-    },
-    {
-      "symbol": "TIN",
-      "sector": "Dịch vụ tài chính",
-      "ret3M": 0.93
+      "symbol": "TLG",
+      "sector": "Hàng tiêu dùng",
+      "ret3M": 1.66
     },
     {
       "symbol": "TPB",
@@ -329,39 +314,29 @@
       "ret3M": 2.62
     },
     {
-      "symbol": "THD",
+      "symbol": "TLD",
       "sector": "Hàng hóa công nghiệp",
-      "ret3M": -55.51
+      "ret3M": 1.29
+    },
+    {
+      "symbol": "TNC",
+      "sector": "Nguyên vật liệu",
+      "ret3M": 109.55
+    },
+    {
+      "symbol": "TMB",
+      "sector": "Nguyên vật liệu",
+      "ret3M": 62.11
+    },
+    {
+      "symbol": "TIN",
+      "sector": "Dịch vụ tài chính",
+      "ret3M": 0.93
     },
     {
       "symbol": "TCM",
       "sector": "Hàng tiêu dùng",
       "ret3M": -15.12
-    },
-    {
-      "symbol": "TCH",
-      "sector": "Bất động sản",
-      "ret3M": 0.42
-    },
-    {
-      "symbol": "TDP",
-      "sector": "Nguyên vật liệu",
-      "ret3M": -9.9
-    },
-    {
-      "symbol": "TCX",
-      "sector": "Dịch vụ tài chính",
-      "ret3M": -12.7
-    },
-    {
-      "symbol": "TCO",
-      "sector": "Vận tải",
-      "ret3M": 0.47
-    },
-    {
-      "symbol": "SZC",
-      "sector": "Bất động sản",
-      "ret3M": 7.28
     },
     {
       "symbol": "TAB",
@@ -374,19 +349,39 @@
       "ret3M": 4.87
     },
     {
-      "symbol": "TCB",
-      "sector": "Ngân hàng",
-      "ret3M": -3.18
-    },
-    {
       "symbol": "TCD",
       "sector": "Hàng hóa công nghiệp",
       "ret3M": -70.8
     },
     {
-      "symbol": "SSI",
+      "symbol": "TDP",
+      "sector": "Nguyên vật liệu",
+      "ret3M": -9.9
+    },
+    {
+      "symbol": "SZC",
+      "sector": "Bất động sản",
+      "ret3M": 7.28
+    },
+    {
+      "symbol": "TCX",
       "sector": "Dịch vụ tài chính",
-      "ret3M": -14.25
+      "ret3M": -12.7
+    },
+    {
+      "symbol": "TCO",
+      "sector": "Vận tải",
+      "ret3M": 0.47
+    },
+    {
+      "symbol": "TCB",
+      "sector": "Ngân hàng",
+      "ret3M": -3.18
+    },
+    {
+      "symbol": "TCH",
+      "sector": "Bất động sản",
+      "ret3M": 0.42
     },
     {
       "symbol": "STB",
@@ -394,9 +389,9 @@
       "ret3M": -11.13
     },
     {
-      "symbol": "SSB",
-      "sector": "Ngân hàng",
-      "ret3M": -37.55
+      "symbol": "SSI",
+      "sector": "Dịch vụ tài chính",
+      "ret3M": -14.25
     },
     {
       "symbol": "SPV",
@@ -404,29 +399,9 @@
       "ret3M": 69.03
     },
     {
-      "symbol": "SJD",
-      "sector": "Tiện ích",
-      "ret3M": -4.94
-    },
-    {
-      "symbol": "SJE",
-      "sector": "Hàng hóa công nghiệp",
-      "ret3M": -30
-    },
-    {
-      "symbol": "SHI",
-      "sector": "Hàng tiêu dùng",
-      "ret3M": 3.11
-    },
-    {
-      "symbol": "SJS",
-      "sector": "Bất động sản",
-      "ret3M": -11.35
-    },
-    {
-      "symbol": "SIP",
-      "sector": "Bất động sản",
-      "ret3M": -4.11
+      "symbol": "SSB",
+      "sector": "Ngân hàng",
+      "ret3M": -37.55
     },
     {
       "symbol": "SHS",
@@ -439,9 +414,34 @@
       "ret3M": -13.14
     },
     {
-      "symbol": "SCG",
+      "symbol": "SJS",
+      "sector": "Bất động sản",
+      "ret3M": -11.35
+    },
+    {
+      "symbol": "SHI",
+      "sector": "Hàng tiêu dùng",
+      "ret3M": 3.11
+    },
+    {
+      "symbol": "SJE",
       "sector": "Hàng hóa công nghiệp",
-      "ret3M": 0.15
+      "ret3M": -30
+    },
+    {
+      "symbol": "SJD",
+      "sector": "Tiện ích",
+      "ret3M": -4.94
+    },
+    {
+      "symbol": "SIP",
+      "sector": "Bất động sản",
+      "ret3M": -4.11
+    },
+    {
+      "symbol": "SAS",
+      "sector": "Vận tải",
+      "ret3M": -7.83
     },
     {
       "symbol": "SBG",
@@ -454,6 +454,26 @@
       "ret3M": -16.75
     },
     {
+      "symbol": "SGB",
+      "sector": "Ngân hàng",
+      "ret3M": 21.54
+    },
+    {
+      "symbol": "SCL",
+      "sector": "Hàng hóa công nghiệp",
+      "ret3M": 5.83
+    },
+    {
+      "symbol": "SAM",
+      "sector": "Hàng hóa công nghiệp",
+      "ret3M": -2.1
+    },
+    {
+      "symbol": "SCG",
+      "sector": "Hàng hóa công nghiệp",
+      "ret3M": 0.15
+    },
+    {
       "symbol": "SCS",
       "sector": "Vận tải",
       "ret3M": -13.73
@@ -464,39 +484,19 @@
       "ret3M": -11.63
     },
     {
-      "symbol": "SCL",
-      "sector": "Hàng hóa công nghiệp",
-      "ret3M": 5.83
-    },
-    {
       "symbol": "SBT",
       "sector": "Thực phẩm, đồ uống",
       "ret3M": -7.76
     },
     {
-      "symbol": "SGB",
-      "sector": "Ngân hàng",
-      "ret3M": 21.54
+      "symbol": "PVL",
+      "sector": "Bất động sản",
+      "ret3M": -27.59
     },
     {
-      "symbol": "SAM",
-      "sector": "Hàng hóa công nghiệp",
-      "ret3M": -2.1
-    },
-    {
-      "symbol": "SAS",
-      "sector": "Vận tải",
-      "ret3M": -7.83
-    },
-    {
-      "symbol": "RYG",
-      "sector": "Hàng hóa công nghiệp",
-      "ret3M": -30.3
-    },
-    {
-      "symbol": "QTC",
-      "sector": "Hàng hóa công nghiệp",
-      "ret3M": 85.36
+      "symbol": "PVB",
+      "sector": "Năng lượng",
+      "ret3M": -29.58
     },
     {
       "symbol": "PVX",
@@ -504,9 +504,9 @@
       "ret3M": -26.32
     },
     {
-      "symbol": "QTP",
-      "sector": "Tiện ích",
-      "ret3M": -2.04
+      "symbol": "QCG",
+      "sector": "Bất động sản",
+      "ret3M": -1.98
     },
     {
       "symbol": "PVD",
@@ -514,24 +514,14 @@
       "ret3M": -18.49
     },
     {
-      "symbol": "PVS",
-      "sector": "Năng lượng",
-      "ret3M": -20.42
+      "symbol": "RYG",
+      "sector": "Hàng hóa công nghiệp",
+      "ret3M": -30.3
     },
     {
       "symbol": "SAB",
       "sector": "Thực phẩm, đồ uống",
       "ret3M": -1.92
-    },
-    {
-      "symbol": "QCG",
-      "sector": "Bất động sản",
-      "ret3M": -1.98
-    },
-    {
-      "symbol": "REE",
-      "sector": "Tiện ích",
-      "ret3M": -3.61
     },
     {
       "symbol": "QNS",
@@ -544,9 +534,24 @@
       "ret3M": -12.43
     },
     {
-      "symbol": "PVT",
-      "sector": "Vận tải",
-      "ret3M": -19.96
+      "symbol": "REE",
+      "sector": "Tiện ích",
+      "ret3M": -3.61
+    },
+    {
+      "symbol": "PVS",
+      "sector": "Năng lượng",
+      "ret3M": -20.42
+    },
+    {
+      "symbol": "QTC",
+      "sector": "Hàng hóa công nghiệp",
+      "ret3M": 85.36
+    },
+    {
+      "symbol": "QTP",
+      "sector": "Tiện ích",
+      "ret3M": -2.04
     },
     {
       "symbol": "PVC",
@@ -554,14 +559,39 @@
       "ret3M": -25.98
     },
     {
-      "symbol": "PVB",
-      "sector": "Năng lượng",
-      "ret3M": -29.58
+      "symbol": "PVT",
+      "sector": "Vận tải",
+      "ret3M": -19.96
     },
     {
-      "symbol": "PVL",
-      "sector": "Bất động sản",
-      "ret3M": -27.59
+      "symbol": "POW",
+      "sector": "Tiện ích",
+      "ret3M": 1.98
+    },
+    {
+      "symbol": "PSD",
+      "sector": "Phân phối, bán lẻ",
+      "ret3M": 9.57
+    },
+    {
+      "symbol": "PLX",
+      "sector": "Năng lượng",
+      "ret3M": -21.79
+    },
+    {
+      "symbol": "PNJ",
+      "sector": "Phân phối, bán lẻ",
+      "ret3M": -59.73
+    },
+    {
+      "symbol": "PTB",
+      "sector": "Hàng hóa công nghiệp",
+      "ret3M": -3.52
+    },
+    {
+      "symbol": "PPC",
+      "sector": "Tiện ích",
+      "ret3M": -5.16
     },
     {
       "symbol": "PSI",
@@ -574,69 +604,14 @@
       "ret3M": 0
     },
     {
-      "symbol": "POW",
-      "sector": "Tiện ích",
-      "ret3M": 1.98
+      "symbol": "PCB",
+      "sector": "Dịch vụ tài chính",
+      "ret3M": 34.44
     },
     {
-      "symbol": "PPC",
-      "sector": "Tiện ích",
-      "ret3M": -5.16
-    },
-    {
-      "symbol": "PSD",
-      "sector": "Phân phối, bán lẻ",
-      "ret3M": 9.57
-    },
-    {
-      "symbol": "PNJ",
-      "sector": "Phân phối, bán lẻ",
-      "ret3M": -59.73
-    },
-    {
-      "symbol": "PLX",
-      "sector": "Năng lượng",
-      "ret3M": -21.79
-    },
-    {
-      "symbol": "PTB",
-      "sector": "Hàng hóa công nghiệp",
-      "ret3M": -3.52
-    },
-    {
-      "symbol": "ODE",
-      "sector": "Truyền thông, giải trí",
-      "ret3M": -1.1
-    },
-    {
-      "symbol": "PGB",
-      "sector": "Ngân hàng",
-      "ret3M": -1.02
-    },
-    {
-      "symbol": "PIA",
-      "sector": "Phần mềm",
-      "ret3M": -9.4
-    },
-    {
-      "symbol": "PAN",
-      "sector": "Thực phẩm, đồ uống",
-      "ret3M": -9.41
-    },
-    {
-      "symbol": "PHR",
-      "sector": "Nguyên vật liệu",
-      "ret3M": -12.2
-    },
-    {
-      "symbol": "PET",
-      "sector": "Phân phối, bán lẻ",
-      "ret3M": 38.3
-    },
-    {
-      "symbol": "PHP",
-      "sector": "Vận tải",
-      "ret3M": -5.48
+      "symbol": "OGC",
+      "sector": "Bất động sản",
+      "ret3M": -4.72
     },
     {
       "symbol": "PCH",
@@ -644,19 +619,29 @@
       "ret3M": -1.62
     },
     {
-      "symbol": "OIL",
-      "sector": "Năng lượng",
-      "ret3M": -25.69
-    },
-    {
       "symbol": "PDR",
       "sector": "Bất động sản",
       "ret3M": -10.43
     },
     {
-      "symbol": "PAC",
-      "sector": "Hàng hóa công nghiệp",
-      "ret3M": -1.38
+      "symbol": "PET",
+      "sector": "Phân phối, bán lẻ",
+      "ret3M": 38.3
+    },
+    {
+      "symbol": "PGB",
+      "sector": "Ngân hàng",
+      "ret3M": -1.02
+    },
+    {
+      "symbol": "PAN",
+      "sector": "Thực phẩm, đồ uống",
+      "ret3M": -9.41
+    },
+    {
+      "symbol": "PIA",
+      "sector": "Phần mềm",
+      "ret3M": -9.4
     },
     {
       "symbol": "ORS",
@@ -669,69 +654,34 @@
       "ret3M": -1.04
     },
     {
+      "symbol": "PAC",
+      "sector": "Hàng hóa công nghiệp",
+      "ret3M": -1.38
+    },
+    {
       "symbol": "PC1",
       "sector": "Tiện ích",
       "ret3M": 0.11
     },
     {
-      "symbol": "PCB",
-      "sector": "Dịch vụ tài chính",
-      "ret3M": 34.44
-    },
-    {
-      "symbol": "OGC",
-      "sector": "Bất động sản",
-      "ret3M": -4.72
-    },
-    {
-      "symbol": "NDN",
-      "sector": "Bất động sản",
-      "ret3M": -12.15
-    },
-    {
-      "symbol": "NVB",
-      "sector": "Ngân hàng",
-      "ret3M": 44.53
-    },
-    {
-      "symbol": "NVL",
-      "sector": "Bất động sản",
-      "ret3M": -21.32
-    },
-    {
-      "symbol": "NRC",
-      "sector": "Bất động sản",
-      "ret3M": -30.43
-    },
-    {
-      "symbol": "NKG",
+      "symbol": "PHR",
       "sector": "Nguyên vật liệu",
-      "ret3M": 4.65
+      "ret3M": -12.2
     },
     {
-      "symbol": "NTL",
-      "sector": "Bất động sản",
-      "ret3M": -7.14
-    },
-    {
-      "symbol": "OCB",
-      "sector": "Ngân hàng",
-      "ret3M": -1.9
-    },
-    {
-      "symbol": "NCT",
+      "symbol": "PHP",
       "sector": "Vận tải",
-      "ret3M": -9.6
+      "ret3M": -5.48
     },
     {
-      "symbol": "NT2",
-      "sector": "Tiện ích",
-      "ret3M": 14.09
+      "symbol": "ODE",
+      "sector": "Truyền thông, giải trí",
+      "ret3M": -1.1
     },
     {
-      "symbol": "NNC",
-      "sector": "Hàng hóa công nghiệp",
-      "ret3M": 19.47
+      "symbol": "OIL",
+      "sector": "Năng lượng",
+      "ret3M": -25.69
     },
     {
       "symbol": "NLG",
@@ -744,34 +694,59 @@
       "ret3M": 1.76
     },
     {
+      "symbol": "NT2",
+      "sector": "Tiện ích",
+      "ret3M": 14.09
+    },
+    {
+      "symbol": "NVL",
+      "sector": "Bất động sản",
+      "ret3M": -21.32
+    },
+    {
+      "symbol": "NCT",
+      "sector": "Vận tải",
+      "ret3M": -9.6
+    },
+    {
+      "symbol": "OCB",
+      "sector": "Ngân hàng",
+      "ret3M": -1.9
+    },
+    {
       "symbol": "NTP",
       "sector": "Nguyên vật liệu",
       "ret3M": 5.14
     },
     {
-      "symbol": "MSR",
-      "sector": "Nguyên vật liệu",
-      "ret3M": 18.17
+      "symbol": "NNC",
+      "sector": "Hàng hóa công nghiệp",
+      "ret3M": 19.47
     },
     {
-      "symbol": "MSH",
-      "sector": "Hàng tiêu dùng",
-      "ret3M": 8.4
+      "symbol": "NRC",
+      "sector": "Bất động sản",
+      "ret3M": -30.43
     },
     {
-      "symbol": "MWG",
-      "sector": "Phân phối, bán lẻ",
-      "ret3M": -2.73
-    },
-    {
-      "symbol": "MSN",
-      "sector": "Thực phẩm, đồ uống",
-      "ret3M": -3.51
-    },
-    {
-      "symbol": "NAB",
+      "symbol": "NVB",
       "sector": "Ngân hàng",
-      "ret3M": 3.75
+      "ret3M": 44.53
+    },
+    {
+      "symbol": "NDN",
+      "sector": "Bất động sản",
+      "ret3M": -12.15
+    },
+    {
+      "symbol": "NTL",
+      "sector": "Bất động sản",
+      "ret3M": -7.14
+    },
+    {
+      "symbol": "NKG",
+      "sector": "Nguyên vật liệu",
+      "ret3M": 4.65
     },
     {
       "symbol": "MZG",
@@ -779,9 +754,29 @@
       "ret3M": -19.23
     },
     {
-      "symbol": "MSB",
-      "sector": "Ngân hàng",
-      "ret3M": 31.91
+      "symbol": "MST",
+      "sector": "Hàng hóa công nghiệp",
+      "ret3M": -16.84
+    },
+    {
+      "symbol": "MSR",
+      "sector": "Nguyên vật liệu",
+      "ret3M": 18.17
+    },
+    {
+      "symbol": "NAG",
+      "sector": "Hàng tiêu dùng",
+      "ret3M": 17.19
+    },
+    {
+      "symbol": "MSH",
+      "sector": "Hàng tiêu dùng",
+      "ret3M": 8.4
+    },
+    {
+      "symbol": "MML",
+      "sector": "Thực phẩm, đồ uống",
+      "ret3M": -17.18
     },
     {
       "symbol": "MIG",
@@ -794,14 +789,14 @@
       "ret3M": -0.43
     },
     {
-      "symbol": "MML",
-      "sector": "Thực phẩm, đồ uống",
-      "ret3M": -17.18
-    },
-    {
       "symbol": "MVC",
       "sector": "Hàng hóa công nghiệp",
       "ret3M": 5.93
+    },
+    {
+      "symbol": "MWG",
+      "sector": "Phân phối, bán lẻ",
+      "ret3M": -2.73
     },
     {
       "symbol": "NAF",
@@ -809,69 +804,19 @@
       "ret3M": 11.88
     },
     {
-      "symbol": "NAG",
-      "sector": "Hàng tiêu dùng",
-      "ret3M": 17.19
-    },
-    {
-      "symbol": "MST",
-      "sector": "Hàng hóa công nghiệp",
-      "ret3M": -16.84
-    },
-    {
-      "symbol": "LPS",
-      "sector": "Dịch vụ tài chính",
-      "ret3M": -24.38
-    },
-    {
-      "symbol": "LSG",
-      "sector": "Bất động sản",
-      "ret3M": -2.51
-    },
-    {
-      "symbol": "MBS",
-      "sector": "Dịch vụ tài chính",
-      "ret3M": -14.12
-    },
-    {
-      "symbol": "LLM",
-      "sector": "Hàng hóa công nghiệp",
-      "ret3M": 16.88
-    },
-    {
-      "symbol": "LPB",
-      "sector": "Ngân hàng",
-      "ret3M": -29.17
-    },
-    {
-      "symbol": "LHC",
-      "sector": "Hàng hóa công nghiệp",
-      "ret3M": 2.17
-    },
-    {
-      "symbol": "MBB",
-      "sector": "Ngân hàng",
-      "ret3M": -9.3
-    },
-    {
-      "symbol": "LCG",
-      "sector": "Hàng hóa công nghiệp",
-      "ret3M": -17.85
-    },
-    {
-      "symbol": "LIX",
-      "sector": "Hàng tiêu dùng",
-      "ret3M": -21.14
-    },
-    {
-      "symbol": "LHG",
-      "sector": "Bất động sản",
-      "ret3M": -3.54
-    },
-    {
-      "symbol": "MCH",
+      "symbol": "MSN",
       "sector": "Thực phẩm, đồ uống",
-      "ret3M": -18.88
+      "ret3M": -3.51
+    },
+    {
+      "symbol": "NAB",
+      "sector": "Ngân hàng",
+      "ret3M": 3.75
+    },
+    {
+      "symbol": "MSB",
+      "sector": "Ngân hàng",
+      "ret3M": 31.91
     },
     {
       "symbol": "LDG",
@@ -884,12 +829,67 @@
       "ret3M": -2.12
     },
     {
+      "symbol": "MBB",
+      "sector": "Ngân hàng",
+      "ret3M": -9.3
+    },
+    {
+      "symbol": "MCH",
+      "sector": "Thực phẩm, đồ uống",
+      "ret3M": -18.88
+    },
+    {
+      "symbol": "LLM",
+      "sector": "Hàng hóa công nghiệp",
+      "ret3M": 16.88
+    },
+    {
+      "symbol": "LPS",
+      "sector": "Dịch vụ tài chính",
+      "ret3M": -24.38
+    },
+    {
       "symbol": "L40",
       "sector": "Hàng hóa công nghiệp",
       "ret3M": -5.74
     },
     {
-      "symbol": "KHG",
+      "symbol": "LSG",
+      "sector": "Bất động sản",
+      "ret3M": -2.51
+    },
+    {
+      "symbol": "LIX",
+      "sector": "Hàng tiêu dùng",
+      "ret3M": -21.14
+    },
+    {
+      "symbol": "LHG",
+      "sector": "Bất động sản",
+      "ret3M": -3.54
+    },
+    {
+      "symbol": "MBS",
+      "sector": "Dịch vụ tài chính",
+      "ret3M": -14.12
+    },
+    {
+      "symbol": "LCG",
+      "sector": "Hàng hóa công nghiệp",
+      "ret3M": -17.85
+    },
+    {
+      "symbol": "LHC",
+      "sector": "Hàng hóa công nghiệp",
+      "ret3M": 2.17
+    },
+    {
+      "symbol": "LPB",
+      "sector": "Ngân hàng",
+      "ret3M": -29.17
+    },
+    {
+      "symbol": "ITC",
       "sector": "Bất động sản",
       "ret3M": -7.69
     },
@@ -899,29 +899,9 @@
       "ret3M": -11.36
     },
     {
-      "symbol": "KBC",
+      "symbol": "KDH",
       "sector": "Bất động sản",
-      "ret3M": 1.73
-    },
-    {
-      "symbol": "KSV",
-      "sector": "Nguyên vật liệu",
-      "ret3M": -2.79
-    },
-    {
-      "symbol": "ITC",
-      "sector": "Bất động sản",
-      "ret3M": -7.69
-    },
-    {
-      "symbol": "IPA",
-      "sector": "Dịch vụ tài chính",
-      "ret3M": -6.98
-    },
-    {
-      "symbol": "KDC",
-      "sector": "Thực phẩm, đồ uống",
-      "ret3M": -2.15
+      "ret3M": -8.43
     },
     {
       "symbol": "KLB",
@@ -929,19 +909,9 @@
       "ret3M": 74.22
     },
     {
-      "symbol": "KSF",
-      "sector": "Hàng hóa công nghiệp",
-      "ret3M": -14.2
-    },
-    {
-      "symbol": "KOS",
-      "sector": "Bất động sản",
-      "ret3M": -90.92
-    },
-    {
-      "symbol": "L14",
-      "sector": "Hàng hóa công nghiệp",
-      "ret3M": -2.05
+      "symbol": "KSV",
+      "sector": "Nguyên vật liệu",
+      "ret3M": -2.79
     },
     {
       "symbol": "IJC",
@@ -949,9 +919,54 @@
       "ret3M": -4.34
     },
     {
-      "symbol": "KDH",
+      "symbol": "KOS",
       "sector": "Bất động sản",
-      "ret3M": -8.43
+      "ret3M": -90.92
+    },
+    {
+      "symbol": "KBC",
+      "sector": "Bất động sản",
+      "ret3M": 1.73
+    },
+    {
+      "symbol": "KDC",
+      "sector": "Thực phẩm, đồ uống",
+      "ret3M": -2.15
+    },
+    {
+      "symbol": "L14",
+      "sector": "Hàng hóa công nghiệp",
+      "ret3M": -2.05
+    },
+    {
+      "symbol": "IPA",
+      "sector": "Dịch vụ tài chính",
+      "ret3M": -6.98
+    },
+    {
+      "symbol": "KHG",
+      "sector": "Bất động sản",
+      "ret3M": -7.69
+    },
+    {
+      "symbol": "KSF",
+      "sector": "Hàng hóa công nghiệp",
+      "ret3M": -14.2
+    },
+    {
+      "symbol": "HUT",
+      "sector": "Hàng hóa công nghiệp",
+      "ret3M": -6.15
+    },
+    {
+      "symbol": "IDC",
+      "sector": "Bất động sản",
+      "ret3M": 10.25
+    },
+    {
+      "symbol": "HNM",
+      "sector": "Thực phẩm, đồ uống",
+      "ret3M": 9.07
     },
     {
       "symbol": "HPG",
@@ -964,39 +979,14 @@
       "ret3M": -8
     },
     {
-      "symbol": "IDC",
-      "sector": "Bất động sản",
-      "ret3M": 10.25
-    },
-    {
-      "symbol": "HQC",
-      "sector": "Bất động sản",
-      "ret3M": -10.42
-    },
-    {
-      "symbol": "HSG",
-      "sector": "Nguyên vật liệu",
-      "ret3M": -2.36
-    },
-    {
       "symbol": "HT1",
       "sector": "Nguyên vật liệu",
       "ret3M": 10.17
     },
     {
-      "symbol": "HNM",
-      "sector": "Thực phẩm, đồ uống",
-      "ret3M": 9.07
-    },
-    {
-      "symbol": "HVN",
-      "sector": "Vận tải",
-      "ret3M": 8.13
-    },
-    {
-      "symbol": "HVH",
-      "sector": "Hàng tiêu dùng",
-      "ret3M": -0.94
+      "symbol": "HSG",
+      "sector": "Nguyên vật liệu",
+      "ret3M": -2.36
     },
     {
       "symbol": "HPA",
@@ -1009,9 +999,9 @@
       "ret3M": -28.98
     },
     {
-      "symbol": "HTN",
-      "sector": "Hàng hóa công nghiệp",
-      "ret3M": 14.1
+      "symbol": "HSL",
+      "sector": "Thực phẩm, đồ uống",
+      "ret3M": -60.66
     },
     {
       "symbol": "HNG",
@@ -1019,59 +1009,24 @@
       "ret3M": -16.13
     },
     {
-      "symbol": "HUT",
-      "sector": "Hàng hóa công nghiệp",
-      "ret3M": -6.15
+      "symbol": "HVH",
+      "sector": "Hàng tiêu dùng",
+      "ret3M": -0.94
     },
     {
-      "symbol": "HSL",
-      "sector": "Thực phẩm, đồ uống",
-      "ret3M": -60.66
-    },
-    {
-      "symbol": "HHP",
-      "sector": "Nguyên vật liệu",
-      "ret3M": -46.98
-    },
-    {
-      "symbol": "HHV",
+      "symbol": "HVN",
       "sector": "Vận tải",
-      "ret3M": -4.89
+      "ret3M": 8.13
     },
     {
-      "symbol": "HII",
-      "sector": "Nguyên vật liệu",
-      "ret3M": -26.23
-    },
-    {
-      "symbol": "HDC",
+      "symbol": "HQC",
       "sector": "Bất động sản",
-      "ret3M": -9.17
+      "ret3M": -10.42
     },
     {
-      "symbol": "HDG",
-      "sector": "Bất động sản",
-      "ret3M": 2.17
-    },
-    {
-      "symbol": "HDA",
+      "symbol": "HTN",
       "sector": "Hàng hóa công nghiệp",
-      "ret3M": 41.79
-    },
-    {
-      "symbol": "HID",
-      "sector": "Hàng hóa công nghiệp",
-      "ret3M": -32.39
-    },
-    {
-      "symbol": "HHS",
-      "sector": "Ô tô, linh kiện",
-      "ret3M": -18.81
-    },
-    {
-      "symbol": "HCM",
-      "sector": "Dịch vụ tài chính",
-      "ret3M": -12.75
+      "ret3M": 14.1
     },
     {
       "symbol": "HDB",
@@ -1079,34 +1034,49 @@
       "ret3M": -4.02
     },
     {
-      "symbol": "FTS",
-      "sector": "Dịch vụ tài chính",
-      "ret3M": -23.1
-    },
-    {
-      "symbol": "GEG",
-      "sector": "Tiện ích",
-      "ret3M": -9.72
-    },
-    {
-      "symbol": "GEE",
-      "sector": "Tiện ích",
-      "ret3M": 0
-    },
-    {
-      "symbol": "HAX",
-      "sector": "Ô tô, linh kiện",
-      "ret3M": -11.72
-    },
-    {
-      "symbol": "GVR",
-      "sector": "Nguyên vật liệu",
-      "ret3M": -11.32
-    },
-    {
-      "symbol": "GEX",
+      "symbol": "HID",
       "sector": "Hàng hóa công nghiệp",
-      "ret3M": -22.13
+      "ret3M": -32.39
+    },
+    {
+      "symbol": "HDA",
+      "sector": "Hàng hóa công nghiệp",
+      "ret3M": 41.79
+    },
+    {
+      "symbol": "HCM",
+      "sector": "Dịch vụ tài chính",
+      "ret3M": -12.75
+    },
+    {
+      "symbol": "HII",
+      "sector": "Nguyên vật liệu",
+      "ret3M": -26.23
+    },
+    {
+      "symbol": "HDG",
+      "sector": "Bất động sản",
+      "ret3M": 2.17
+    },
+    {
+      "symbol": "HHP",
+      "sector": "Nguyên vật liệu",
+      "ret3M": -46.98
+    },
+    {
+      "symbol": "HDC",
+      "sector": "Bất động sản",
+      "ret3M": -9.17
+    },
+    {
+      "symbol": "HHS",
+      "sector": "Ô tô, linh kiện",
+      "ret3M": -18.81
+    },
+    {
+      "symbol": "HHV",
+      "sector": "Vận tải",
+      "ret3M": -4.89
     },
     {
       "symbol": "HBC",
@@ -1114,19 +1084,14 @@
       "ret3M": -25
     },
     {
-      "symbol": "GDA",
+      "symbol": "GVR",
+      "sector": "Nguyên vật liệu",
+      "ret3M": -11.32
+    },
+    {
+      "symbol": "G36",
       "sector": "Hàng hóa công nghiệp",
-      "ret3M": -1.55
-    },
-    {
-      "symbol": "GMD",
-      "sector": "Vận tải",
-      "ret3M": -3.65
-    },
-    {
-      "symbol": "HAG",
-      "sector": "Thực phẩm, đồ uống",
-      "ret3M": -2.85
+      "ret3M": 18.35
     },
     {
       "symbol": "GAS",
@@ -1139,9 +1104,19 @@
       "ret3M": 8.94
     },
     {
-      "symbol": "G36",
+      "symbol": "GDA",
       "sector": "Hàng hóa công nghiệp",
-      "ret3M": 18.35
+      "ret3M": -1.55
+    },
+    {
+      "symbol": "GMD",
+      "sector": "Vận tải",
+      "ret3M": -3.65
+    },
+    {
+      "symbol": "GEG",
+      "sector": "Tiện ích",
+      "ret3M": -9.72
     },
     {
       "symbol": "GEL",
@@ -1154,79 +1129,29 @@
       "ret3M": 0.1
     },
     {
-      "symbol": "FRT",
-      "sector": "Phân phối, bán lẻ",
-      "ret3M": 16.5
-    },
-    {
-      "symbol": "EVG",
-      "sector": "Hàng hóa công nghiệp",
-      "ret3M": -25.48
-    },
-    {
-      "symbol": "FIT",
-      "sector": "Bất động sản",
-      "ret3M": -30.36
-    },
-    {
-      "symbol": "F88",
-      "sector": "Dịch vụ tài chính",
-      "ret3M": -21.06
-    },
-    {
-      "symbol": "FCN",
-      "sector": "Hàng hóa công nghiệp",
-      "ret3M": -15.18
-    },
-    {
-      "symbol": "FOX",
-      "sector": "Viễn thông",
-      "ret3M": -7.32
-    },
-    {
-      "symbol": "EVF",
-      "sector": "Dịch vụ tài chính",
-      "ret3M": -9.32
-    },
-    {
-      "symbol": "FPT",
-      "sector": "Phần mềm",
-      "ret3M": -25.06
-    },
-    {
-      "symbol": "EVS",
-      "sector": "Dịch vụ tài chính",
-      "ret3M": -5.56
-    },
-    {
-      "symbol": "FMC",
+      "symbol": "HAG",
       "sector": "Thực phẩm, đồ uống",
-      "ret3M": 2.44
+      "ret3M": -2.85
     },
     {
-      "symbol": "ELC",
-      "sector": "Phần mềm",
-      "ret3M": -18.22
+      "symbol": "GEX",
+      "sector": "Hàng hóa công nghiệp",
+      "ret3M": -22.13
     },
     {
-      "symbol": "DVN",
-      "sector": "Dược phẩm",
-      "ret3M": 8.24
+      "symbol": "HAX",
+      "sector": "Ô tô, linh kiện",
+      "ret3M": -11.72
     },
     {
-      "symbol": "DXS",
-      "sector": "Bất động sản",
-      "ret3M": -22.55
+      "symbol": "GEE",
+      "sector": "Tiện ích",
+      "ret3M": 0
     },
     {
-      "symbol": "DXG",
-      "sector": "Bất động sản",
-      "ret3M": -5.19
-    },
-    {
-      "symbol": "EIB",
-      "sector": "Ngân hàng",
-      "ret3M": -7.32
+      "symbol": "FTS",
+      "sector": "Dịch vụ tài chính",
+      "ret3M": -23.1
     },
     {
       "symbol": "DVP",
@@ -1234,9 +1159,49 @@
       "ret3M": 1.36
     },
     {
+      "symbol": "FPT",
+      "sector": "Phần mềm",
+      "ret3M": -25.06
+    },
+    {
+      "symbol": "F88",
+      "sector": "Dịch vụ tài chính",
+      "ret3M": -21.06
+    },
+    {
+      "symbol": "FMC",
+      "sector": "Thực phẩm, đồ uống",
+      "ret3M": 2.44
+    },
+    {
+      "symbol": "DVN",
+      "sector": "Dược phẩm",
+      "ret3M": 8.24
+    },
+    {
+      "symbol": "FOX",
+      "sector": "Viễn thông",
+      "ret3M": -7.32
+    },
+    {
+      "symbol": "FRT",
+      "sector": "Phân phối, bán lẻ",
+      "ret3M": 16.5
+    },
+    {
       "symbol": "DVM",
       "sector": "Dược phẩm",
       "ret3M": -62.5
+    },
+    {
+      "symbol": "FIT",
+      "sector": "Bất động sản",
+      "ret3M": -30.36
+    },
+    {
+      "symbol": "EVG",
+      "sector": "Hàng hóa công nghiệp",
+      "ret3M": -25.48
     },
     {
       "symbol": "DXP",
@@ -1244,59 +1209,39 @@
       "ret3M": 3.72
     },
     {
-      "symbol": "DSE",
+      "symbol": "DXS",
+      "sector": "Bất động sản",
+      "ret3M": -22.55
+    },
+    {
+      "symbol": "FCN",
+      "sector": "Hàng hóa công nghiệp",
+      "ret3M": -15.18
+    },
+    {
+      "symbol": "EVS",
       "sector": "Dịch vụ tài chính",
+      "ret3M": -5.56
+    },
+    {
+      "symbol": "EVF",
+      "sector": "Dịch vụ tài chính",
+      "ret3M": -9.32
+    },
+    {
+      "symbol": "DXG",
+      "sector": "Bất động sản",
+      "ret3M": -5.19
+    },
+    {
+      "symbol": "ELC",
+      "sector": "Phần mềm",
       "ret3M": -18.22
     },
     {
-      "symbol": "DTD",
-      "sector": "Hàng hóa công nghiệp",
-      "ret3M": -11.65
-    },
-    {
-      "symbol": "DIG",
-      "sector": "Bất động sản",
-      "ret3M": -12.75
-    },
-    {
-      "symbol": "DST",
-      "sector": "Phân phối, bán lẻ",
-      "ret3M": -49.38
-    },
-    {
-      "symbol": "DPR",
-      "sector": "Nguyên vật liệu",
-      "ret3M": -7.79
-    },
-    {
-      "symbol": "DLG",
-      "sector": "Hàng tiêu dùng",
-      "ret3M": -0.98
-    },
-    {
-      "symbol": "DL1",
-      "sector": "Vận tải",
-      "ret3M": -7.5
-    },
-    {
-      "symbol": "DPG",
-      "sector": "Hàng hóa công nghiệp",
-      "ret3M": 6.64
-    },
-    {
-      "symbol": "DPM",
-      "sector": "Nguyên vật liệu",
-      "ret3M": -23.63
-    },
-    {
-      "symbol": "DRI",
-      "sector": "Nguyên vật liệu",
-      "ret3M": -7.25
-    },
-    {
-      "symbol": "DRC",
-      "sector": "Ô tô, linh kiện",
-      "ret3M": -14.83
+      "symbol": "EIB",
+      "sector": "Ngân hàng",
+      "ret3M": -7.32
     },
     {
       "symbol": "DMX",
@@ -1304,74 +1249,59 @@
       "ret3M": -2.03
     },
     {
-      "symbol": "DHA",
-      "sector": "Hàng hóa công nghiệp",
-      "ret3M": 18.55
-    },
-    {
-      "symbol": "DCM",
-      "sector": "Nguyên vật liệu",
-      "ret3M": -13.92
-    },
-    {
-      "symbol": "DBC",
-      "sector": "Thực phẩm, đồ uống",
-      "ret3M": -4.05
-    },
-    {
-      "symbol": "DHC",
-      "sector": "Nguyên vật liệu",
-      "ret3M": -3.4
-    },
-    {
-      "symbol": "CTS",
-      "sector": "Dịch vụ tài chính",
-      "ret3M": -3.87
-    },
-    {
-      "symbol": "DGW",
+      "symbol": "DST",
       "sector": "Phân phối, bán lẻ",
-      "ret3M": -14.61
+      "ret3M": -49.38
     },
     {
-      "symbol": "DBD",
-      "sector": "Dược phẩm",
-      "ret3M": -9.89
+      "symbol": "DLG",
+      "sector": "Hàng tiêu dùng",
+      "ret3M": -0.98
     },
     {
-      "symbol": "DDG",
-      "sector": "Hàng hóa công nghiệp",
-      "ret3M": -44.44
-    },
-    {
-      "symbol": "CTD",
-      "sector": "Hàng hóa công nghiệp",
-      "ret3M": 14.58
-    },
-    {
-      "symbol": "CTR",
-      "sector": "Viễn thông",
-      "ret3M": -18.9
-    },
-    {
-      "symbol": "DGC",
+      "symbol": "DRI",
       "sector": "Nguyên vật liệu",
-      "ret3M": -1.81
+      "ret3M": -7.25
     },
     {
-      "symbol": "CTI",
+      "symbol": "DL1",
+      "sector": "Vận tải",
+      "ret3M": -7.5
+    },
+    {
+      "symbol": "DSE",
+      "sector": "Dịch vụ tài chính",
+      "ret3M": -18.22
+    },
+    {
+      "symbol": "DPR",
+      "sector": "Nguyên vật liệu",
+      "ret3M": -7.79
+    },
+    {
+      "symbol": "DPM",
+      "sector": "Nguyên vật liệu",
+      "ret3M": -23.63
+    },
+    {
+      "symbol": "DPG",
       "sector": "Hàng hóa công nghiệp",
-      "ret3M": 10.86
+      "ret3M": 6.64
     },
     {
-      "symbol": "DHG",
-      "sector": "Dược phẩm",
-      "ret3M": -5.52
+      "symbol": "DTD",
+      "sector": "Hàng hóa công nghiệp",
+      "ret3M": -11.65
     },
     {
-      "symbol": "DAH",
-      "sector": "Dịch vụ tiêu dùng",
-      "ret3M": 67.44
+      "symbol": "DRC",
+      "sector": "Ô tô, linh kiện",
+      "ret3M": -14.83
+    },
+    {
+      "symbol": "DIG",
+      "sector": "Bất động sản",
+      "ret3M": -12.75
     },
     {
       "symbol": "CTF",
@@ -1379,9 +1309,44 @@
       "ret3M": -10.66
     },
     {
-      "symbol": "DDV",
-      "sector": "Nguyên vật liệu",
-      "ret3M": -11.83
+      "symbol": "DGW",
+      "sector": "Phân phối, bán lẻ",
+      "ret3M": -14.61
+    },
+    {
+      "symbol": "CTI",
+      "sector": "Hàng hóa công nghiệp",
+      "ret3M": 10.86
+    },
+    {
+      "symbol": "DHA",
+      "sector": "Hàng hóa công nghiệp",
+      "ret3M": 18.55
+    },
+    {
+      "symbol": "DBD",
+      "sector": "Dược phẩm",
+      "ret3M": -9.89
+    },
+    {
+      "symbol": "DHG",
+      "sector": "Dược phẩm",
+      "ret3M": -5.52
+    },
+    {
+      "symbol": "CTR",
+      "sector": "Viễn thông",
+      "ret3M": -18.9
+    },
+    {
+      "symbol": "CTD",
+      "sector": "Hàng hóa công nghiệp",
+      "ret3M": 14.58
+    },
+    {
+      "symbol": "DAH",
+      "sector": "Dịch vụ tiêu dùng",
+      "ret3M": 67.44
     },
     {
       "symbol": "CTG",
@@ -1389,49 +1354,39 @@
       "ret3M": -2.15
     },
     {
-      "symbol": "CRE",
-      "sector": "Bất động sản",
-      "ret3M": -37.75
-    },
-    {
-      "symbol": "CMG",
-      "sector": "Phần mềm",
-      "ret3M": -3.46
-    },
-    {
-      "symbol": "CRC",
-      "sector": "Phân phối, bán lẻ",
-      "ret3M": -12.21
-    },
-    {
-      "symbol": "CII",
-      "sector": "Bất động sản",
-      "ret3M": -8.53
-    },
-    {
-      "symbol": "CQN",
-      "sector": "Vận tải",
-      "ret3M": -0.67
-    },
-    {
-      "symbol": "CSM",
-      "sector": "Ô tô, linh kiện",
-      "ret3M": -19.92
-    },
-    {
-      "symbol": "CSV",
+      "symbol": "DHC",
       "sector": "Nguyên vật liệu",
-      "ret3M": 12.2
+      "ret3M": -3.4
     },
     {
-      "symbol": "CLI",
+      "symbol": "DDV",
       "sector": "Nguyên vật liệu",
-      "ret3M": 16.26
+      "ret3M": -11.83
     },
     {
-      "symbol": "CLX",
-      "sector": "Phân phối, bán lẻ",
-      "ret3M": 4.65
+      "symbol": "DDG",
+      "sector": "Hàng hóa công nghiệp",
+      "ret3M": -44.44
+    },
+    {
+      "symbol": "DBC",
+      "sector": "Thực phẩm, đồ uống",
+      "ret3M": -4.05
+    },
+    {
+      "symbol": "DGC",
+      "sector": "Nguyên vật liệu",
+      "ret3M": -1.81
+    },
+    {
+      "symbol": "CTS",
+      "sector": "Dịch vụ tài chính",
+      "ret3M": -3.87
+    },
+    {
+      "symbol": "DCM",
+      "sector": "Nguyên vật liệu",
+      "ret3M": -13.92
     },
     {
       "symbol": "CST",
@@ -1439,14 +1394,49 @@
       "ret3M": 43.4
     },
     {
-      "symbol": "BVS",
-      "sector": "Dịch vụ tài chính",
-      "ret3M": -13.25
+      "symbol": "CQN",
+      "sector": "Vận tải",
+      "ret3M": -0.67
     },
     {
-      "symbol": "CAT",
-      "sector": "Thực phẩm, đồ uống",
-      "ret3M": 26.81
+      "symbol": "CMG",
+      "sector": "Phần mềm",
+      "ret3M": -3.46
+    },
+    {
+      "symbol": "CLI",
+      "sector": "Nguyên vật liệu",
+      "ret3M": 16.26
+    },
+    {
+      "symbol": "CSM",
+      "sector": "Ô tô, linh kiện",
+      "ret3M": -19.92
+    },
+    {
+      "symbol": "CRE",
+      "sector": "Bất động sản",
+      "ret3M": -37.75
+    },
+    {
+      "symbol": "CII",
+      "sector": "Bất động sản",
+      "ret3M": -8.53
+    },
+    {
+      "symbol": "CSV",
+      "sector": "Nguyên vật liệu",
+      "ret3M": 12.2
+    },
+    {
+      "symbol": "CRC",
+      "sector": "Phân phối, bán lẻ",
+      "ret3M": -12.21
+    },
+    {
+      "symbol": "CLX",
+      "sector": "Phân phối, bán lẻ",
+      "ret3M": 4.65
     },
     {
       "symbol": "CDC",
@@ -1459,19 +1449,14 @@
       "ret3M": -31.21
     },
     {
-      "symbol": "BVH",
-      "sector": "Bảo hiểm",
-      "ret3M": -22.26
-    },
-    {
       "symbol": "CEO",
       "sector": "Bất động sản",
       "ret3M": -8.7
     },
     {
-      "symbol": "C4G",
-      "sector": "Hàng hóa công nghiệp",
-      "ret3M": -17.65
+      "symbol": "BVS",
+      "sector": "Dịch vụ tài chính",
+      "ret3M": -13.25
     },
     {
       "symbol": "BVB",
@@ -1479,14 +1464,14 @@
       "ret3M": -2.1
     },
     {
+      "symbol": "C4G",
+      "sector": "Hàng hóa công nghiệp",
+      "ret3M": -17.65
+    },
+    {
       "symbol": "BWE",
       "sector": "Tiện ích",
       "ret3M": -5.7
-    },
-    {
-      "symbol": "BSR",
-      "sector": "Năng lượng",
-      "ret3M": -30.96
     },
     {
       "symbol": "CAP",
@@ -1494,14 +1479,19 @@
       "ret3M": -17.78
     },
     {
-      "symbol": "BID",
-      "sector": "Ngân hàng",
-      "ret3M": -19.5
+      "symbol": "CAT",
+      "sector": "Thực phẩm, đồ uống",
+      "ret3M": 26.81
     },
     {
-      "symbol": "BCM",
-      "sector": "Bất động sản",
-      "ret3M": -21.49
+      "symbol": "BSR",
+      "sector": "Năng lượng",
+      "ret3M": -30.96
+    },
+    {
+      "symbol": "BVH",
+      "sector": "Bảo hiểm",
+      "ret3M": -22.26
     },
     {
       "symbol": "BMP",
@@ -1509,9 +1499,9 @@
       "ret3M": -5.73
     },
     {
-      "symbol": "BIG",
-      "sector": "Bất động sản",
-      "ret3M": -27.78
+      "symbol": "BMJ",
+      "sector": "Nguyên vật liệu",
+      "ret3M": -34.77
     },
     {
       "symbol": "BFC",
@@ -1519,9 +1509,9 @@
       "ret3M": 50.84
     },
     {
-      "symbol": "BMJ",
-      "sector": "Nguyên vật liệu",
-      "ret3M": -34.77
+      "symbol": "BIG",
+      "sector": "Bất động sản",
+      "ret3M": -27.78
     },
     {
       "symbol": "BSI",
@@ -1529,9 +1519,9 @@
       "ret3M": -2.74
     },
     {
-      "symbol": "BGE",
-      "sector": "Tiện ích",
-      "ret3M": -50
+      "symbol": "BCM",
+      "sector": "Bất động sản",
+      "ret3M": -21.49
     },
     {
       "symbol": "BMI",
@@ -1539,24 +1529,19 @@
       "ret3M": -5.36
     },
     {
-      "symbol": "AVG",
-      "sector": "Nguyên vật liệu",
-      "ret3M": 37.33
+      "symbol": "BID",
+      "sector": "Ngân hàng",
+      "ret3M": -19.5
     },
     {
-      "symbol": "APH",
-      "sector": "Nguyên vật liệu",
-      "ret3M": -16.93
-    },
-    {
-      "symbol": "ASP",
+      "symbol": "BGE",
       "sector": "Tiện ích",
-      "ret3M": -17.82
+      "ret3M": -50
     },
     {
-      "symbol": "APS",
-      "sector": "Dịch vụ tài chính",
-      "ret3M": -33.33
+      "symbol": "ACV",
+      "sector": "Vận tải",
+      "ret3M": -12.06
     },
     {
       "symbol": "BAF",
@@ -1569,19 +1554,9 @@
       "ret3M": -30.43
     },
     {
-      "symbol": "ACV",
-      "sector": "Vận tải",
-      "ret3M": -12.06
-    },
-    {
-      "symbol": "ASM",
-      "sector": "Bất động sản",
-      "ret3M": -24.71
-    },
-    {
-      "symbol": "ANV",
-      "sector": "Thực phẩm, đồ uống",
-      "ret3M": 17.24
+      "symbol": "ASP",
+      "sector": "Tiện ích",
+      "ret3M": -17.82
     },
     {
       "symbol": "AFX",
@@ -1589,14 +1564,24 @@
       "ret3M": -17.82
     },
     {
+      "symbol": "ASM",
+      "sector": "Bất động sản",
+      "ret3M": -24.71
+    },
+    {
+      "symbol": "AVG",
+      "sector": "Nguyên vật liệu",
+      "ret3M": 37.33
+    },
+    {
+      "symbol": "APH",
+      "sector": "Nguyên vật liệu",
+      "ret3M": -16.93
+    },
+    {
       "symbol": "AGR",
       "sector": "Dịch vụ tài chính",
       "ret3M": -12.49
-    },
-    {
-      "symbol": "AMS",
-      "sector": "Hàng hóa công nghiệp",
-      "ret3M": 29.58
     },
     {
       "symbol": "AGG",
@@ -1604,14 +1589,34 @@
       "ret3M": -24.2
     },
     {
-      "symbol": "ABB",
-      "sector": "Ngân hàng",
-      "ret3M": 3.5
+      "symbol": "AMS",
+      "sector": "Hàng hóa công nghiệp",
+      "ret3M": 29.58
+    },
+    {
+      "symbol": "ANV",
+      "sector": "Thực phẩm, đồ uống",
+      "ret3M": 17.24
+    },
+    {
+      "symbol": "APS",
+      "sector": "Dịch vụ tài chính",
+      "ret3M": -33.33
+    },
+    {
+      "symbol": "ABW",
+      "sector": "Dịch vụ tài chính",
+      "ret3M": -2.08
     },
     {
       "symbol": "ACB",
       "sector": "Ngân hàng",
       "ret3M": -10.96
+    },
+    {
+      "symbol": "AAA",
+      "sector": "Hàng hóa công nghiệp",
+      "ret3M": -14.33
     },
     {
       "symbol": "AAV",
@@ -1629,14 +1634,9 @@
       "ret3M": 31.52
     },
     {
-      "symbol": "ABW",
-      "sector": "Dịch vụ tài chính",
-      "ret3M": -2.08
-    },
-    {
-      "symbol": "AAA",
-      "sector": "Hàng hóa công nghiệp",
-      "ret3M": -14.33
+      "symbol": "ABB",
+      "sector": "Ngân hàng",
+      "ret3M": 3.5
     }
   ],
   "data": [
