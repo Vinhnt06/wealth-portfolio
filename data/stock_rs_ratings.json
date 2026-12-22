@@ -1338,23 +1338,10 @@
     "currentPrice": 15.6,
     "calculatedDate": "2026-12-22"
   },
-  "CMG": {
-    "symbol": "CMG",
-    "rsRating": 46,
-    "rank": 104,
-    "totalStocks": 192,
-    "rawScore": -0.137,
-    "q1Perf": -1.1,
-    "q2Perf": -17.2,
-    "q3Perf": -19.9,
-    "q4Perf": -29.3,
-    "currentPrice": 22.55,
-    "calculatedDate": "2026-12-22"
-  },
   "TCH": {
     "symbol": "TCH",
     "rsRating": 46,
-    "rank": 105,
+    "rank": 104,
     "totalStocks": 192,
     "rawScore": -0.137,
     "q1Perf": -2.6,
@@ -1362,6 +1349,19 @@
     "q3Perf": -17.2,
     "q4Perf": -31.1,
     "currentPrice": 11.25,
+    "calculatedDate": "2026-12-22"
+  },
+  "CMG": {
+    "symbol": "CMG",
+    "rsRating": 46,
+    "rank": 105,
+    "totalStocks": 192,
+    "rawScore": -0.137,
+    "q1Perf": -1.1,
+    "q2Perf": -17.2,
+    "q3Perf": -19.9,
+    "q4Perf": -29.3,
+    "currentPrice": 20.5,
     "calculatedDate": "2026-12-22"
   },
   "VOS": {
