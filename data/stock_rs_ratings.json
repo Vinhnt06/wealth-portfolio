@@ -1988,23 +1988,10 @@
     "currentPrice": 9.8,
     "calculatedDate": "2026-12-24"
   },
-  "NLG": {
-    "symbol": "NLG",
-    "rsRating": 18,
-    "rank": 154,
-    "totalStocks": 185,
-    "rawScore": -0.308,
-    "q1Perf": -21.3,
-    "q2Perf": -30.5,
-    "q3Perf": -38.5,
-    "q4Perf": -42.3,
-    "currentPrice": 17.45,
-    "calculatedDate": "2026-12-24"
-  },
   "NTL": {
     "symbol": "NTL",
     "rsRating": 18,
-    "rank": 155,
+    "rank": 154,
     "totalStocks": 185,
     "rawScore": -0.308,
     "q1Perf": -19.3,
@@ -2012,6 +1999,19 @@
     "q3Perf": -38.8,
     "q4Perf": -40.5,
     "currentPrice": 9.85,
+    "calculatedDate": "2026-12-24"
+  },
+  "NLG": {
+    "symbol": "NLG",
+    "rsRating": 18,
+    "rank": 155,
+    "totalStocks": 185,
+    "rawScore": -0.308,
+    "q1Perf": -21.3,
+    "q2Perf": -30.5,
+    "q3Perf": -38.5,
+    "q4Perf": -42.3,
+    "currentPrice": 17.45,
     "calculatedDate": "2026-12-24"
   },
   "VCI": {
