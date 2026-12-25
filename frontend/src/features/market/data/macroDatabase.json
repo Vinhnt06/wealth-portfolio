@@ -17,14 +17,14 @@
   "cpi": [
     {
       "period": "T11/2026",
-      "yoy": 5.08,
-      "change": 0.2,
+      "yoy": 3.14,
+      "change": -1.94,
       "target": 4.5,
       "source": "TradingView (tự động)"
     },
     {
       "period": "T10/2026",
-      "yoy": 4.88,
+      "yoy": 5.08,
       "change": 0.2,
       "target": 4.5,
       "source": "Suy ra từ TradingView (số mới − chênh lệch)"
@@ -44,7 +44,7 @@
       "type": "deposit",
       "isCrawled": true,
       "source": "CafeF, trung vị 27 ngân hàng (khớp Vietcombank 5.4%)",
-      "updatedAt": "2026-12-24T17:41:41.886Z"
+      "updatedAt": "2026-12-25T05:50:25.844Z"
     },
     {
       "bank": "Liên ngân hàng",
@@ -53,7 +53,7 @@
       "type": "interbank",
       "isCrawled": true,
       "source": "Liên ngân hàng qua TradingView",
-      "updatedAt": "2026-12-24T17:41:41.886Z"
+      "updatedAt": "2026-12-25T05:50:25.844Z"
     },
     {
       "bank": "Lãi suất Tái cấp vốn NHNN",
@@ -61,10 +61,10 @@
       "term": "Chính sách",
       "isCrawled": true,
       "source": "NHNN qua TradingView",
-      "updatedAt": "2026-12-24T17:41:41.886Z"
+      "updatedAt": "2026-12-25T05:50:25.844Z"
     }
   ],
-  "interestRateLastCrawled": "25/12/2026 00:41",
+  "interestRateLastCrawled": "25/12/2026 12:50",
   "interestRateSource": "Ngân hàng Nhà nước & Thị trường liên ngân hàng",
   "_note": "Chỉ chứa số liệu thật có nguồn (cập nhật tự động bởi scripts/cron_update_macro.js). Không có số nhập tay / giả lập.",
   "capitalHistory": [
@@ -1226,6 +1226,16 @@
       "m1": 8.6,
       "omoNet": 5755.41,
       "omoOutstanding": 162822.12,
+      "omoRate": 4.5
+    },
+    {
+      "date": "2026-12-24",
+      "on": 4.2,
+      "w1": 4.25,
+      "w2": 8.75,
+      "m1": 8.73,
+      "omoNet": 13485.29,
+      "omoOutstanding": 176307.41,
       "omoRate": 4.5
     }
   ]
