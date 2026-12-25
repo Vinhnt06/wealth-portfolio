@@ -558,23 +558,10 @@
     "currentPrice": 9.06,
     "calculatedDate": "2026-12-25"
   },
-  "SBT": {
-    "symbol": "SBT",
-    "rsRating": 76,
-    "rank": 44,
-    "totalStocks": 185,
-    "rawScore": -0.034,
-    "q1Perf": -6.4,
-    "q2Perf": 0,
-    "q3Perf": 4.1,
-    "q4Perf": -8.2,
-    "currentPrice": 21.3,
-    "calculatedDate": "2026-12-25"
-  },
   "SAM": {
     "symbol": "SAM",
     "rsRating": 76,
-    "rank": 45,
+    "rank": 44,
     "totalStocks": 185,
     "rawScore": -0.034,
     "q1Perf": -2.4,
@@ -582,6 +569,19 @@
     "q3Perf": 0,
     "q4Perf": -11.4,
     "currentPrice": 6,
+    "calculatedDate": "2026-12-25"
+  },
+  "SBT": {
+    "symbol": "SBT",
+    "rsRating": 76,
+    "rank": 45,
+    "totalStocks": 185,
+    "rawScore": -0.034,
+    "q1Perf": -6.4,
+    "q2Perf": 0,
+    "q3Perf": 4.1,
+    "q4Perf": -8.2,
+    "currentPrice": 21.3,
     "calculatedDate": "2026-12-25"
   },
   "VNM": {
