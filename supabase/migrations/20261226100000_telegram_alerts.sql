@@ -50,7 +50,8 @@ BEGIN
     IF s.last_open_at > now() - interval '20 seconds' THEN
         RETURN jsonb_build_object('busy', true, 'chat_id', s.chat_id, 'linked_at', s.linked_at);
     END IF;
-    UPDATE private.alert_state SET last_open_at = now();
+    -- Phải có WHERE: Supabase chặn UPDATE không điều kiện khi gọi qua API
+    UPDATE private.alert_state SET last_open_at = now() WHERE id;
     DELETE FROM private.alert_log WHERE sent_at < now() - interval '400 days';
     RETURN jsonb_build_object('busy', false, 'chat_id', s.chat_id, 'linked_at', s.linked_at);
 END $$;
