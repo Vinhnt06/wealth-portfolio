@@ -356,11 +356,11 @@
     "rank": 28,
     "totalStocks": 174,
     "rawScore": 0.016,
-    "q1Perf": -8.2,
-    "q2Perf": -5.3,
+    "q1Perf": -8.1,
+    "q2Perf": -5.4,
     "q3Perf": 17.1,
     "q4Perf": 12.6,
-    "currentPrice": 21.95,
+    "currentPrice": 21.55,
     "calculatedDate": "2026-12-25"
   },
   "HDB": {
@@ -383,10 +383,10 @@
     "totalStocks": 174,
     "rawScore": 0.007,
     "q1Perf": 1.3,
-    "q2Perf": -3.6,
+    "q2Perf": -3.7,
     "q3Perf": 7.3,
-    "q4Perf": -2.6,
-    "currentPrice": 43.9,
+    "q4Perf": -2.5,
+    "currentPrice": 40.9,
     "calculatedDate": "2026-12-25"
   },
   "OCB": {
