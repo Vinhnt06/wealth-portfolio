@@ -1,0 +1,184 @@
+/**
+ * Khi nào thì báo — module thuần, không gọi mạng.
+ *
+ * Mỗi tin có khoá riêng; khoá đã gửi thì không gửi lại (xem store.ts). Khoá kèm ngày nghĩa là tối đa một lần mỗi phiên.
+ *
+ * Ngưỡng nổ vol toàn thị trường đo trên 185 mã, nến 5 phút của 64 phiên (28/09–25/12/2026):
+ *  - Ngưỡng thông báo trên web (dự phóng gấp 2,2 lần, tăng từ 0,5%): 18 tin mỗi phiên, 80% kết phiên khối lượng thật gấp 1,5 lần.
+ *  - Gấp 2 lần, tăng từ 2%, vượt đỉnh 20 phiên, đã khớp ít nhất nửa ngày thường, từ 9:30: 4 tin mỗi phiên, 95%.
+ * Cùng một mẫu vừa chọn vừa đo nên thực tế có thể kém hơn. Đây là độ đúng của "nổ vol", không phải xác suất giá còn tăng.
+ */
+import type { Position } from '../journal/utils/positions';
+import type { Trade } from '../journal/types';
+import { expectedVolumeShare, projectDayVolume, vnClock } from '../market/utils/sessionVolume';
+
+export const SURGE = { rVol: 2, changePct: 2, minAvgVol: 300_000, minTradedShare: 0.5, fromMinute: 9 * 60 + 30 };
+/** Mã đang giữ: nổ vol báo cả chiều tăng lẫn giảm, và báo khi giá chạy mạnh dù khối lượng bình thường */
+const HELD_MOVE_PCT = 4;
+const EVENT_HORIZON_DAYS = 30;
+const RECENT_MS = 2 * 86400_000;
+
+export interface Live {
+  /** Nghìn đồng */
+  price: number;
+  open: number;
+  high: number;
+  low: number;
+  volume: number;
+  changePct: number;
+}
+
+export interface AlertItem {
+  keys: string[];
+  symbol: string;
+  icon: string;
+  title: string;
+  lines: string[];
+}
+
+export const vnDate = (ms: number) => new Date(ms + 7 * 3600_000).toISOString().slice(0, 10);
+
+const num = (v: number, digits = 2) => v.toLocaleString('vi-VN', { maximumFractionDigits: digits });
+export const price = (v: number) => num(v);
+export const pct = (v: number) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${num(Math.abs(v), 1)}%`;
+export const money = (v: number) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${num(Math.abs(Math.round(v)), 0)}đ`;
+export const dayMonth = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
+
+/** Khối lượng dự phóng cả phiên gấp mấy lần bình thường; null khi còn quá sớm hoặc khớp quá ít để kết luận */
+export function surgeRatio(volume: number, avgVol20: number, nowMs: number): number | null {
+  if (avgVol20 <= 0 || vnClock(nowMs).minutes < SURGE.fromMinute || volume < SURGE.minTradedShare * avgVol20) return null;
+  return projectDayVolume(volume, avgVol20, expectedVolumeShare(nowMs)) / avgVol20;
+}
+
+export const isMarketSurge = (ratio: number | null, changePct: number, avgVol20: number) =>
+  ratio !== null && ratio >= SURGE.rVol && changePct >= SURGE.changePct && avgVol20 >= SURGE.minAvgVol;
+
+/** Nhận định kéo dài nhiều ngày, không phải diễn biến mới: để trên web, không nhắn */
+const QUIET = new Set(['Dưới MA50', 'Tỷ trọng lớn']);
+/** Chỉ cần nhắc một lần cho cả vòng giữ */
+const ONCE = new Set(['Đã lãi 1R', 'Đã lãi 2R']);
+
+/** Cắt lỗ, mục tiêu, xu hướng (cùng nhận định với nhật ký), nổ vol và biến động mạnh của một mã đang giữ */
+export function heldItems(p: Position, live: Live, avgVol20: number, nowMs: number): AlertItem[] {
+  const today = vnDate(nowMs);
+  const items: AlertItem[] = [];
+  const { headline, level, reasons } = p.signal;
+  if (level !== 'HOLD' && !QUIET.has(headline)) {
+    const base = `pos:${p.symbol}:${p.cycle.openDate}:${headline}`;
+    items.push({
+      keys: [ONCE.has(headline) ? base : `${base}:${today}`],
+      symbol: p.symbol,
+      icon: level === 'ACT' ? '🔴' : headline.includes('mục tiêu') || ONCE.has(headline) ? '🎯' : '🟠',
+      title: headline,
+      lines: reasons,
+    });
+  }
+
+  const ratio = surgeRatio(live.volume, avgVol20, nowMs);
+  const dir = live.changePct >= 0 ? 'up' : 'down';
+  if (ratio !== null && ratio >= SURGE.rVol) {
+    items.push({
+      keys: [`vol:${p.symbol}:${today}:${dir}`],
+      symbol: p.symbol,
+      icon: dir === 'up' ? '🚀' : '⚠️',
+      title: dir === 'up' ? 'Nổ vol, giá tăng' : 'Nổ vol, giá giảm',
+      lines: [`Khối lượng gấp ${num(ratio, 1)} lần bình thường`],
+    });
+  }
+  if (Math.abs(live.changePct) >= HELD_MOVE_PCT) {
+    items.push({
+      keys: [`move:${p.symbol}:${today}:${dir}`],
+      symbol: p.symbol,
+      icon: dir === 'up' ? '📈' : '📉',
+      title: dir === 'up' ? 'Tăng mạnh trong phiên' : 'Giảm mạnh trong phiên',
+      lines: [],
+    });
+  }
+  return items;
+}
+
+/** Lệnh vừa ghi vào nhật ký sau khi đã nối bot */
+export function tradeItems(trades: Trade[], pnlByTrade: Map<string, { pnl: number; pnlPct: number }>, linkedAt: string, nowMs: number): AlertItem[] {
+  const since = Math.max(Date.parse(linkedAt), nowMs - RECENT_MS);
+  return trades
+    .filter((t) => (t.side === 'BUY' || t.side === 'SELL') && Date.parse(t.createdAt) > since)
+    .map((t) => {
+      const buy = t.side === 'BUY';
+      const lines = [`${num(t.quantity, 0)} CP giá ${price(t.price)}`];
+      if (buy) {
+        const { stopLoss: s, target: g } = t;
+        lines.push(s ? `Cắt lỗ ${price(s)} (${pct((s / t.price - 1) * 100)})` : 'Chưa đặt cắt lỗ');
+        if (g) lines.push(`Mục tiêu ${price(g)} (${pct((g / t.price - 1) * 100)})${s && s < t.price && g > t.price ? `, lời/rủi ro ${num((g - t.price) / (t.price - s), 1)}:1` : ''}`);
+      } else {
+        const r = pnlByTrade.get(t.id);
+        if (r) lines.push(`${r.pnl >= 0 ? 'Lãi' : 'Lỗ'} ${money(r.pnl)} (${pct(r.pnlPct)})`);
+      }
+      return { keys: [`trade:${t.id}`], symbol: t.symbol, icon: buy ? '🟢' : '⚪', title: buy ? 'Bắt đầu theo dõi lệnh mua' : 'Đã ghi lệnh bán', lines };
+    });
+}
+
+export interface CompanyEvent {
+  code: string;
+  type: string;
+  typeDesc: string;
+  note: string;
+  /** Ngày sự kiện có hiệu lực; với cổ tức và quyền mua là ngày giao dịch không hưởng quyền */
+  effectiveDate: string;
+  /** Cổ tức tiền: ngày nhận tiền */
+  actualDate?: string;
+}
+
+/** Phiên kế tiếp theo lịch tuần (không biết ngày nghỉ lễ) */
+export function nextWeekday(date: string): string {
+  const d = new Date(`${date}T00:00:00Z`);
+  do d.setUTCDate(d.getUTCDate() + 1);
+  while (d.getUTCDay() === 0 || d.getUTCDay() === 6);
+  return d.toISOString().slice(0, 10);
+}
+
+/** Báo khi sự kiện mới xuất hiện, và nhắc lại một lần ở phiên liền trước */
+export function eventItems(events: CompanyEvent[], nowMs: number): AlertItem[] {
+  const today = vnDate(nowMs);
+  const horizon = vnDate(nowMs + EVENT_HORIZON_DAYS * 86400_000);
+  const soon = nextWeekday(today);
+  // Chuyển sàn được công bố thành hai sự kiện; chỉ báo "Niêm yết" để không tưởng nhầm là mã bị huỷ niêm yết
+  const moving = new Set(events.filter((e) => /^listed(Hose|Hnx)$/.test(e.type)).map((e) => e.code));
+  return events
+    .filter((e) => e.effectiveDate >= today && e.effectiveDate <= horizon && !(e.type.startsWith('delisted') && moving.has(e.code)))
+    .map((e) => {
+      const id = `${e.code}:${e.type}:${e.effectiveDate}`;
+      const isSoon = e.effectiveDate <= soon;
+      const when = e.effectiveDate === today ? 'hôm nay' : isSoon ? 'phiên tới' : `ngày ${dayMonth(e.effectiveDate)}`;
+      const exRight = /DIV|RIGHT|ISSUE|BONUS|POLL/i.test(e.type);
+      return {
+        keys: isSoon ? [`event:${id}`, `event-soon:${id}`] : [`event:${id}`],
+        symbol: e.code,
+        icon: '📅',
+        title: `${e.typeDesc.trim()} ${when}`,
+        lines: [
+          e.note,
+          exRight ? `Ngày không hưởng quyền: ${dayMonth(e.effectiveDate)}` : `Ngày ${dayMonth(e.effectiveDate)}`,
+          e.type === 'DIVIDEND' && e.actualDate ? `Ngày nhận tiền: ${dayMonth(e.actualDate)}` : '',
+        ].filter(Boolean),
+      };
+    });
+}
+
+export interface NewsItem {
+  symbol: string;
+  title: string;
+  /** YYYY-MM-DD và HH:mm:ss, giờ Việt Nam */
+  date: string;
+  time: string;
+  url: string;
+}
+
+/** Tin đăng sau khi nối bot, bỏ các bản trùng tiêu đề trong ngày */
+export function freshNews(news: NewsItem[], linkedAt: string, nowMs: number): (NewsItem & { key: string })[] {
+  const since = Math.max(Date.parse(linkedAt), nowMs - RECENT_MS);
+  const seen = new Set<string>();
+  return news
+    .filter((n) => Date.parse(`${n.date}T${n.time || '00:00:00'}+07:00`) > since)
+    .map((n) => ({ ...n, key: `news:${n.symbol}:${n.date}:${n.title.trim().slice(0, 160)}` }))
+    .filter((n) => !seen.has(n.key) && seen.add(n.key));
+}

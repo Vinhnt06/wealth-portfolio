@@ -51,6 +51,12 @@ function MarketTerminalContent() {
     }
   }, [searchParams, setViewMode]);
 
+  // Mở thẳng một mã từ tin nhắn Telegram: /market?symbol=HPG
+  const linkedSymbol = searchParams?.get('symbol')?.toUpperCase();
+  React.useEffect(() => {
+    if (linkedSymbol && /^[A-Z0-9]{3,10}$/.test(linkedSymbol)) useMarketStore.getState().setSelectedSymbol(linkedSymbol);
+  }, [linkedSymbol]);
+
   // View Metadata for Header
   const getViewMeta = () => {
     switch (viewMode) {
