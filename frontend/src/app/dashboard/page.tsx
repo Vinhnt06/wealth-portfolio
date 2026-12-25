@@ -29,6 +29,7 @@ const BankInterestRatesModule = dynamic(
   }
 );
 
+import type { ValuationRow } from '../../features/market/fundamentals/valuationRow';
 import {
   TrendUp,
   Scales,
@@ -51,17 +52,17 @@ const BLUECHIP_WATCHLIST = [
   { symbol: 'SSI', name: 'Chứng khoán SSI', nameEn: 'SSI Securities', sector: 'Dịch vụ tài chính', sectorEn: 'Financial Services' },
 ];
 
-// Kết luận định giá do API trả về bằng tiếng Việt → bản tiếng Anh khi hiển thị
-const VERDICT_EN: Record<string, string> = {
-  'Định Giá Hấp Dẫn': 'Attractive Valuation',
-  'Định Giá Hợp Lý': 'Fair Valuation',
-  'Định Giá Cao': 'Expensive',
-  'Trung lập': 'Neutral',
+// Cùng kết luận với tab Phân tích cơ bản: giá trị ước tính cao hơn thị giá từ 20% là hấp dẫn, thấp hơn từ 15% là cao
+const VERDICT: Record<ValuationRow['verdict'], { vi: string; en: string; cls: string }> = {
+  CHEAP: { vi: 'Định Giá Hấp Dẫn', en: 'Attractive Valuation', cls: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' },
+  FAIR: { vi: 'Định Giá Hợp Lý', en: 'Fair Valuation', cls: 'bg-zinc-800 text-zinc-300 border-zinc-700' },
+  EXPENSIVE: { vi: 'Định Giá Cao', en: 'Expensive', cls: 'bg-rose-500/10 text-rose-400 border-rose-500/20' },
+  UNKNOWN: { vi: 'Chưa đủ số liệu', en: 'Not enough data', cls: 'bg-zinc-900 text-zinc-500 border-zinc-800' },
 };
 
 export default function DashboardPage() {
   const { tr, language } = useLanguage();
-  const [valuationData, setValuationData] = useState<Record<string, any>>({});
+  const [valuationData, setValuationData] = useState<Record<string, ValuationRow>>({});
   const [loadingValuations, setLoadingValuations] = useState<boolean>(true);
 
   // Fetch real financial valuation for watchlist
@@ -69,26 +70,10 @@ export default function DashboardPage() {
     let isMounted = true;
     async function loadQuickValuations() {
       try {
-        const results = await Promise.allSettled(
-          BLUECHIP_WATCHLIST.map(async (item) => {
-            const res = await fetch(`/api/market/financials?symbol=${item.symbol}`, { cache: 'no-store' });
-            if (res.ok) {
-              const json = await res.json();
-              if (json.success && json.data) {
-                return { symbol: item.symbol, data: json.data };
-              }
-            }
-            return null;
-          })
-        );
-
+        const res = await fetch(`/api/market/valuation?symbols=${BLUECHIP_WATCHLIST.map((x) => x.symbol).join(',')}`);
+        const json = await res.json();
         if (!isMounted) return;
-        const map: Record<string, any> = {};
-        results.forEach((r) => {
-          if (r.status === 'fulfilled' && r.value) {
-            map[r.value.symbol] = r.value.data;
-          }
-        });
+        const map = Object.fromEntries(((json?.data ?? []) as ValuationRow[]).map((row) => [row.symbol, row]));
         setValuationData(map);
       } catch (err) {
         console.error('Lỗi fetch quick valuations:', err);
@@ -102,6 +87,8 @@ export default function DashboardPage() {
       isMounted = false;
     };
   }, []);
+
+  const latestPeriod = Object.values(valuationData).map((v) => v.period).sort((a, b) => a.slice(3).localeCompare(b.slice(3)) || a.localeCompare(b)).at(-1);
 
   return (
     <DashboardLayout>
@@ -172,11 +159,11 @@ export default function DashboardPage() {
               </h2>
               <span className="hidden sm:inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">
                 <ShieldCheck className="w-3 h-3" />
-                {tr('BCTC KIỂM TOÁN CHÍNH THỨC', 'OFFICIAL AUDITED FINANCIALS')}
+                {latestPeriod ? tr(`BCTC đến ${latestPeriod}`, `Reports to ${latestPeriod}`) : tr('Báo cáo tài chính', 'Financial reports')}
               </span>
             </div>
             <div className="flex items-center gap-2 font-mono text-xs text-zinc-500">
-              <span>{tr('Nguồn: Vietcap IQ & Mô hình Peter Lynch', 'Source: Vietcap IQ & Peter Lynch model')}</span>
+              <span>{tr('Theo giá đóng cửa gần nhất', 'At latest closing price')}</span>
               <Link
                 href="/market"
                 className="text-emerald-400 hover:text-emerald-300 flex items-center gap-1 text-[11px] font-semibold"
@@ -208,12 +195,8 @@ export default function DashboardPage() {
                   const val = valuationData[item.symbol];
                   const isLoading = loadingValuations && !val;
 
-                  const pe = val?.valuation?.pe?.value;
-                  const sectorPe = val?.valuation?.pe?.sectorBenchmark;
-                  const pb = val?.valuation?.pb?.value;
-                  const sectorPb = val?.valuation?.pb?.sectorBenchmark;
-                  const peg = val?.valuation?.peg?.value;
-                  const verdict = val?.valuation?.summaryVerdict;
+                  const { pe, sectorPe, pb, sectorPb, peg } = val ?? {};
+                  const verdict = val && VERDICT[val.verdict];
 
                   return (
                     <tr
@@ -288,19 +271,11 @@ export default function DashboardPage() {
                         {isLoading ? (
                           <span className="text-zinc-600 text-[11px]">{tr('Đang tính...', 'Calculating...')}</span>
                         ) : verdict ? (
-                          <span
-                            className={`px-2 py-0.5 rounded text-[10px] font-semibold ${
-                              verdict === 'Định Giá Hấp Dẫn'
-                                ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
-                                : verdict === 'Định Giá Hợp Lý'
-                                ? 'bg-zinc-800 text-zinc-300 border border-zinc-700'
-                                : 'bg-rose-500/10 text-rose-400 border border-rose-500/20'
-                            }`}
-                          >
-                            {language === 'en' ? VERDICT_EN[verdict] || verdict : verdict}
+                          <span className={`px-2 py-0.5 rounded text-[10px] font-semibold border ${verdict.cls}`}>
+                            {language === 'en' ? verdict.en : verdict.vi}
                           </span>
                         ) : (
-                          <span className="text-zinc-600 text-[10px]">{tr('Trung lập', 'Neutral')}</span>
+                          <span className="text-zinc-600">-</span>
                         )}
                       </td>
 

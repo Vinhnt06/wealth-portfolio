@@ -3,7 +3,7 @@
  * Nguồn cho lọc theo mã, kỳ và chỉ tiêu nên cả thị trường chỉ tốn vài chục yêu cầu.
  */
 import { EXTRA_GROUPS, type IndustryTree } from './industries';
-import { BANK_RATIO_CODES, bankRatios, latestTtm, STATEMENT_QUERIES, toCompact, toPeriods, type StatementRow } from './statements';
+import { BANK_RATIO_CODES, bankRatios, latestTtm, quarterHistory, STATEMENT_QUERIES, toCompact, toPeriods, type StatementRow } from './statements';
 import type { CompactCompany, CompanyRecord, Num } from './types';
 
 const BASE = 'https://api-finfo.vndirect.com.vn/v4/';
@@ -100,19 +100,29 @@ export async function fetchCompany(symbol: string, name: string, now = new Date(
 
 /** Giá đóng cửa gần nhất của mọi mã, đồng. Mã tạm ngừng giao dịch lấy phiên cuối trong 12 ngày */
 export async function fetchClosingPrices(now = new Date()): Promise<Map<string, number>> {
-  const rows = await vndirect<{ code: string; close: number | null }>(`stock_prices?q=type:STOCK~date:gte:${daysAgo(12, now)}&sort=date:desc&size=15000&fields=code,close,date`, 20_000);
+  const rows = await vndirect<{ code: string; close: number | null }>(recentPrices(now), 20_000);
   const out = new Map<string, number>();
   for (const r of rows) if (r.close && !out.has(r.code)) out.set(r.code, Math.round(r.close * 1000));
   return out;
 }
 
-export interface ListedCompany {
+interface ListedCompany {
   code: string;
   floor: string;
   shortName: string | null;
   companyName: string | null;
 }
-export const fetchListed = () => vndirect<ListedCompany>('stocks?q=type:STOCK~status:LISTED&size=3000&fields=code,floor,shortName,companyName', 20_000);
+const LISTED_FIELDS = '&fields=code,floor,status,shortName,companyName';
+const recentPrices = (now: Date) => `stock_prices?q=type:STOCK~date:gte:${daysAgo(12, now)}&sort=date:desc&size=20000&fields=code,close,date`;
+/**
+ * Mọi mã đang niêm yết trên ba sàn. Nguồn tạm ghi "delisted" cho mã đang chuyển sàn (12/2026: 299 mã HNX sang HOSE),
+ * nên mã nào còn có giá đóng cửa trong 12 ngày gần nhất thì vẫn tính là đang niêm yết.
+ */
+async function fetchListed(get: <T>(path: string) => Promise<T[]>, now: Date): Promise<ListedCompany[]> {
+  const all = await get<ListedCompany & { status: string }>(`stocks?q=type:STOCK~floor:HOSE,HNX,UPCOM&size=6000${LISTED_FIELDS}`);
+  const traded = new Set((await get<{ code: string; close: number | null }>(recentPrices(now))).filter((r) => r.close).map((r) => r.code));
+  return all.filter((x) => x.status.toLowerCase() === 'listed' || traded.has(x.code));
+}
 
 /** Ngày cuối của n quý đã kết thúc gần nhất, mới → cũ */
 export function quarterEnds(n: number, now = new Date()): string[] {
@@ -158,7 +168,7 @@ export async function fetchIndustries(get: <T>(path: string) => Promise<T[]>): P
 /** Bản rút gọn của mọi mã đang niêm yết. `get` nhận đường dẫn để script tự giãn nhịp và thử lại */
 export async function fetchMarket(get: <T>(path: string) => Promise<T[]>, now = new Date()): Promise<{ companies: CompactCompany[]; industries: IndustryTree }> {
   const { tree, codeOf } = await fetchIndustries(get);
-  const listed = await get<ListedCompany>('stocks?q=type:STOCK~status:LISTED&size=3000&fields=code,floor,shortName,companyName');
+  const listed = await fetchListed(get, now);
   const known = new Set(listed.map((x) => x.code));
   const [balance, income, cash] = STATEMENT_QUERIES;
   const pull = (part: string, type: string, date: string) => get<StatementRow>(`financial_statements?q=${part}~reportType:${type}~fiscalDate:${date}&size=30000${ROW_FIELDS}`);
@@ -194,7 +204,7 @@ export async function fetchMarket(get: <T>(path: string) => Promise<T[]>, now = 
     const record: CompanyRecord = { symbol: x.code, name: '', kind, shares: shares.get(x.code) ?? null, years: years.periods, quarters: quarters.periods, bank: null, foreignPct: null, statePct: null };
     if (kind === 'NH') record.bank = bankRatios(bank.get(x.code) ?? {}, latestTtm(record)?.ttm ?? null);
     const compact = toCompact(record);
-    if (compact) out.push({ ...compact, n: (x.shortName || x.companyName || x.code).trim(), ex: x.floor, i: codeOf.get(x.code) });
+    if (compact) out.push({ ...compact, ...quarterHistory(quarters.periods), n: (x.shortName || x.companyName || x.code).trim(), ex: x.floor, i: codeOf.get(x.code) });
   }
   return { companies: out.sort((a, b) => (a.s < b.s ? -1 : 1)), industries: tree };
 }

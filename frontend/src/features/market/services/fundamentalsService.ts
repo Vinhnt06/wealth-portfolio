@@ -1,17 +1,17 @@
 /** Phân tích cơ bản của một mã: báo cáo lấy trực tiếp, mặt bằng ngành lấy từ data/fundamentalsUniverse.json. */
 import bondDb from '../data/bondYield10Y.json';
-import universe from '../data/fundamentalsUniverse.json';
-import type { IndustryTree } from '../fundamentals/industries';
 import { evaluateMarket, evaluateOne, type Evaluated, type MarketEvaluation } from '../fundamentals/market';
 import type { FundamentalsPayload, PeerRow } from '../fundamentals/payload';
 import { median } from '../fundamentals/facts';
 import { fetchClosingPrices, fetchCompany } from '../fundamentals/source';
 import { toCompact } from '../fundamentals/statements';
-import type { CompactCompany } from '../fundamentals/types';
+import { COMPANIES, companyOf, INDUSTRIES, UNIVERSE_DATE } from '../fundamentals/universe';
+import type { Num } from '../fundamentals/types';
+import type { ValuationRow } from '../fundamentals/valuationRow';
+import { LOW_BASE_YOY } from '../utils/fundamentalsEngine';
+import { loadLatestScan } from '../utils/marketScan';
+import { passesVnInvestableUniverse } from '../utils/minerviniEvaluator';
 
-const COMPANIES = universe.companies as unknown as CompactCompany[];
-const INDUSTRIES = universe.industries as IndustryTree;
-const LISTED = new Map(COMPANIES.map((c) => [c.s, c]));
 const RISK_FREE = Number(bondDb.points[bondDb.points.length - 1][1]);
 const PRICE_TTL_MS = 30 * 60_000;
 const RETRY_MS = 2 * 60_000;
@@ -71,7 +71,7 @@ function peerRow(e: Evaluated): PeerRow {
 
 /** null: mã không có báo cáo tài chính (chứng quyền, ETF, mã mới lên sàn…) */
 export async function getFundamentals(symbol: string): Promise<{ payload: FundamentalsPayload; complete: boolean } | null> {
-  const listed = LISTED.get(symbol);
+  const listed = companyOf(symbol);
   const [{ prices, evaluation }, detail] = await Promise.all([getMarket(), fetchCompany(symbol, listed?.n ?? symbol).catch(() => null)]);
   const live = detail ? toCompact(detail.record) : null;
   const compact = live ? { ...live, n: listed?.n, ex: listed?.ex, i: listed?.i, sh: live.sh ?? listed?.sh ?? null } : listed;
@@ -110,7 +110,52 @@ export async function getFundamentals(symbol: string): Promise<{ payload: Fundam
       sectorRank: rankOf(group, symbol, own.score.total),
       peerRows: rows,
       riskFree: RISK_FREE,
-      universeDate: universe.updated,
+      universeDate: UNIVERSE_DATE,
     },
   };
+}
+
+function valuationRow(e: Evaluated, peers: MarketEvaluation['peers']): ValuationRow {
+  const { facts: f, sector, valuation } = e;
+  const r = (v: Num | undefined, d: number): Num => (v == null ? null : Number(v.toFixed(d)));
+  const med = peers.get(sector)?.med;
+  return {
+    symbol: f.c.s,
+    name: f.c.n ?? f.c.s,
+    sector,
+    pe: r(f.pe, 2),
+    sectorPe: r(med?.pe, 2),
+    pb: r(f.pb, 2),
+    sectorPb: r(med?.pb, 2),
+    peg: r(valuation.peg, 2),
+    growth: r(f.npG, 1),
+    verdict: valuation.verdict,
+    period: f.c.p.replace(/^(\d{4})(Q\d)$/, '$2/$1'),
+  };
+}
+
+export async function getValuations(symbols: string[]): Promise<{ rows: ValuationRow[]; priced: boolean }> {
+  const { prices, evaluation } = await getMarket();
+  const found = symbols.flatMap((s) => evaluation.bySymbol.get(s) ?? []);
+  return { rows: found.map((e) => valuationRow(e, evaluation.peers)), priced: prices.size > 0 };
+}
+
+/** Có quý lãi hoặc lỗ khác hẳn mức thường của 8 quý gần nhất: P/E và PEG không còn phản ánh sức kiếm tiền */
+function hasOneOffQuarter(quarters: Num[] | undefined): boolean {
+  const usual = median(quarters ?? [], 8);
+  if (usual === null) return true;
+  const base = Math.max(30, Math.abs(usual));
+  return (quarters as number[]).some((v) => v > 3 * base || v < -2.5 * base);
+}
+
+/** Các mã có PEG thấp nhất trong rổ đủ thanh khoản của bộ lọc, bỏ mã có lợi nhuận đột biến hoặc tăng từ nền quá thấp */
+export async function getCheapest(limit: number): Promise<{ rows: ValuationRow[]; priced: boolean }> {
+  const { prices, evaluation } = await getMarket();
+  const liquid = (loadLatestScan()?.data ?? []).filter(passesVnInvestableUniverse).flatMap((x) => evaluation.bySymbol.get(x.symbol) ?? []);
+  const rows = liquid
+    .filter((e) => e.valuation.peg !== null && e.facts.pb !== null && (e.facts.npG ?? 0) <= LOW_BASE_YOY && !hasOneOffQuarter(e.facts.c.qn))
+    .sort((a, b) => (a.valuation.peg as number) - (b.valuation.peg as number))
+    .slice(0, limit)
+    .map((e) => valuationRow(e, evaluation.peers));
+  return { rows, priced: prices.size > 0 };
 }

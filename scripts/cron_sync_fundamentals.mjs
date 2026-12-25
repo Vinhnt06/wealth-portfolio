@@ -16,8 +16,9 @@ import { pathToFileURL } from 'node:url';
 
 const OUT = 'frontend/src/features/market/data/fundamentalsUniverse.json';
 const GAP_MS = 400;
-/** Ít hơn mức này là nguồn trả thiếu: giữ file cũ */
+/** Nguồn trả thiếu thì giữ file cũ: ít hơn mức tối thiểu, hoặc bỗng nhiên mất quá 3% số mã so với lần trước */
 const MIN_COMPANIES = 1200;
+const MAX_LOSS = 0.03;
 
 const ts = createRequire(import.meta.url)(path.resolve('frontend/node_modules/typescript'));
 async function loadModule(entry, names) {
@@ -62,8 +63,13 @@ for (const c of companies) latest[c.p] = (latest[c.p] ?? 0) + 1;
 console.log(`${companies.length} doanh nghiệp, ${calls} yêu cầu, ${rowsRead} dòng, ${Math.round((Date.now() - started) / 1000)} giây`);
 console.log('Kỳ gần nhất:', Object.entries(latest).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([k, v]) => `${k}: ${v}`).join(', '));
 
-if (companies.length < MIN_COMPANIES) {
-  console.error(`Chỉ có ${companies.length} doanh nghiệp, dưới mức ${MIN_COMPANIES}: giữ nguyên file cũ.`);
+const previous = fs.existsSync(OUT) ? fs.readFileSync(OUT, 'utf8') : '';
+const before = previous ? JSON.parse(previous).companies.map((c) => c.s) : [];
+const now = new Set(companies.map((c) => c.s));
+const lost = before.filter((s) => !now.has(s));
+if (lost.length) console.log(`Không còn trong danh sách: ${lost.length} mã (${lost.slice(0, 20).join(', ')}${lost.length > 20 ? '…' : ''})`);
+if (companies.length < MIN_COMPANIES || lost.length > before.length * MAX_LOSS) {
+  console.error(`Nguồn trả thiếu (${companies.length} doanh nghiệp, mất ${lost.length} mã so với file cũ): giữ nguyên file cũ.`);
   process.exit(1);
 }
 if (process.argv.includes('--dry-run')) process.exit(0);
@@ -71,7 +77,6 @@ if (process.argv.includes('--dry-run')) process.exit(0);
 // Mỗi doanh nghiệp một dòng để lịch sử git chỉ hiện các mã có báo cáo mới
 const body = companies.map((c) => JSON.stringify(c)).join(',\n');
 const tree = JSON.stringify(industries);
-const previous = fs.existsSync(OUT) ? fs.readFileSync(OUT, 'utf8') : '';
 if (previous.includes(`"industries":${tree},"companies":[\n${body}\n]`)) {
   console.log('Không có báo cáo mới.');
 } else {

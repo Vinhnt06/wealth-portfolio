@@ -14,7 +14,7 @@ import { HeroIndexChart, type Candle, type ChartKind } from './HeroIndexChart';
 import { useLanguage } from '../../../app/components/LanguageContext';
 import { sectorLabel, VALUATION_STATUS_EN } from '../i18n/sectors';
 import vnindexCandles from '../data/vnindexHistory.json';
-import financialsDb from '../data/financialsDatabase.json';
+import type { ValuationRow } from '../fundamentals/valuationRow';
 import lastScan from '../data/lastMinerviniScan.json';
 
 interface IndexMeta {
@@ -38,29 +38,6 @@ const DEFAULT_INDEXES: IndexMeta[] = [
   { symbol: 'VN30', name: 'VN30-Index', exchange: 'HOSE', ...EMPTY_VALUES },
   { symbol: 'UPCOM', name: 'UPCOM-Index', exchange: 'UPCOM', ...EMPTY_VALUES },
 ];
-
-// Cơ hội định giá: tính từ dữ liệu tài chính thật (financialsDatabase.json, đồng bộ từ báo cáo tài chính),
-// không dùng danh sách chọn tay. PEG = P/E ÷ tăng trưởng LN; chỉ lấy mã có P/E > 0 và tăng trưởng > 0.
-const REAL_VALUATION_OPPORTUNITIES = Object.values(
-  (financialsDb as unknown as { data: Record<string, { symbol: string; name: string; sector: string; pe: number | null; pb: number | null; peg: number | null; earningsGrowthYoY: number | null; hasOutlierProfit?: boolean }> }).data
-)
-  .filter(
-    (f): f is { symbol: string; name: string; sector: string; pe: number; pb: number; peg: number; earningsGrowthYoY: number; hasOutlierProfit?: boolean } =>
-      (f.pe ?? 0) > 0 && (f.peg ?? 0) > 0 && (f.earningsGrowthYoY ?? 0) > 0 && typeof f.pb === 'number' && !f.hasOutlierProfit
-  )
-  .sort((a, b) => a.peg - b.peg)
-  .slice(0, 8)
-  .map((f) => ({
-    symbol: f.symbol,
-    name: f.name,
-    sector: f.sector,
-    pe: Number(f.pe.toFixed(2)),
-    pb: Number(f.pb.toFixed(2)),
-    peg: Number(f.peg.toFixed(2)),
-    growth: Number(f.earningsGrowthYoY.toFixed(1)),
-    status: f.peg < 0.5 ? 'Rẻ' : f.peg < 1 ? 'Hấp dẫn' : 'Hợp lý',
-  }));
-
 
 const TIMEFRAMES: { key: string; label: string; bars: number }[] = [
   { key: '1W', label: '1W', bars: 5 },
@@ -221,13 +198,32 @@ export const HeroMarketBento: React.FC = () => {
   }, [mSort]);
   const leadersShown = showAll ? leaders.slice(0, 10) : leaders.slice(0, 5);
 
+  // Các mã có PEG thấp nhất, máy chủ tính theo báo cáo tài chính và giá đóng cửa mới nhất
+  const [cheapest, setCheapest] = useState<ValuationRow[] | null>(null);
+  useEffect(() => {
+    if (radarTab !== 'valuation' || cheapest) return;
+    let alive = true;
+    fetch('/api/market/valuation')
+      .then((r) => r.json())
+      .then((j) => alive && setCheapest(j?.success ? j.data : []))
+      .catch(() => alive && setCheapest([]));
+    return () => {
+      alive = false;
+    };
+  }, [radarTab, cheapest]);
   const valuations = useMemo(() => {
-    const list = [...REAL_VALUATION_OPPORTUNITIES];
+    const list = (cheapest ?? []).map((v) => ({
+      ...v,
+      pe: v.pe as number,
+      peg: v.peg as number,
+      growth: v.growth as number,
+      status: (v.peg as number) < 0.5 ? 'Rẻ' : (v.peg as number) < 1 ? 'Hấp dẫn' : 'Hợp lý',
+    }));
     if (vSort === 'peg') list.sort((a, b) => a.peg - b.peg);
     else if (vSort === 'pe') list.sort((a, b) => a.pe - b.pe);
     else list.sort((a, b) => b.growth - a.growth);
     return list;
-  }, [vSort]);
+  }, [cheapest, vSort]);
 
   const switchRadar = (t: 'minervini' | 'valuation') => {
     setRadarTab(t);
@@ -588,6 +584,12 @@ export const HeroMarketBento: React.FC = () => {
                   );
                 })}
           </div>
+
+          {radarTab === 'valuation' && valuations.length === 0 && (
+            <p className="py-6 text-center text-[11px] font-mono text-[#777]">
+              {cheapest ? tr('Chưa tải được định giá, thử lại sau.', 'Valuation unavailable, try again later.') : tr('Đang tính định giá…', 'Calculating…')}
+            </p>
+          )}
 
           {radarTab === 'minervini' && leaders.length > 5 && (
             <button

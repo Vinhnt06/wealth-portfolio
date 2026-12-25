@@ -9,7 +9,7 @@
 import fs from 'fs';
 import path from 'path';
 import sectorFullMapping from '../data/sectorFullMapping.json';
-import financialsData from '../data/financialsDatabase.json';
+import { priceFacts } from '../fundamentals/universe';
 import universeRules from '../data/screenerUniverseRules.json';
 import { analyzeRawStockCandles, assignCrossSectionalRsAndEvaluate, isLastBarInProgress } from './minerviniEvaluator';
 import { getMarketSymbols } from './marketSymbols';
@@ -133,7 +133,6 @@ async function runMarketScan(): Promise<ScanPayload> {
   const listedSharesM = await getSharesOutstandingM();
 
   const sectorByFile = sectorFullMapping as Record<string, string>;
-  const finMap = (financialsData as { data?: Record<string, { pe?: number; earningsGrowthYoY?: number }> }).data || {};
   const nowSec = Math.floor(Date.now() / 1000);
   // 730 ngày (~500 phiên) để đủ MA200, độ dốc MA200 (222 phiên) và đỉnh/đáy 52 tuần (252 phiên)
   const fromSec = nowSec - 730 * 24 * 3600;
@@ -173,8 +172,7 @@ async function runMarketScan(): Promise<ScanPayload> {
             highs: d.h,
             lows: d.l,
             volumes: d.v,
-            pe: finMap[sym]?.pe ?? null,
-            epsGrowthYoY: finMap[sym]?.earningsGrowthYoY ?? null,
+            ...priceFacts(sym, d.c[d.c.length - 1] * 1000),
             listedSharesM: listedSharesM.get(sym) ?? null,
             lastBarInProgress: isLastBarInProgress(last),
           });

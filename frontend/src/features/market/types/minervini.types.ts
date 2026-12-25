@@ -234,9 +234,10 @@ export interface MinerviniScreenerItem {
   relVol: number;
   mktCapT: number;
   pe: number | null;
-  epsDilTTM: number | null;
+  /** LNST 4 quý gần nhất so với 4 quý liền trước, % */
   epsGrowthYoY: number | null;
-  divYieldPct: number | null;
+  /** EPS cộng 4 quý gần nhất, đồng */
+  epsTTM?: number | null;
   analystRating?: 'Strong buy' | 'Buy' | 'Hold' | 'Sell' | 'No rating';
   rsRating: number;
   rsRank?: number;
@@ -269,7 +270,5 @@ export interface MinerviniScreenerItem {
   perf1W?: number;
   perf1M?: number;
   perf1Y?: number;
-  epsDiluted?: number | null;
-  epsDilutedGrowthYoY?: number | null;
   dividendYield?: number | null;
 }

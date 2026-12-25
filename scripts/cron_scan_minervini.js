@@ -15,9 +15,22 @@ const sectorFullMapping = JSON.parse(fs.readFileSync(sectorMappingPath, 'utf8'))
 const stockDbPath = path.resolve(__dirname, '../frontend/src/features/market/data/stockDatabase.json');
 const stockDatabase = JSON.parse(fs.readFileSync(stockDbPath, 'utf8'));
 
-const finDbPath = path.resolve(__dirname, '../frontend/src/features/market/data/financialsDatabase.json');
-const financialsData = fs.existsSync(finDbPath) ? JSON.parse(fs.readFileSync(finDbPath, 'utf8')) : { data: {} };
-const finMap = financialsData.data || {};
+// Báo cáo tài chính của mọi mã, do cron_sync_fundamentals.mjs cập nhật mỗi tối (đơn vị tỷ đồng, triệu CP)
+const fundamentals = new Map(
+  JSON.parse(fs.readFileSync(path.resolve(__dirname, '../frontend/src/features/market/data/fundamentalsUniverse.json'), 'utf8')).companies.map((c) => [c.s, c])
+);
+/** Cùng cách tính với priceFacts trong fundamentals/universe.ts của app; giá tính bằng nghìn đồng */
+function priceFacts(symbol, priceK) {
+  const c = fundamentals.get(symbol);
+  const np = c?.np[4];
+  const mcap = c?.sh ? priceK * c.sh : null;
+  return {
+    pe: mcap && np > 0 ? Number((mcap / np).toFixed(2)) : null,
+    epsGrowthYoY: c?.np0 > 0 && typeof np === 'number' ? Number(((np / c.np0 - 1) * 100).toFixed(1)) : null,
+    epsTTM: c?.sh && typeof np === 'number' ? Math.round((np / c.sh) * 1000) : null,
+    dividendYield: mcap && typeof c.div === 'number' ? Number(((c.div / mcap) * 100).toFixed(1)) : null,
+  };
+}
 
 const stockMap = new Map();
 stockDatabase.forEach((s) => stockMap.set(s.symbol.toUpperCase(), s));
@@ -190,7 +203,6 @@ async function runMinerviniScan() {
         try {
           const info = stockMap.get(sym) || { name: sym, exchange: 'HOSE' };
           const sector = sectorFullMapping[sym] || info.sector || 'Khác';
-          const fin = finMap[sym];
 
           const url = `https://services.entrade.com.vn/chart-api/v2/ohlcs/stock?from=${fromSec}&to=${nowSec}&symbol=${encodeURIComponent(sym)}&resolution=1D`;
           const res = await fetch(url, {
@@ -373,10 +385,7 @@ async function runMinerviniScan() {
             isVnLiquidStandard,
             relVol,
             mktCapT,
-            pe: fin?.pe ?? null,
-            epsDilTTM: null,
-            epsGrowthYoY: fin?.earningsGrowthYoY ?? null,
-            divYieldPct: null,
+            ...priceFacts(sym, priceK),
             analystRating: 'No rating',
             rawRsScore: Math.round(rawRsScore * 10000) / 10000,
             q1Perf: Math.round(q1 * 1000) / 10,
@@ -401,9 +410,6 @@ async function runMinerviniScan() {
             perf1W: p1W,
             perf1M: p1M,
             perf1Y: p1Y,
-            epsDiluted: null,
-            epsDilutedGrowthYoY: null,
-            dividendYield: null,
           });
         } catch (err) {
           // ignore single stock fetch error

@@ -5,11 +5,11 @@ import { classifyStage, STAGE_NAME_VI, STAGE_NAME_CONFIRMED_VI } from '../../../
 import { detectDistribution, buildCycleContext } from '../../../../../features/market/utils/wyckoffContext';
 import { buildDecision } from '../../../../../features/market/utils/decisionEngine';
 import { lookupEvidence } from '../../../../../features/market/utils/decisionEvidence';
-import { assessFundamentals, type QuarterRec, type FundamentalsResult } from '../../../../../features/market/utils/fundamentalsEngine';
+import { assessFundamentals, type FundamentalsResult } from '../../../../../features/market/utils/fundamentalsEngine';
 import { MARKET_STATE_EVIDENCE, MarketStateKey } from '../../../../../features/market/utils/marketState';
 import { getSectorStrengthTable } from '../../../../../features/market/utils/sectorStrengthServer';
 import { SECTOR_MAPPING } from '../../../../../features/market/data/sectorMapping';
-import { readFinancialsDatabase, fetchStockValuationLive } from '../../../../../features/market/services/financialsSyncService';
+import { companyOf, quartersOf } from '../../../../../features/market/fundamentals/universe';
 import stockDatabase from '../../../../../features/market/data/stockDatabase.json';
 import {
   MinerviniAnalysisResult,
@@ -61,29 +61,8 @@ VN_MARKET_INDEXES.forEach((idx) => {
  * Computes Mark Minervini Trend Template (8/8 Criteria) & RS Rating
  * Primary data sourced from DNSE Entrade API.
  */
-// Sức khỏe doanh nghiệp: ưu tiên bản chụp trong cơ sở dữ liệu, thiếu thì gọi trực tiếp Vietcap IQ (có giới hạn thời gian); cache để không gọi lặp
-const fundamentalsCache = new Map<string, { ts: number; value: FundamentalsResult }>();
-async function getFundamentals(symbol: string): Promise<FundamentalsResult> {
-  const hit = fundamentalsCache.get(symbol);
-  const ttl = hit?.value.state === 'NO_DATA' ? 30 * 60 * 1000 : 6 * 3600 * 1000;
-  if (hit && Date.now() - hit.ts < ttl) return hit.value;
-  let quarters: QuarterRec[] | undefined;
-  try {
-    quarters = readFinancialsDatabase()?.data?.[symbol]?.quarterlyHistory;
-    if (!quarters || quarters.length < 5) {
-      const live = await Promise.race([
-        fetchStockValuationLive(symbol),
-        new Promise<null>((resolve) => setTimeout(() => resolve(null), 4000)),
-      ]);
-      quarters = live?.quarterlyHistory;
-    }
-  } catch {
-    quarters = undefined;
-  }
-  const value = assessFundamentals(quarters);
-  fundamentalsCache.set(symbol, { ts: Date.now(), value });
-  return value;
-}
+/** Sức khỏe doanh nghiệp theo 8 quý gần nhất, số liệu do lịch chạy tối cập nhật */
+const getFundamentals = (symbol: string): FundamentalsResult => assessFundamentals(quartersOf(companyOf(symbol)));
 
 // Chế độ thị trường (VN-Index trên cả MA50 & MA200) — cache 5 phút để không gọi DNSE cho mỗi mã
 let marketRegimeCache: { ts: number; up: boolean | null } | null = null;
@@ -459,7 +438,7 @@ export async function GET(request: Request) {
     // ── Yếu tố bổ sung (THÔNG TIN, không đổi quyết định): sức khỏe doanh nghiệp & vị thế ngành ──
     // Kiểm chứng lịch sử CHƯA kết luận được tác động của hai yếu tố này (xem scripts/validate_quality_factors.mjs),
     // nên chỉ hiển thị và cảnh báo, không dùng làm điều kiện mua/bán.
-    const fundamentals = isIndex ? null : await getFundamentals(symbol);
+    const fundamentals = isIndex ? null : getFundamentals(symbol);
     const sectorInfo = {
       name: matchedSectorName,
       rank: sectorStrength?.rank ?? null,

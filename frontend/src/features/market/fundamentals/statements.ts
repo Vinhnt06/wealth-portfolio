@@ -199,6 +199,16 @@ export function toCompact(rec: CompanyRecord): CompactCompany | null {
   };
 }
 
+/** Doanh thu và LNST của 8 quý liền nhau gần nhất, cũ → mới; quý thiếu báo cáo là null */
+export function quarterHistory(quarters: FinancialPeriod[]): Pick<CompactCompany, 'qe' | 'qr' | 'qn'> {
+  const last = quarters.at(-1);
+  if (!last) return {};
+  const end = last.y * 4 + last.q - 1;
+  const at = new Map(quarters.map((p) => [p.y * 4 + p.q - 1, p]));
+  const eight = Array.from({ length: 8 }, (_, i) => at.get(end - 7 + i));
+  return { qe: `${last.y}Q${last.q}`, qr: eight.map((p) => r(p?.rev ?? null, 1)), qn: eight.map((p) => r(p?.np ?? null, 2)) };
+}
+
 export const BANK_RATIO_CODES = ['NET_INTEREST_MARGIN_TR_AVG5Q', 'BAD_LOANS_RATIO_AQ', 'PROVISION_BAD_LOANS_AQ', 'LOANS_TO_DEPOSIT_AQ', 'DEPOSIT_TO_ASSET_AQ'];
 export function bankRatios(values: Record<string, number | undefined>, ttm: FinancialPeriod | null): BankRatios {
   const pct = (code: string): Num => (values[code] ? r(Math.abs(values[code] as number) * 100, 2) : null);

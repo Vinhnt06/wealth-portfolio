@@ -1,7 +1,7 @@
 import { NextResponse, after } from 'next/server';
 import { MinerviniScreenerItem } from '../../../../../features/market/types/minervini.types';
 import { SECTOR_MAPPING, getSymbolsBySector } from '../../../../../features/market/data/sectorMapping';
-import financialsData from '../../../../../features/market/data/financialsDatabase.json';
+import { priceFacts } from '../../../../../features/market/fundamentals/universe';
 import {
   analyzeRawStockCandles,
   assignCrossSectionalRsAndEvaluate,
@@ -148,13 +148,11 @@ async function getLiveSsiTicks(): Promise<Map<string, LiveTick>> {
  */
 function enrichWithLiveTicks(
   items: MinerviniScreenerItem[],
-  liveMap: Map<string, LiveTick>,
-  finMap: Record<string, any>
+  liveMap: Map<string, LiveTick>
 ): MinerviniScreenerItem[] {
   return items.map((item) => {
     const sym = item.symbol.toUpperCase();
     const live = liveMap.get(sym);
-    const fin = finMap[sym];
 
     const effectivePriceVnd = live && live.price > 0 ? Math.round(live.price) : Math.round(item.price || 0);
     const priceK = effectivePriceVnd / 1000;
@@ -203,8 +201,8 @@ function enrichWithLiveTicks(
       volSignal,
       mktCapT,
       listedSharesM: shares,
-      pe: item.pe ?? fin?.pe ?? null,
-      epsGrowthYoY: item.epsGrowthYoY ?? fin?.earningsGrowthYoY ?? null,
+      // Luôn tính lại theo báo cáo mới nhất và giá hiện tại, không dùng số lưu trong bản quét
+      ...priceFacts(sym, effectivePriceVnd),
       score: evalResult.score,
       criteriaPassed: evalResult.criteriaPassed,
       isStage2: evalResult.isStage2,
@@ -290,8 +288,6 @@ export async function GET(request: Request) {
   const customSymbolsParam = searchParams.get('symbols');
   const forceRefresh = searchParams.get('refresh') === 'true';
 
-  const finMap = (financialsData as any)?.data || {};
-
   const filters = { sectorFilter, onlyStage2, minScore, minRS, minVol, minMktCapT };
 
   /** Trả danh sách từ một bản quét: áp luật rổ hiện hành, xếp lại RS, ghép giá sống */
@@ -305,7 +301,7 @@ export async function GET(request: Request) {
       items = hasRawScores ? assignCrossSectionalRsAndEvaluate(eligible) : eligible;
       cachedUniverseData = { timestamp: Date.now(), items, scan };
     }
-    const enrichedAll = enrichWithLiveTicks(items, liveMap, finMap);
+    const enrichedAll = enrichWithLiveTicks(items, liveMap);
     const filtered = applyScreenerFilters(enrichedAll, filters).sort((a, b) => b.rsRating - a.rsRating || b.score - a.score);
     return NextResponse.json({
       success: true,
@@ -386,7 +382,6 @@ export async function GET(request: Request) {
           try {
             const info = dbMap.get(sym) || { name: `Công ty CP ${sym}`, exchange: 'HOSE', sector: undefined };
             const sector = SECTOR_MAPPING[sym] || info.sector || 'Khác';
-            const fin = finMap[sym];
 
             const d = await fetchOhlc({ kind: 'stock', symbol: sym, from: fromSec, to: nowSec, resolution: '1D', timeoutMs: 6000 });
             if (!d) return;
@@ -404,8 +399,6 @@ export async function GET(request: Request) {
               highs: d.h,
               lows: d.l,
               volumes: d.v,
-              pe: fin?.pe ?? null,
-              epsGrowthYoY: fin?.earningsGrowthYoY ?? null,
               listedSharesM: listedSharesM.get(sym) ?? null,
               lastBarInProgress: Array.isArray(d.t) ? isLastBarInProgress(d.t[d.t.length - 1]) : false,
             });
@@ -481,7 +474,7 @@ export async function GET(request: Request) {
     }
 
     const liveMap = await getLiveSsiTicks();
-    const enrichedResults = enrichWithLiveTicks(finalItems, liveMap, finMap);
+    const enrichedResults = enrichWithLiveTicks(finalItems, liveMap);
 
     const filteredResults = customSymbolsParam
       ? enrichedResults

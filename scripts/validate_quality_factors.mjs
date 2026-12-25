@@ -5,7 +5,7 @@
  *   node scripts/validate_quality_factors.mjs <thư-mục-nến> [--json out.json]
  *
  * Điểm-theo-thời-điểm (không nhìn trước):
- *   • Doanh nghiệp: chỉ dùng quý đã CÔNG BỐ (kết thúc quý + 45 ngày) tại đúng ngày xét. Dữ liệu chỉ có 8 quý cho ~82 mã
+ *   • Doanh nghiệp: chỉ dùng quý đã CÔNG BỐ (kết thúc quý + 45 ngày) tại đúng ngày xét. Dữ liệu chỉ có 8 quý
  *     nên chỉ phủ được ~1 năm gần nhất → mẫu nhỏ, kết quả mang tính tham khảo.
  *   • Ngành: thứ hạng sức mạnh tương đối 3 tháng của ngành (ICB, trung bình cộng các mã trong rổ) so với VN-Index tại ngày xét.
  *     Đây là PHÉP XẤP XỈ của xếp hạng ngành trong ứng dụng (ứng dụng dùng 16 nhóm tuỳ chỉnh), cùng ý tưởng nhưng không giống hệt.
@@ -20,7 +20,13 @@ const jsonOut = process.argv.includes('--json') ? process.argv[process.argv.inde
 const M = await loadAppModules(['stageEngine', 'wyckoffEngine', 'wyckoffContext', 'decisionEngine', 'fundamentalsEngine', 'sectorStrength']);
 const { data, vnindex, syms } = loadCandles(cacheDir);
 const rsAt = buildRsAt(data, syms);
-const fin = JSON.parse(fs.readFileSync('frontend/src/features/market/data/financialsDatabase.json', 'utf8')).data;
+const fin = new Map(JSON.parse(fs.readFileSync('frontend/src/features/market/data/fundamentalsUniverse.json', 'utf8')).companies.map((c) => [c.s, c]));
+/** 8 quý gần nhất, giống quartersOf trong fundamentals/universe.ts của app */
+const quartersOf = (c) => {
+  if (!c?.qe) return undefined;
+  const end = Number(c.qe.slice(0, 4)) * 4 + Number(c.qe.slice(5)) - 1;
+  return c.qn.flatMap((np, i) => (np === null ? [] : [{ quarter: ((end - 7 + i) % 4) + 1, year: Math.floor((end - 7 + i) / 4), revenue: c.qr[i] ?? 0, netProfit: np }]));
+};
 const sectorOf = JSON.parse(fs.readFileSync('frontend/src/features/market/data/sectorFullMapping.json', 'utf8'));
 
 const marketUpAt = new Map();
@@ -65,7 +71,7 @@ const r2 = (v) => Math.round(v * 100) / 100;
 for (const s of syms) {
   const d = data[s];
   const sec = sectorOf[s];
-  const quarters = fin[s]?.quarterlyHistory;
+  const quarters = quartersOf(fin.get(s));
   for (let i = START; i < d.c.length; i++) {
     const date = d.dates[i];
     const rs = rsAt.get(`${s}|${date}`);
@@ -133,7 +139,7 @@ const show = (title, prefix, kinds) => {
 for (const p of ['S2·8/8', 'BUY']) {
   console.log(`\n================ ${p} ================`);
   show('Theo ngành (xấp xỉ, 3 năm)', p, ['ALL', 'sector:TAILWIND', 'sector:NEUTRAL', 'sector:HEADWIND']);
-  show('Theo doanh nghiệp (chỉ ~1 năm, ~82 mã)', p, ['fund-known:STRONG', 'fund-known:OK', 'fund-known:WEAK', 'fund:NO_DATA']);
+  show('Theo doanh nghiệp (chỉ ~1 năm gần nhất)', p, ['fund-known:STRONG', 'fund-known:OK', 'fund-known:WEAK', 'fund:NO_DATA']);
   show('ĐỐI CHỨNG cùng giai đoạn (từ 15/11/2025)', p, ['cùng-kỳ:ALL', 'cùng-kỳ:CÓ-DỮ-LIỆU-TC', 'cùng-kỳ:KHÔNG-CÓ-DỮ-LIỆU-TC']);
   show('Kết hợp', p, ['sector:TAILWIND+fund:STRONG', 'sector:TAILWIND+fund:OK', 'sector:HEADWIND+fund:WEAK', 'sector:HEADWIND+fund:OK']);
 }

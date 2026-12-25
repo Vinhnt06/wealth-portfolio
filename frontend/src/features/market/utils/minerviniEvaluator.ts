@@ -224,6 +224,8 @@ export function analyzeRawStockCandles(params: {
   volumes: number[];
   pe?: number | null;
   epsGrowthYoY?: number | null;
+  epsTTM?: number | null;
+  dividendYield?: number | null;
   /** Số CP niêm yết thật (triệu CP); thiếu thì dùng bảng ghi cứng */
   listedSharesM?: number | null;
   /** true = nến cuối là phiên hôm nay chưa đóng cửa → không dùng nó để đo thanh khoản */
@@ -240,6 +242,8 @@ export function analyzeRawStockCandles(params: {
     volumes,
     pe = null,
     epsGrowthYoY = null,
+    epsTTM = null,
+    dividendYield = null,
     listedSharesM = null,
     lastBarInProgress = false,
   } = params;
@@ -395,9 +399,8 @@ export function analyzeRawStockCandles(params: {
     relVol,
     mktCapT,
     pe,
-    epsDilTTM: null,
     epsGrowthYoY,
-    divYieldPct: null,
+    epsTTM,
     analystRating: 'No rating',
     rsRating: tempRsRating,
     rawRsScore: Math.round(rawRsScore * 10000) / 10000,
@@ -428,9 +431,7 @@ export function analyzeRawStockCandles(params: {
     perf1W: p1W,
     perf1M: p1M,
     perf1Y: p1Y,
-    epsDiluted: null,
-    epsDilutedGrowthYoY: null,
-    dividendYield: null,
+    dividendYield,
   };
 }
 

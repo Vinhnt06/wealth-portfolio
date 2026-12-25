@@ -56,6 +56,16 @@ const qKey = (p: string) => {
   return m ? Number(m[2]) * 4 + Number(m[1]) : NaN;
 };
 
+/** Rổ đại diện: 84 doanh nghiệp đầu ngành. Ngưỡng >55% bên dưới đặt theo rổ này, đổi rổ thì phải xét lại ngưỡng */
+export const EARNINGS_BASKET = (
+  'VCB CTG BID TCB MBB VPB STB LPB ACB HDB SHB TPB OCB MSB VIB HPG NKG FPT CMG HSG MWG FOX CTR VGI PNJ MSN FRT VNM ' +
+  'DGW SAB MCH KDC SSI VCI VND HCM MBS SHS BSI FTS VRE VHM VIC KDH VIX NLG DIG PDR DXG NVL KBC VGC SZC IDC BCM DGC ' +
+  'DCM DPM GVR CSV BSR GAS PLX PVD PVS REE PVT POW VHC PC1 ANV BAF HAG DBC GMD HAH VJC HVN VSC VCG CTD CII HHV PET'
+).split(' ');
+
+/** Quý mới chỉ được dùng khi số doanh nghiệp đã nộp đạt tỷ lệ này so với quý trước; nộp lác đác thì chưa đại diện */
+const REPORTED_SHARE = 0.6;
+
 export function answerEarnings(companies: QuarterRow[][]): EarningsAnswer {
   // gom LNST theo quý cho từng công ty
   const maps = companies.map((qs) => new Map(qs.map((q) => [qKey(q.periodLabel), q.netProfit])));
@@ -72,7 +82,9 @@ export function answerEarnings(companies: QuarterRow[][]): EarningsAnswer {
     }
     return s;
   };
-  const last = quarters[quarters.length - 1];
+  const reported = (k: number) => maps.filter((m) => m.has(k)).length;
+  let last = quarters[quarters.length - 1];
+  while (quarters.includes(last - 1) && reported(last) < reported(last - 1) * REPORTED_SHARE) last--;
   if (!Number.isFinite(last)) {
     return { direction: 'UNCLEAR', latestPeriod: null, ttmChanges: [], breadthUp: null, companies: 0, note: 'Chưa có dữ liệu báo cáo tài chính.' };
   }

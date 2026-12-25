@@ -114,6 +114,10 @@ export interface CompactCompany {
   nq0: Num;
   rq: Num;
   rq0: Num;
+  /** Quý cuối, doanh thu và LNST của 8 quý gần nhất (cũ → mới); chỉ có trong danh sách toàn thị trường */
+  qe?: string;
+  qr?: Num[];
+  qn?: Num[];
   qk: Num;
   cr: Num;
   /** Nợ vay, tiền + đầu tư ngắn hạn, lợi ích cổ đông thiểu số */

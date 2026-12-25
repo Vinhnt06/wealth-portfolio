@@ -43,9 +43,6 @@ import { MarketStateBanner } from './MarketStateBanner';
 import { PassedByGroupBoard } from './PassedByGroupBoard';
 import type { PassInput } from '../utils/passedByGroup';
 import { isMarketTradingSession } from '../utils/marketHours';
-import financialsDatabase from '../data/financialsDatabase.json';
-
-const finMap = (financialsDatabase as any)?.data || {};
 
 type ScreenerTab = 'overview' | 'performance' | 'technicals' | 'valuation';
 type ViewMode = 'table' | 'sectors' | 'cycle';
@@ -329,12 +326,11 @@ export const MarkMinerviniScreener: React.FC = () => {
 
   useDnseWebSocket(screenerSymbols.length > 0 ? screenerSymbols : undefined);
 
-  // Live merge of real-time trade ticks & audited Vietcap financials
+  // Ghép giá khớp lệnh trực tiếp; các tỷ số tài chính do máy chủ tính sẵn theo báo cáo mới nhất
   const liveEnrichedBase = useMemo(() => {
     return items.map((item) => {
       const sym = item.symbol.toUpperCase();
       const live = ticks[sym];
-      const fin = finMap[sym];
 
       const isOutside = !isMarketTradingSession();
       const currentPrice = live && live.price > 0 ? live.price : item.price;
@@ -423,8 +419,7 @@ export const MarkMinerviniScreener: React.FC = () => {
         score: criteriaPassed,
         isStage2: criteriaPassed === 8,
         isStage2Eligible: criteriaPassed === 8,
-        pe: item.pe ?? fin?.pe ?? null,
-        epsGrowthYoY: item.epsGrowthYoY ?? fin?.earningsGrowthYoY ?? null,
+        pe: item.pe && item.price > 0 ? (item.pe * currentPrice) / item.price : item.pe,
       };
 
       return mergedItem;
@@ -1497,7 +1492,7 @@ export const MarkMinerviniScreener: React.FC = () => {
                           onClick={() => handleSort('epsGrowthYoY')}
                           className="py-3 px-3 text-right cursor-pointer hover:bg-zinc-800/80 hover:text-zinc-100 transition-colors"
                         >
-                          EPS YoY {renderSortIcon('epsGrowthYoY')}
+                          LNST YoY {renderSortIcon('epsGrowthYoY')}
                         </th>
                         <th
                           onClick={() => handleSort('sector')}
@@ -1575,16 +1570,16 @@ export const MarkMinerviniScreener: React.FC = () => {
                           P/E {renderSortIcon('pe')}
                         </th>
                         <th
-                          onClick={() => handleSort('epsDiluted')}
+                          onClick={() => handleSort('epsTTM')}
                           className="py-3 px-3 text-right cursor-pointer hover:bg-zinc-800/80 hover:text-zinc-100 transition-colors"
                         >
-                          EPS Pha Loãng {renderSortIcon('epsDiluted')}
+                          EPS 4 quý {renderSortIcon('epsTTM')}
                         </th>
                         <th
                           onClick={() => handleSort('epsGrowthYoY')}
                           className="py-3 px-3 text-right cursor-pointer hover:bg-zinc-800/80 hover:text-zinc-100 transition-colors"
                         >
-                          Tăng trưởng YoY {renderSortIcon('epsGrowthYoY')}
+                          LNST YoY {renderSortIcon('epsGrowthYoY')}
                         </th>
                         <th
                           onClick={() => handleSort('dividendYield')}
@@ -1893,11 +1888,11 @@ export const MarkMinerviniScreener: React.FC = () => {
                                 {item.pe ? item.pe.toFixed(1) : '--'}
                               </td>
                               <td className="py-3 px-3 text-right text-zinc-500 font-mono">
-                                {item.epsDiluted ? item.epsDiluted.toLocaleString('vi-VN') : '--'}
+                                {item.epsTTM ? item.epsTTM.toLocaleString('vi-VN') : '--'}
                               </td>
                               <td className="py-3 px-3 text-right text-zinc-500 font-mono">
-                                {item.epsDilutedGrowthYoY !== null && item.epsDilutedGrowthYoY !== undefined
-                                  ? `${item.epsDilutedGrowthYoY > 0 ? '+' : ''}${item.epsDilutedGrowthYoY.toFixed(1)}%`
+                                {item.epsGrowthYoY !== null && item.epsGrowthYoY !== undefined
+                                  ? `${item.epsGrowthYoY > 0 ? '+' : ''}${item.epsGrowthYoY.toFixed(1)}%`
                                   : '--'}
                               </td>
                               <td className="py-3 px-3 text-right text-zinc-500 font-mono">

@@ -1,34 +1,25 @@
 import { NextResponse } from 'next/server';
 import bondDb from '../../../../features/market/data/bondYield10Y.json';
 import { mergeYield, YieldPoint } from '../../../../features/market/utils/buyTiming';
-import { readFinancialsDatabase } from '../../../../features/market/services/financialsSyncService';
+import { companyOf, quartersOf } from '../../../../features/market/fundamentals/universe';
 import {
   answerCapital,
   answerEarnings,
   contextOf,
   CONTEXT_ALLOCATION,
-  QuarterRow,
+  EARNINGS_BASKET,
 } from '../../../../features/market/utils/capitalContext';
 
 /**
  * Bối cảnh "Lợi nhuận × Vốn" — xem utils/capitalContext.ts.
- *  - Lợi nhuận: báo cáo tài chính thật trong financialsDatabase.json.
+ *  - Lợi nhuận: LNST theo quý của rổ doanh nghiệp đầu ngành, lịch chạy tối cập nhật (fundamentals/universe.ts).
  *  - Vốn: lịch sử lợi suất TPCP 10 năm (bondYield10Y.json) + số sống hôm nay.
  */
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 export async function GET(req: Request) {
-  const fin = readFinancialsDatabase();
-  const companies: QuarterRow[][] = fin
-    ? Object.values(fin.data).map((r) =>
-        (((r as unknown as { quarterlyHistory?: QuarterRow[] }).quarterlyHistory) || []).map((q) => ({
-          periodLabel: q.periodLabel,
-          netProfit: Number(q.netProfit),
-        }))
-      )
-    : [];
-  const earnings = answerEarnings(companies);
+  const earnings = answerEarnings(EARNINGS_BASKET.map((s) => quartersOf(companyOf(s)).map((q) => ({ periodLabel: q.periodLabel as string, netProfit: q.netProfit }))));
 
   // Lịch sử lợi suất đã lưu + số sống hôm nay (không lưu) để mốc hiện tại luôn mới nhất
   let live: YieldPoint | null = null;
