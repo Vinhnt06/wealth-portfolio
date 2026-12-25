@@ -33,6 +33,8 @@ interface RSTemplateSubChartProps {
   mainChart: IChartApi | null;
   onClose: () => void;
   selectedSymbol: string;
+  /** Khung thời gian của stockCandles; nến mã so sánh tải đúng khung này */
+  resolution: string;
   initialView?: RSTemplateViewMode;
   onCrosshairChange?: (data: RSCrosshairData | null) => void;
   /** Mã so sánh khác VNINDEX (tài sản quốc tế, lấy từ Yahoo Finance); null = không có mã so sánh */
@@ -73,47 +75,51 @@ function formatDate(t: Time | null): string {
   return String(t);
 }
 
-// Bộ nhớ đệm nến mã so sánh theo từng mã (VNINDEX hoặc mã quốc tế)
-const benchCache = new Map<string, CandlestickData<Time>[]>();
+// Nến mã so sánh theo từng mã và khung. Giữ 60 giây để cây nến cuối của chỉ số không cũ hơn nến của cổ phiếu.
+const BENCH_TTL_MS = 60_000;
+const benchCache = new Map<string, { at: number; candles: CandlestickData<Time>[] }>();
 const benchPromise = new Map<string, Promise<CandlestickData<Time>[]>>();
+/** Số ngày tải cho khung trong ngày, khớp với biểu đồ chính; khung ngày trở lên lấy toàn bộ lịch sử */
+const INTRADAY_DAYS: Record<string, number> = { '1m': 2, '5m': 5, '15m': 14, '1h': 60 };
 
-async function fetchVNIndexCandles(symbol = 'VNINDEX'): Promise<CandlestickData<Time>[]> {
-  const hit = benchCache.get(symbol);
-  if (hit && hit.length > 0) return hit;
-  const pending = benchPromise.get(symbol);
+async function fetchBenchCandles(symbol: string, resolution: string, isVn: boolean): Promise<CandlestickData<Time>[]> {
+  const key = `${symbol}_${resolution}`;
+  const hit = benchCache.get(key);
+  if (hit && Date.now() - hit.at < BENCH_TTL_MS) return hit.candles;
+  const pending = benchPromise.get(key);
   if (pending) return pending;
 
-  const url =
-    symbol === 'VNINDEX'
-      ? '/api/market/history?symbol=VNINDEX&resolution=1D'
-      : `/api/global/history?symbol=${encodeURIComponent(symbol)}&res=1D`;
+  const isIntraday = resolution in INTRADAY_DAYS;
+  const url = isVn
+    ? `/api/market/history?symbol=${symbol}&resolution=${resolution}&days=${INTRADAY_DAYS[resolution] ?? 0}`
+    : `/api/global/history?symbol=${encodeURIComponent(symbol)}&res=${resolution}`;
   const p = fetch(url)
     .then((res) => res.json())
     .then((json) => {
-      const rows = symbol === 'VNINDEX' ? json.data : json.data?.candles;
-      if (json.success && Array.isArray(rows)) {
-        const candles: CandlestickData<Time>[] = rows.map((c: any) => ({
-          time: new Date(c.time * 1000).toLocaleDateString('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }) as unknown as Time,
-          open: c.open,
-          high: c.high,
-          low: c.low,
-          close: c.close,
-        }));
-        candles.sort((a, b) => (a.time > b.time ? 1 : -1));
-        const unique = candles.filter((item, idx, arr) => idx === 0 || item.time !== arr[idx - 1].time);
-        benchCache.set(symbol, unique);
-        return unique;
-      }
-      return [];
+      const rows = isVn ? json.data : json.data?.candles;
+      if (!json.success || !Array.isArray(rows) || rows.length === 0) return hit?.candles ?? [];
+      const candles: CandlestickData<Time>[] = rows.map((c: { time: number; open: number; high: number; low: number; close: number }) => ({
+        time: (isIntraday
+          ? c.time
+          : new Date(c.time * 1000).toLocaleDateString('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' })) as unknown as Time,
+        open: c.open,
+        high: c.high,
+        low: c.low,
+        close: c.close,
+      }));
+      candles.sort((a, b) => (a.time > b.time ? 1 : -1));
+      const unique = candles.filter((item, idx, arr) => idx === 0 || item.time !== arr[idx - 1].time);
+      benchCache.set(key, { at: Date.now(), candles: unique });
+      return unique;
     })
     .catch((err) => {
       console.error('[RSTemplate] Failed to fetch benchmark candles:', err);
-      return [];
+      return hit?.candles ?? [];
     })
     .finally(() => {
-      benchPromise.delete(symbol);
+      benchPromise.delete(key);
     });
-  benchPromise.set(symbol, p);
+  benchPromise.set(key, p);
   return p;
 }
 
@@ -122,12 +128,14 @@ export const RSTemplateSubChart: React.FC<RSTemplateSubChartProps> = ({
   mainChart,
   onClose,
   selectedSymbol,
+  resolution,
   initialView = 'all',
   onCrosshairChange,
   benchmark,
 }) => {
   // undefined = cổ phiếu VN (so với VNINDEX)
-  const benchSymbol = benchmark === undefined ? 'VNINDEX' : benchmark?.symbol ?? null;
+  const isVnBench = benchmark === undefined;
+  const benchSymbol = isVnBench ? 'VNINDEX' : benchmark?.symbol ?? null;
   const benchLabel = benchmark === undefined ? 'VNINDEX' : benchmark?.label ?? '';
   const containerWrapperRef = useRef<HTMLDivElement>(null);
   const containerPane1Ref = useRef<HTMLDivElement>(null);
@@ -181,14 +189,14 @@ export const RSTemplateSubChart: React.FC<RSTemplateSubChartProps> = ({
     if (dataset) {
       dataset.rsPoints.forEach((p) => {
         const k = getTimeKey(p.time);
-        rsMap.set(k, p.rs);
-        if (typeof p.ma50 === 'number') ma50Map.set(k, p.ma50);
+        if (p.rs !== undefined) rsMap.set(k, p.rs);
+        if (p.ma50 !== undefined) ma50Map.set(k, p.ma50);
       });
       dataset.mansfieldPoints.forEach((p) => {
-        mansfieldMap.set(getTimeKey(p.time), p.value);
+        if (p.value !== undefined) mansfieldMap.set(getTimeKey(p.time), p.value);
       });
       dataset.oneilPoints.forEach((p) => {
-        oneilMap.set(getTimeKey(p.time), p.score);
+        if (p.score !== undefined) oneilMap.set(getTimeKey(p.time), p.score);
       });
     }
 
@@ -200,12 +208,12 @@ export const RSTemplateSubChart: React.FC<RSTemplateSubChartProps> = ({
     let isCancelled = false;
     setIsLoading(true);
 
-    (benchSymbol ? fetchVNIndexCandles(benchSymbol) : Promise.resolve([] as CandlestickData<Time>[])).then((vniCandles) => {
+    (benchSymbol ? fetchBenchCandles(benchSymbol, resolution, isVnBench) : Promise.resolve([] as CandlestickData<Time>[])).then((vniCandles) => {
       if (isCancelled) return;
       setIsLoading(false);
 
       if (vniCandles.length > 0 && stockCandles.length > 0) {
-        const ds = calculateRSTemplate(stockCandles, vniCandles);
+        const ds = calculateRSTemplate(stockCandles, vniCandles, resolution);
         setDataset(ds);
         setHoverValues({
           rs: ds.currentRS,
@@ -213,13 +221,17 @@ export const RSTemplateSubChart: React.FC<RSTemplateSubChartProps> = ({
           mansfield: ds.currentMansfield,
           oneil: ds.currentOneilScore,
         });
+      } else {
+        // Không có chỉ số để so thì để trống, đừng giữ số của mã trước
+        setDataset(null);
+        setHoverValues({});
       }
     });
 
     return () => {
       isCancelled = true;
     };
-  }, [stockCandles, selectedSymbol, benchSymbol]);
+  }, [stockCandles, selectedSymbol, benchSymbol, isVnBench, resolution]);
 
   // 2. Initialize and Synchronize Sub-Chart Panes
   useEffect(() => {
@@ -313,12 +325,15 @@ export const RSTemplateSubChart: React.FC<RSTemplateSubChartProps> = ({
           title: 'RS',
         });
 
-        const rsLineData: LineData<Time>[] = dataset.rsPoints.map((p) => ({ time: p.time, value: p.rs }));
+        const rsLineData: LineData<Time>[] = dataset.rsPoints
+          .filter((p) => p.rs !== undefined)
+          .map((p) => ({ time: p.time, value: p.rs as number }));
         const ma50LineData: LineData<Time>[] = dataset.rsPoints
           .filter((p) => p.ma50 !== undefined)
           .map((p) => ({ time: p.time, value: p.ma50 as number }));
 
-        const refBaselineData: LineData<Time>[] = rsLineData.map((d) => ({ time: d.time, value: 100 }));
+        // Đường mốc phủ mọi nến để khung này thẳng hàng với biểu đồ chính (đồng bộ theo số thứ tự nến)
+        const refBaselineData: LineData<Time>[] = dataset.rsPoints.map((p) => ({ time: p.time, value: 100 }));
         refLineSeries.setData(refBaselineData);
         ma50Series.setData(ma50LineData);
         rsSeries.setData(rsLineData);
@@ -359,13 +374,11 @@ export const RSTemplateSubChart: React.FC<RSTemplateSubChartProps> = ({
           title: 'Mansfield',
         });
 
-        const mansfieldData: HistogramData<Time>[] = dataset.mansfieldPoints.map((p) => ({
-          time: p.time,
-          value: p.value,
-          color: p.color,
-        }));
+        const mansfieldData: HistogramData<Time>[] = dataset.mansfieldPoints
+          .filter((p) => p.value !== undefined)
+          .map((p) => ({ time: p.time, value: p.value as number, color: p.color }));
 
-        const zeroLineData: LineData<Time>[] = mansfieldData.map((d) => ({ time: d.time, value: 0 }));
+        const zeroLineData: LineData<Time>[] = dataset.mansfieldPoints.map((p) => ({ time: p.time, value: 0 }));
         zeroRefSeries.setData(zeroLineData);
         mansfieldSeries.setData(mansfieldData);
 
@@ -425,10 +438,12 @@ export const RSTemplateSubChart: React.FC<RSTemplateSubChartProps> = ({
           title: 'RS Score',
         });
 
-        const oneilLineData: LineData<Time>[] = dataset.oneilPoints.map((p) => ({ time: p.time, value: p.score }));
-        line80.setData(oneilLineData.map((d) => ({ time: d.time, value: 80 })));
-        line70.setData(oneilLineData.map((d) => ({ time: d.time, value: 70 })));
-        line50.setData(oneilLineData.map((d) => ({ time: d.time, value: 50 })));
+        const oneilLineData: LineData<Time>[] = dataset.oneilPoints
+          .filter((p) => p.score !== undefined)
+          .map((p) => ({ time: p.time, value: p.score as number }));
+        line80.setData(dataset.oneilPoints.map((p) => ({ time: p.time, value: 80 })));
+        line70.setData(dataset.oneilPoints.map((p) => ({ time: p.time, value: 70 })));
+        line50.setData(dataset.oneilPoints.map((p) => ({ time: p.time, value: 50 })));
         oneilSeries.setData(oneilLineData);
 
         oneilSeriesInstance = oneilSeries;
@@ -528,10 +543,10 @@ export const RSTemplateSubChart: React.FC<RSTemplateSubChartProps> = ({
 
       // 2. Extract values in O(1) from lookupMaps
       const tKey = getTimeKey(param.time);
-      const rsVal = lookupMaps.rsMap.get(tKey) ?? dataset.currentRS;
-      const ma50Val = lookupMaps.ma50Map.get(tKey) ?? dataset.currentMA50;
-      const mansfieldVal = lookupMaps.mansfieldMap.get(tKey) ?? dataset.currentMansfield;
-      const oneilVal = lookupMaps.oneilMap.get(tKey) ?? dataset.currentOneilScore;
+      const rsVal = lookupMaps.rsMap.get(tKey);
+      const ma50Val = lookupMaps.ma50Map.get(tKey);
+      const mansfieldVal = lookupMaps.mansfieldMap.get(tKey);
+      const oneilVal = lookupMaps.oneilMap.get(tKey);
 
       setHoverValues({
         rs: rsVal,
@@ -677,11 +692,11 @@ export const RSTemplateSubChart: React.FC<RSTemplateSubChartProps> = ({
     { id: 'rs_line', name: 'RS > MA50', bull: isAboveMA50, desc: isAboveMA50 ? 'VƯỢT MA50' : 'DƯỚI MA50' },
     { id: 'mansfield', name: 'MANSFIELD RS', bull: isMansfieldPositive, desc: isMansfieldPositive ? 'OUTPERFORM' : 'UNDERPERFORM' },
     { id: 'oneil', name: "O'NEIL SCORE", bull: isOneilBull, desc: isLeaderOneil ? 'RS ≥ 80' : isStrongOneil ? 'RS ≥ 70' : 'RS < 70' },
-  ];
+  ].filter((f) => f.id !== 'oneil' || hoverValues.oneil !== undefined); // khung trong ngày không có điểm RS
   const rsBullCount = rsFactors.filter((f) => f.bull).length;
 
   const rsVerdictText =
-    rsBullCount === 3
+    rsBullCount === rsFactors.length
       ? 'SIÊU DẪN DẮT'
       : rsBullCount === 2
       ? 'MẠNH HƠN THỊ TRƯỜNG'
@@ -690,7 +705,7 @@ export const RSTemplateSubChart: React.FC<RSTemplateSubChartProps> = ({
       : 'YẾU HƠN THỊ TRƯỜNG';
 
   const rsVerdictClass =
-    rsBullCount === 3
+    rsBullCount === rsFactors.length
       ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40 shadow-[0_0_10px_rgba(16,185,129,0.2)]'
       : rsBullCount === 2
       ? 'bg-teal-500/15 text-teal-300 border-teal-500/40'
@@ -723,7 +738,7 @@ export const RSTemplateSubChart: React.FC<RSTemplateSubChartProps> = ({
               className={`px-2 py-0.5 rounded text-[10px] font-bold border tabular-nums ${rsVerdictClass}`}
               title="Đánh giá tổng quan độ đồng thuận của 3 chỉ báo sức mạnh giá RS (RS Line, Mansfield RS, O'Neil Score)"
             >
-              ĐỒNG THUẬN: {rsBullCount}/3 CHỈ BÁO TĂNG • {rsVerdictText}
+              ĐỒNG THUẬN: {rsBullCount}/{rsFactors.length} CHỈ BÁO TĂNG • {rsVerdictText}
             </span>
 
             {/* 3-Factor Signal Matrix Strip (Desktop) */}
@@ -883,7 +898,7 @@ export const RSTemplateSubChart: React.FC<RSTemplateSubChartProps> = ({
               <div className="flex items-center justify-between px-3 py-0.5 text-[10.5px] font-mono bg-zinc-900/40">
                 <div className="flex items-center gap-2">
                   <span className="w-2 h-2 rounded-full bg-yellow-400 shrink-0" />
-                  <span className="font-bold text-zinc-200 text-xs">RS Score (O'Neil)</span>
+                  <span className="font-bold text-zinc-200 text-xs" title="Ước tính từ chênh lệch so với chỉ số. Thứ hạng chính xác trong cả rổ là cột RS ở bộ lọc Minervini.">RS Score (ước tính)</span>
                   <span className="text-yellow-400 font-bold ml-1">
                     Score: {hoverValues.oneil !== undefined ? hoverValues.oneil.toFixed(0) : '--'}
                   </span>
@@ -899,9 +914,11 @@ export const RSTemplateSubChart: React.FC<RSTemplateSubChartProps> = ({
                     }`}
                   >
                     {isLeaderOneil
-                      ? 'SIÊU CỔ PHIẾU (RS ≥ 80)'
+                      ? 'RẤT MẠNH (RS ≥ 80)'
                       : (hoverValues.oneil ?? 50) >= 70
-                      ? 'MINERVINI STAGE 2 (RS ≥ 70)'
+                      ? 'MẠNH (RS ≥ 70)'
+                      : hoverValues.oneil === undefined
+                      ? 'CHỈ CÓ TỪ KHUNG NGÀY'
                       : 'BÌNH THƯỜNG'}
                   </span>
                 </div>

@@ -13,7 +13,7 @@ import financialsData from '../data/financialsDatabase.json';
 import universeRules from '../data/screenerUniverseRules.json';
 import { analyzeRawStockCandles, assignCrossSectionalRsAndEvaluate, isLastBarInProgress } from './minerviniEvaluator';
 import { getMarketSymbols } from './marketSymbols';
-import { fetchVietcapListedSharesM } from './vietcapListedShares';
+import { getSharesOutstandingM } from './sharesOutstanding';
 import type { SectorReturnRow } from './sectorStrength';
 import type { MinerviniScreenerItem } from '../types/minervini.types';
 import { fetchOhlc } from './ohlcSource';
@@ -41,7 +41,6 @@ export interface ScanPayload {
 const TMP_FILE = '/tmp/lastMinerviniScan.json';
 const MEMORY_KEY = '__YOURFIN_MINERVINI_SCAN__';
 const MAX_FAILED_RATIO = 0.05;
-const MIN_SHARES_RATIO = 0.8;
 const MIN_RESULTS = 50;
 /** Tỷ lệ tối thiểu mã có đủ nến và còn giao dịch (bình thường khoảng 85%); thấp hơn là nguồn trả thiếu */
 const MIN_USABLE_RATIO = 0.7;
@@ -131,10 +130,7 @@ export function isScanStale(scan: ScanPayload | null, nowMs = Date.now()): boole
 async function runMarketScan(): Promise<ScanPayload> {
   const listed = await getMarketSymbols();
   const symbols = listed.map((s) => s.symbol);
-  const listedSharesM = await fetchVietcapListedSharesM(symbols);
-  if (listedSharesM.size < symbols.length * MIN_SHARES_RATIO) {
-    throw new Error(`Chỉ lấy được số cổ phiếu niêm yết của ${listedSharesM.size}/${symbols.length} mã`);
-  }
+  const listedSharesM = await getSharesOutstandingM();
 
   const sectorByFile = sectorFullMapping as Record<string, string>;
   const finMap = (financialsData as { data?: Record<string, { pe?: number; earningsGrowthYoY?: number }> }).data || {};
@@ -187,7 +183,7 @@ async function runMarketScan(): Promise<ScanPayload> {
           if (d.c.length > 63 && (item.avgVal20B ?? 0) >= universeRules.sectorMinAvgValue20B && sector !== 'Khác') {
             sectorRows.push({ symbol: sym, sector, ret3M: Math.round((d.c[d.c.length - 1] / d.c[d.c.length - 64] - 1) * 10000) / 100 });
           }
-          if (item.isVnLiquidStandard) rawItems.push(item);
+          if (item.isVnLiquidStandard) rawItems.push(last ? { ...item, lastBarDate: vnDay(last * 1000) } : item);
         } catch {
           failed++;
         }

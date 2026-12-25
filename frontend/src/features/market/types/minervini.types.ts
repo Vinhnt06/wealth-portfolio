@@ -223,6 +223,7 @@ export interface MinerviniScreenerItem {
   changePct: number;
   volume: number;
   avgVol20?: number;
+  lastBarDate?: string;       // Ngày của nến cuối (yyyy-mm-dd, giờ VN); khác ngày bản quét là mã không giao dịch phiên đó
   liqVol20?: number;          // Khối lượng TB 20 phiên đã đóng, dùng cho điều kiện thanh khoản (CP/phiên)
   avgVal20B?: number;         // Giá trị giao dịch TB 20 phiên (Tỷ VNĐ/phiên)
   avgVal10B?: number;         // Giá trị giao dịch TB 10 phiên (Tỷ VNĐ/phiên)

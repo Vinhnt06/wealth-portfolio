@@ -1,6 +1,6 @@
 {
   "_note": "Rổ cổ phiếu đủ chuẩn cho bộ lọc Minervini (dùng chung cho app và scripts/cron_scan_minervini.js). Thanh khoản đo bằng KHỐI LƯỢNG (cổ phiếu/phiên): TB 20 phiên, trung vị 10 phiên (loại mã bùng 1-2 phiên rồi tắt), và 10 phiên gần nhất phiên nào cũng có khớp lệnh. Vốn hoá giữ để chặn mã nhỏ dễ bị thao túng. Đổi luật thì tăng version để app tự quét lại.",
-  "version": 2,
+  "version": 3,
   "minAvgVol20": 100000,
   "minMedianVol10": 50000,
   "minMktCapB": 1000,

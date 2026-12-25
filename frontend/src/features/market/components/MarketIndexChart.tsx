@@ -17,7 +17,6 @@ import { useMarketStore } from '../store/marketStore';
 const INDEX_CONFIG: Record<string, { name: string; exchange: string }> = {
   VNINDEX: { name: 'VN-INDEX', exchange: 'HOSE' },
   VN30: { name: 'VN30-INDEX', exchange: 'HOSE' },
-  HNX: { name: 'HNX-INDEX', exchange: 'HNX' },
   UPCOM: { name: 'UPCOM-INDEX', exchange: 'UPCOM' },
 };
 
@@ -269,8 +268,10 @@ export const MarketIndexChart: React.FC = () => {
       try {
         const c = param.seriesData.get(candleSeries) as any;
         if (c) {
-          const change = c.close - c.open;
-          const changePct = c.open ? (change / c.open) * 100 : 0;
+          // So với giá đóng cửa phiên trước, giống % của chỉ số trên bảng giá
+          const prev = param.logical != null && param.logical >= 1 ? (candleSeries.dataByIndex(param.logical - 1) as { close?: number } | null) : null;
+          const base = prev?.close ?? c.open;
+          const changePct = base ? ((c.close - base) / base) * 100 : 0;
           setHoveredData({
             open: c.open,
             high: c.high,

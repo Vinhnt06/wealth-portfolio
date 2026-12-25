@@ -1,5 +1,6 @@
 import { MinerviniScreenerItem } from '../types/minervini.types';
 import universeRules from '../data/screenerUniverseRules.json';
+import outstandingShares from '../data/outstandingSharesM.json';
 
 /** Ngưỡng rổ cổ phiếu đủ chuẩn (dùng chung với scripts/cron_scan_minervini.js) */
 export const VN_UNIVERSE_RULES = {
@@ -8,75 +9,8 @@ export const VN_UNIVERSE_RULES = {
   minMktCapB: universeRules.minMktCapB,
 };
 
-// Real Shares Outstanding (in millions of shares) verified from Vietcap IQ (numberOfSharesMktCap)
-export const OUTSTANDING_SHARES_M: Record<string, number> = {
-  // Ngân hàng & Tài chính lớn
-  VCB: 8355.7, BID: 7778.2, CTG: 7766.9, TCB: 10629.4, MBB: 10068.7, VPB: 10000, ACB: 5804.4,
-  HDB: 6506.9, STB: 1885.2, LPB: 2987.3, SHB: 5343.7, TPB: 3190.1, VIB: 3735.4, MSB: 3744,
-  OCB: 3062.5, SSB: 3468.8, EIB: 1862.7, NAB: 2158.8, BAB: 825, BVB: 961.2, ABB: 1606.8,
-  NVB: 2924.6, VAB: 902.1, KLB: 749, EVF: 760.6,
-  // Chứng khoán
-  SSI: 3001.3, VIX: 2572.8, VND: 1522.3, VCI: 1152.2, HCM: 1371.9, SHS: 899.5, MBS: 1000.9,
-  FTS: 380.9, BSI: 269.9, CTS: 272.2, AGR: 242, ORS: 623.9, TVS: 151, PHS: 210, DSC: 204,
-  VDS: 299.2, BVS: 72.2, AAS: 230, VFS: 154, SBS: 156.1, EVS: 164.8, APG: 223.6, APS: 83,
-  // Bất động sản & Khu công nghiệp
-  VHM: 8214.8, VIC: 7762.2, VRE: 2272.3, VPL: 1793.3, KDH: 1245.3, NLG: 485.1, PDR: 997.8,
-  DIG: 844.2, DXG: 1268.1, CEO: 595.8, NVL: 3204.5, TCH: 1003.3, HQC: 626.6, DRH: 123.7,
-  KHG: 449.4, VPI: 352.1, HDG: 407, DXS: 579.1, NTL: 122, CRE: 463.7, HDC: 229.7, AGG: 181.4,
-  SCR: 430.6, HPX: 304.2, QCG: 275.1, OGC: 300, LDG: 255.6, KOS: 216.5, TIG: 193.6, IDJ: 173.5,
-  VC3: 148.8, VC7: 96.1, NRC: 92.6, API: 84.1, NHA: 71.3, VRC: 50, PVL: 50, PV2: 36.9,
-  KBC: 941.8, IDC: 417.4, VGC: 448.4, SZC: 180, BCM: 1035, TIP: 65, LHG: 50, SIP: 242.1,
-  D2D: 30, PHR: 243.9, IJC: 629.6, ITA: 938, DTD: 73.4,
-  // Thép, Khoáng sản & Nguyên vật liệu
-  HPG: 8443, HSG: 807.3, NKG: 492.3, VGS: 61.5, SMC: 110.4, TLH: 112.3, TVN: 678, MSR: 1105,
-  POM: 278.5, KSB: 114.4, VPG: 88.4, KVC: 49.5, ACM: 51, LCM: 24.6,
-  // Công nghệ & Viễn thông
-  FPT: 1885.7, CMG: 232.9, ELC: 117.7, CTR: 128.1, VGI: 3043.8, FOX: 492, VNZ: 28, ITD: 24,
-  SAM: 402.8, SGT: 148, HPT: 10, TTN: 36, MFS: 7,
-  // Dầu khí & Năng lượng
-  GAS: 2412.9, PLX: 1293.9, BSR: 5007.3, PVD: 927.7, PVS: 613.7, PVT: 516.9, PVP: 103.7,
-  PVC: 81.2, PVB: 21.6, OIL: 1034.2, ASP: 37.3,
-  // Điện, Nước & Tiện ích
-  POW: 3067.8, REE: 623.4, PC1: 473, GEG: 376.2, GEE: 640.5, NT2: 287.9, QTP: 450, VSH: 236,
-  TV2: 67.5, BCG: 880, BWE: 220, TDM: 110, PGV: 1123, PPC: 320.6, TTA: 178.6, VCP: 83.8,
-  VNE: 82.1, BGE: 730, GEL: 890, SDD: 16,
-  // Hóa chất, Phân bón, Nhựa & Cao su
-  DGC: 379.8, DCM: 529.4, DPM: 679.9, CSV: 110.5, GVR: 4000, BFC: 57.2, LAS: 112.9, DPR: 86.9,
-  DRC: 154.4, DDV: 146.1, CSM: 103.6, SRC: 28, AAA: 393.7, APH: 243.9, HII: 73.7, NTP: 205.2,
-  BMP: 81.9, TRC: 120, DRI: 73.2, PAC: 76.7, TDP: 103.1,
-  // Bán lẻ & Tiêu dùng
-  MSN: 1460.4, MWG: 1475.7, VNM: 2090, SAB: 1282.6, PNJ: 511.7, FRT: 178.8, DGW: 223.4,
-  KDC: 289, MCH: 1307.4, QNS: 367.6, SBT: 934.6, AST: 45, CLX: 86, TLG: 96.5, PSD: 70.2,
-  // Thủy sản, Nông nghiệp & Thực phẩm
-  VHC: 209.5, ANV: 266.3, ASM: 407.2, IDI: 273.2, PAN: 250.7, DBC: 431, HAG: 1267.4, BAF: 405.4,
-  HNG: 1108.6, FMC: 65, AAN: 91.6, NAF: 61.2, HNM: 44.4, HSL: 38.6, AFX: 35, BNA: 31.2, SPV: 10.8,
-  // Cảng biển, Hàng không, Vận tải & Logistics
-  ACV: 3582.3, HVN: 3111.5, VJC: 769.1, GMD: 649.3, HAH: 191.8, VSC: 374.4, VTP: 201.9,
-  PHP: 327, PET: 154.7, SGP: 216, VOS: 140, VIP: 68, VTO: 79.9, SCS: 95.9, DXP: 59.9, TCO: 57.3,
-  // Xây dựng, Hạ tầng & Vật liệu
-  VCG: 698.2, HHV: 574.5, CII: 672, HUT: 1068.3, CTD: 111.8, FCN: 157.4, LCG: 206.6, C4G: 357.3,
-  HT1: 381.6, BCC: 123.2, GEX: 1308.5, HBC: 398.6, PVX: 400, TCD: 335.8, EVG: 226, HTN: 133.7,
-  DPG: 118.6, MST: 113.6, DC4: 110, CLI: 109.9, CDC: 105.5, ACC: 105, G36: 103.7, PTB: 100.4,
-  PLC: 80.8, DGT: 79, HID: 76.8, HVH: 71.7, RYG: 69.6, CTI: 69.3, C69: 61.8, DCS: 60.3,
-  BOT: 59.2, BCE: 42, SCL: 38.8, DHC: 106.2, HHP: 92.2, TTF: 393.5,
-  // Dệt may & Hàng tiêu dùng
-  TNG: 128.7, MSH: 112.5, GIL: 101.6, STK: 96, TCM: 117.6, VGT: 500, GDT: 21, SAV: 25, FTM: 50,
-  // Dược phẩm & Y tế
-  DHG: 130, IMP: 154, TRA: 41, DVN: 237, DBD: 93, DMC: 34, OPC: 64, DCL: 73, JVC: 112.5,
-  TNH: 165.7, AMV: 131.1, DKP: 20, DVM: 47.1, SRA: 43.2, CVN: 29.7,
-  // Bảo hiểm
-  BVH: 742.3, PVI: 234, MIG: 172, BIC: 117, BMI: 120, PTI: 80, PRE: 104, ABI: 72,
-  // Ô tô & Phụ tùng
-  VEA: 1328.8, HHS: 432, HAX: 107, CTF: 95.7, TMT: 37, VVS: 43.1, HHG: 34.9,
-  // Đa ngành & Khác (gồm cả các mã nhỏ để tính đúng vốn hóa thật < 1.000 Tỷ và loại bỏ)
-  TCX: 3329.3, VCK: 2434.9, VPX: 1875, LPS: 1408.7, PCB: 899.3, TAL: 504, DSE: 428.2,
-  FIT: 339.9, DLG: 299.3, IPA: 245.9, F88: 231.3, YEG: 222.2, OCH: 200, DL1: 180.6,
-  SHI: 169.9, MZG: 158.2, MBG: 120.2, AAH: 117.9, CRC: 106.7, DAH: 84.2, TLD: 81.6,
-  ABS: 80, DFF: 80, DDG: 79.8, VTZ: 76.2, BKG: 71.6, QBS: 69.3, SBG: 61.8, HKB: 51.6,
-  CIG: 51, HIO: 42, TTH: 37.4, BIG: 34.2, DST: 32.2, HDA: 30.4, DVG: 28, PAS: 28,
-  SDA: 26.2, FID: 24.7, SVN: 21, PPT: 19.6, VKC: 19.3, PIV: 17.3, CTP: 14.5, SHN: 129.6,
-  EID: 15, ADC: 4, DAE: 2, SFI: 25, MHC: 41, CLC: 26, MEC: 8, TCT: 12, WCS: 2.5, DXL: 4,
-};
+/** Số CP lưu hành ghi sẵn (triệu CP) — dự phòng khi không lấy được số mới */
+export const OUTSTANDING_SHARES_M: Record<string, number> = outstandingShares.shares;
 
 /**
  * 8 tiêu chí chính thức của Bộ lọc Mark Minervini (SEPA Trend Template - Stage 2 Uptrend)
@@ -94,7 +28,7 @@ export const MINERVINI_8_CRITERIA_META = [
 
 /**
  * Vốn hoá (tỷ VND) = số CP (triệu) × giá (nghìn đồng).
- * Ưu tiên số CP niêm yết thật từ nguồn giá sống (`listedSharesM`); bảng ghi cứng chỉ là dự phòng khi nguồn lỗi.
+ * Ưu tiên số CP lưu hành mới nhất (`listedSharesM`, xem utils/sharesOutstanding.ts); bảng ghi sẵn chỉ là dự phòng khi nguồn lỗi.
  * Mã không có trong cả hai → 15 triệu CP (cố tình nhỏ để không phóng đại vốn hoá ảo).
  */
 export function calcMarketCapT(symbol: string, priceK: number, listedSharesM?: number | null): number {

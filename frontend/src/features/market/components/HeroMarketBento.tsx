@@ -36,7 +36,6 @@ const EMPTY_VALUES = { value: NaN, change: NaN, percentChange: NaN, open: NaN, h
 const DEFAULT_INDEXES: IndexMeta[] = [
   { symbol: 'VNINDEX', name: 'VN-Index', exchange: 'HOSE', ...EMPTY_VALUES },
   { symbol: 'VN30', name: 'VN30-Index', exchange: 'HOSE', ...EMPTY_VALUES },
-  { symbol: 'HNX', name: 'HNX-Index', exchange: 'HNX', ...EMPTY_VALUES },
   { symbol: 'UPCOM', name: 'UPCOM-Index', exchange: 'UPCOM', ...EMPTY_VALUES },
 ];
 

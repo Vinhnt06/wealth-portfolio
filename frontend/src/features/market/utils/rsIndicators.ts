@@ -1,204 +1,147 @@
 import { CandlestickData, Time } from 'lightweight-charts';
 
+/** Mỗi nến của cổ phiếu có đúng một điểm; nến chưa đủ dữ liệu để tính thì bỏ trống giá trị (vẫn giữ chỗ trên trục thời gian) */
 export interface RSLinePoint {
   time: Time;
-  rs: number;
+  rs?: number;
   ma50?: number;
 }
 
 export interface MansfieldPoint {
   time: Time;
-  value: number;
+  value?: number;
   color: string;
 }
 
 export interface OneilRSPoint {
   time: Time;
-  score: number;
+  score?: number;
 }
 
 export interface RSTemplateDataset {
   rsPoints: RSLinePoint[];
   mansfieldPoints: MansfieldPoint[];
   oneilPoints: OneilRSPoint[];
-  currentRS: number;
-  currentMA50: number;
-  currentMansfield: number;
-  currentOneilScore: number;
+  currentRS?: number;
+  currentMA50?: number;
+  currentMansfield?: number;
+  currentOneilScore?: number;
 }
 
+const EMPTY: RSTemplateDataset = { rsPoints: [], mansfieldPoints: [], oneilPoints: [] };
+
+/** Số nến ứng với 3, 6, 9, 12 tháng của từng khung. Khung trong ngày không có đủ một năm dữ liệu nên không chấm điểm. */
+const QUARTERS: Record<string, [number, number, number, number]> = {
+  '1D': [63, 126, 189, 252],
+  '1W': [13, 26, 39, 52],
+  '1M': [3, 6, 9, 12],
+  '3M': [1, 2, 3, 4],
+};
+
 /**
- * Helper to normalize Time object or timestamp to comparable string YYYY-MM-DD
+ * Đổi chênh lệch sức mạnh so với VNINDEX ra thang 1–99 như RS Rating của bộ lọc.
+ * RS Rating thật là thứ hạng trong cả rổ nên phải có giá của mọi mã; ở đây chỉ có một mã, nên dùng bảng quy đổi đo trên
+ * rổ của bộ lọc qua 240 phiên (01–12/2026). Lệch trung bình khoảng 7 điểm so với thứ hạng thật.
  */
-function normalizeTime(t: Time): string {
-  if (typeof t === 'string') return t;
-  if (typeof t === 'number') {
-    return new Date(t * 1000).toLocaleDateString('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' });
+const SCORE_CURVE: [number, number][] = [
+  [-0.398, 1], [-0.344, 5], [-0.309, 10], [-0.257, 20], [-0.212, 30], [-0.171, 40], [-0.126, 50],
+  [-0.08, 60], [-0.035, 70], [0.033, 80], [0.134, 90], [0.276, 95], [0.632, 99],
+];
+
+function toScore(diff: number): number {
+  if (diff <= SCORE_CURVE[0][0]) return 1;
+  for (let k = 1; k < SCORE_CURVE.length; k++) {
+    const [d1, s1] = SCORE_CURVE[k];
+    if (diff > d1) continue;
+    const [d0, s0] = SCORE_CURVE[k - 1];
+    return Math.round(s0 + ((s1 - s0) * (diff - d0)) / (d1 - d0));
   }
-  if (typeof t === 'object' && t !== null && 'year' in t) {
-    const y = (t as any).year;
-    const m = String((t as any).month).padStart(2, '0');
-    const d = String((t as any).day).padStart(2, '0');
-    return `${y}-${m}-${d}`;
-  }
-  return String(t);
+  return 99;
+}
+
+/** 40% quý gần nhất + 20% cho mỗi quý trước; thiếu lịch sử thì lấy theo quý liền trước, giống bộ lọc */
+function weightedReturn(closes: number[], i: number, q: [number, number, number, number]): number | null {
+  const ret = (k: number) => (i >= k ? closes[i] / closes[i - k] - 1 : null);
+  const r1 = ret(q[0]);
+  if (r1 === null) return null;
+  const r2 = ret(q[1]) ?? r1;
+  const r3 = ret(q[2]) ?? r2;
+  const r4 = ret(q[3]) ?? r3;
+  return 0.4 * r1 + 0.2 * (r2 + r3 + r4);
 }
 
 /**
- * Calculates the complete 3-in-1 RS Template dataset:
- * 1. RS Line vs VNINDEX with 50-period Moving Average
- * 2. Mansfield RS (Stan Weinstein's Relative Strength Histogram)
- * 3. Daily Historical William O'Neil RS Score (1-99 Percentile)
+ * Bộ ba chỉ báo sức mạnh giá:
+ * 1. Đường RS so với chỉ số, kèm trung bình 50 nến
+ * 2. Mansfield RS
+ * 3. RS Score 1–99 (ước tính)
+ *
+ * Nến của cổ phiếu và chỉ số ghép theo thời gian: mỗi nến lấy giá chỉ số tại nến gần nhất KHÔNG SAU nó. Hai dãy phải cùng khung.
  */
 export function calculateRSTemplate(
   stockCandles: CandlestickData<Time>[],
-  vnindexCandles: CandlestickData<Time>[]
+  benchCandles: CandlestickData<Time>[],
+  resolution = '1D'
 ): RSTemplateDataset {
-  if (!stockCandles || stockCandles.length === 0 || !vnindexCandles || vnindexCandles.length === 0) {
-    return {
-      rsPoints: [],
-      mansfieldPoints: [],
-      oneilPoints: [],
-      currentRS: 0,
-      currentMA50: 0,
-      currentMansfield: 0,
-      currentOneilScore: 50,
-    };
+  if (!stockCandles?.length || !benchCandles?.length) return EMPTY;
+
+  const bench: (number | null)[] = [];
+  let k = -1;
+  for (const s of stockCandles) {
+    while (k + 1 < benchCandles.length && benchCandles[k + 1].time <= s.time) k++;
+    bench.push(k >= 0 && benchCandles[k].close > 0 && s.close > 0 ? benchCandles[k].close : null);
   }
 
-  // 1. Map VN-INDEX candles by normalized date
-  const vniMap = new Map<string, number>();
-  vnindexCandles.forEach((c) => {
-    vniMap.set(normalizeTime(c.time), c.close);
-  });
+  // Phần trước khi chỉ số có dữ liệu thì không so sánh được
+  const start = bench.findIndex((b) => b !== null);
+  if (start < 0) return EMPTY;
 
-  // 2. Align Stock and VN-INDEX candles on matching dates
-  const aligned: { time: Time; stockClose: number; vniClose: number }[] = [];
-  let lastKnownVni = vnindexCandles[0]?.close || 1200;
-
-  stockCandles.forEach((s) => {
-    const key = normalizeTime(s.time);
-    const vni = vniMap.get(key) || lastKnownVni;
-    if (vni) lastKnownVni = vni;
-
-    if (s.close > 0 && vni > 0) {
-      aligned.push({
-        time: s.time,
-        stockClose: s.close,
-        vniClose: vni,
-      });
-    }
-  });
-
-  if (aligned.length === 0) {
-    return {
-      rsPoints: [],
-      mansfieldPoints: [],
-      oneilPoints: [],
-      currentRS: 0,
-      currentMA50: 0,
-      currentMansfield: 0,
-      currentOneilScore: 50,
-    };
-  }
-
-  // 3. Compute Raw RS Ratio (Normalized with base 1000 so numbers look clean and comparable)
-  // Base normalization factor = 1000 / (Stock[0] / VNI[0])
-  const baseRatio = aligned[0].stockClose / aligned[0].vniClose;
-  const scaleMultiplier = baseRatio > 0 ? 100 / baseRatio : 1000;
-
-  const rawRSValues: number[] = [];
+  const scale = 100 / (stockCandles[start].close / (bench[start] as number));
   const rsPoints: RSLinePoint[] = [];
-
-  for (let i = 0; i < aligned.length; i++) {
-    const item = aligned[i];
-    const rawRatio = (item.stockClose / item.vniClose) * scaleMultiplier;
-    const roundedRS = Math.round(rawRatio * 100) / 100;
-    rawRSValues.push(roundedRS);
-
-    // Compute SMA50 of RS Line
-    let ma50: number | undefined = undefined;
-    if (i >= 49) {
-      const slice = rawRSValues.slice(i - 49, i + 1);
-      const sum = slice.reduce((acc, val) => acc + val, 0);
-      ma50 = Math.round((sum / 50) * 100) / 100;
-    }
-
-    rsPoints.push({
-      time: item.time,
-      rs: roundedRS,
-      ma50,
-    });
-  }
-
-  // 4. Compute Mansfield Relative Strength (Stan Weinstein Formula)
-  // Mansfield RS = ((RS_t / SMA50(RS)) - 1) * 100
   const mansfieldPoints: MansfieldPoint[] = [];
-  for (let i = 0; i < rsPoints.length; i++) {
-    const pt = rsPoints[i];
-    if (pt.ma50 && pt.ma50 > 0) {
-      const val = Number((((pt.rs / pt.ma50) - 1) * 100).toFixed(2));
-      // Color coding as shown in reference TradingView template:
-      // Above 0: Cyan / Emerald highlight (#2dd4bf)
-      // Below 0: Dark Cyan / Teal bar (#0d9488)
-      const color = val >= 0 ? '#2dd4bf' : '#0d9488';
-      mansfieldPoints.push({
-        time: pt.time,
-        value: val,
-        color,
-      });
-    } else {
-      mansfieldPoints.push({
-        time: pt.time,
-        value: 0,
-        color: '#71717a',
-      });
+  const window: number[] = [];
+  let sum = 0;
+  stockCandles.forEach((s, i) => {
+    const b = bench[i];
+    if (b === null) {
+      rsPoints.push({ time: s.time });
+      mansfieldPoints.push({ time: s.time, color: '#71717a' });
+      return;
     }
-  }
-
-  // 5. Compute Historical Daily William O'Neil RS Score (1 - 99)
-  // O'Neil 4-Quarter weighted formula: 40% Q1 (63) + 20% Q2 (126) + 20% Q3 (189) + 20% Q4 (252)
-  const oneilPoints: OneilRSPoint[] = [];
-  for (let i = 0; i < aligned.length; i++) {
-    const currentStock = aligned[i].stockClose;
-    const currentVni = aligned[i].vniClose;
-
-    const pQ1Stock = i >= 63 ? (currentStock - aligned[i - 63].stockClose) / aligned[i - 63].stockClose : 0;
-    const pQ2Stock = i >= 126 ? (currentStock - aligned[i - 126].stockClose) / aligned[i - 126].stockClose : pQ1Stock;
-    const pQ3Stock = i >= 189 ? (currentStock - aligned[i - 189].stockClose) / aligned[i - 189].stockClose : pQ2Stock;
-    const pQ4Stock = i >= 252 ? (currentStock - aligned[i - 252].stockClose) / aligned[i - 252].stockClose : pQ3Stock;
-
-    const pQ1Vni = i >= 63 ? (currentVni - aligned[i - 63].vniClose) / aligned[i - 63].vniClose : 0;
-    const pQ2Vni = i >= 126 ? (currentVni - aligned[i - 126].vniClose) / aligned[i - 126].vniClose : pQ1Vni;
-    const pQ3Vni = i >= 189 ? (currentVni - aligned[i - 189].vniClose) / aligned[i - 189].vniClose : pQ2Vni;
-    const pQ4Vni = i >= 252 ? (currentVni - aligned[i - 252].vniClose) / aligned[i - 252].vniClose : pQ3Vni;
-
-    const rawStock = 0.4 * pQ1Stock + 0.2 * pQ2Stock + 0.2 * pQ3Stock + 0.2 * pQ4Stock;
-    const rawVni = 0.4 * pQ1Vni + 0.2 * pQ2Vni + 0.2 * pQ3Vni + 0.2 * pQ4Vni;
-
-    const relativeDiff = rawStock - rawVni;
-
-    // Map to realistic 1-99 percentile scale where 50 represents benchmark performance
-    let score = Math.round(50 + relativeDiff * 75);
-    score = Math.max(1, Math.min(99, score));
-
-    oneilPoints.push({
-      time: aligned[i].time,
-      score,
+    const rs = (s.close / b) * scale;
+    window.push(rs);
+    sum += rs;
+    if (window.length > 50) sum -= window.shift() as number;
+    const ma50 = window.length === 50 ? sum / 50 : undefined;
+    rsPoints.push({
+      time: s.time,
+      rs: Math.round(rs * 100) / 100,
+      ma50: ma50 === undefined ? undefined : Math.round(ma50 * 100) / 100,
     });
-  }
+    const value = ma50 === undefined ? undefined : Math.round((rs / ma50 - 1) * 10000) / 100;
+    mansfieldPoints.push({ time: s.time, value, color: value === undefined ? '#71717a' : value >= 0 ? '#2dd4bf' : '#0d9488' });
+  });
 
-  const lastRSPoint = rsPoints[rsPoints.length - 1];
-  const lastMansfield = mansfieldPoints[mansfieldPoints.length - 1]?.value || 0;
-  const lastOneil = oneilPoints[oneilPoints.length - 1]?.score || 50;
+  const quarters = QUARTERS[resolution];
+  const benchCloses = benchCandles.map((c) => c.close);
+  const stockCloses = stockCandles.map((c) => c.close);
+  let b = -1;
+  const oneilPoints: OneilRSPoint[] = stockCandles.map((s, i) => {
+    while (b + 1 < benchCandles.length && benchCandles[b + 1].time <= s.time) b++;
+    if (!quarters || bench[i] === null) return { time: s.time };
+    const own = weightedReturn(stockCloses, i, quarters);
+    const market = weightedReturn(benchCloses, b, quarters);
+    return own === null || market === null ? { time: s.time } : { time: s.time, score: toScore(own - market) };
+  });
 
+  const lastRS = rsPoints[rsPoints.length - 1];
   return {
     rsPoints,
     mansfieldPoints,
     oneilPoints,
-    currentRS: lastRSPoint?.rs || 0,
-    currentMA50: lastRSPoint?.ma50 || 0,
-    currentMansfield: lastMansfield,
-    currentOneilScore: lastOneil,
+    currentRS: lastRS.rs,
+    currentMA50: lastRS.ma50,
+    currentMansfield: mansfieldPoints[mansfieldPoints.length - 1].value,
+    currentOneilScore: oneilPoints[oneilPoints.length - 1].score,
   };
 }

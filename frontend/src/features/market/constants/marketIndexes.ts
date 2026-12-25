@@ -29,7 +29,8 @@ export const VN_MARKET_INDEXES: MarketIndexMeta[] = [
   },
   {
     symbol: 'HNX',
-    name: 'Chỉ số HNX-INDEX',
+    // Cổ phiếu HNX chuyển sang HOSE từ 28/12/2026, chỉ số dừng tính; giữ lại để xem lịch sử
+    name: 'Chỉ số HNX-INDEX (đã dừng, phiên cuối 23/12/2026)',
     shortName: 'HNX-INDEX',
     exchange: 'HNX',
     sector: 'Chỉ số toàn thị trường HNX',
@@ -38,7 +39,7 @@ export const VN_MARKET_INDEXES: MarketIndexMeta[] = [
   },
   {
     symbol: 'HNX30',
-    name: 'Chỉ số HNX30-INDEX',
+    name: 'Chỉ số HNX30-INDEX (đã dừng, phiên cuối 23/12/2026)',
     shortName: 'HNX30',
     exchange: 'HNX',
     sector: 'Chỉ số 30 cổ phiếu tiêu biểu HNX',

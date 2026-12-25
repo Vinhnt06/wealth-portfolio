@@ -103,7 +103,8 @@ export const VolumeSurgeTracker: React.FC<VolumeSurgeTrackerProps> = ({ symbol }
 
   // Live WebSocket Tick from MarketStore
   const liveTick = useMarketStore((state) => (symbol ? state.ticks[symbol.toUpperCase()] : null));
-  const currentLiveVol = liveTick?.volume || 0;
+  // Khối lượng luỹ kế cả phiên; `volume` có nguồn chỉ là khối lượng của lệnh khớp cuối
+  const currentLiveVol = liveTick?.totalVolume || liveTick?.volume || 0;
   const liveVolRef = React.useRef(currentLiveVol);
 
   useEffect(() => {
@@ -311,7 +312,13 @@ export const VolumeSurgeTracker: React.FC<VolumeSurgeTrackerProps> = ({ symbol }
               />
             </div>
             <span className="text-[10px] text-zinc-400 font-mono mt-1 block">
-              {metrics.rVol >= 1.3 ? 'Vượt mạnh trung bình 20 ngày' : 'Ngang mức trung bình thông thường'}
+              {metrics.rVol >= 1.3
+                ? 'Vượt mạnh trung bình 20 ngày'
+                : metrics.rVol >= 0.8
+                ? 'Ngang mức trung bình 20 ngày'
+                : data.isTodayLive
+                ? 'Đang khớp, chưa hết phiên'
+                : 'Thấp hơn trung bình 20 ngày'}
             </span>
           </div>
         </div>

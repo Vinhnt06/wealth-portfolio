@@ -63,7 +63,7 @@ export function SectorMoneyFlowSection() {
             </span>
           </h1>
           <p className="text-xs text-zinc-400 mt-0.5">
-            Tổng thị trường là giá trị khớp lệnh HOSE + HNX • Tỷ trọng ngành tính trên nhóm mã trụ đang theo dõi • Đơn vị: Tỷ VNĐ
+            Tổng thị trường là giá trị khớp lệnh HOSE (đến 23/12/2026 gồm cả HNX) • Tỷ trọng ngành tính trên nhóm mã trụ đang theo dõi • Đơn vị: Tỷ VNĐ
           </p>
         </div>
 

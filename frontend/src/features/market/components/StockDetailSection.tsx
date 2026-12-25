@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import dynamic from 'next/dynamic';
 import {
   Buildings,
   Users,
@@ -39,13 +40,17 @@ import { JournalStockStrip } from '../../journal/components/JournalStockStrip';
 import { MinerviniStrategyPanel } from './MinerviniStrategyPanel';
 import { StockShortTermPanel } from './ShortTermTemplateCard';
 import { MinerviniExpectancyCalculator } from './MinerviniExpectancyCalculator';
-import { FinancialValuationTab } from './FinancialValuationTab';
 import { ShareholderStructureView } from './ShareholderStructureView';
 import { MinerviniAnalysisResult } from '../types/minervini.types';
 import stockDatabase from '../data/stockDatabase.json';
 import { getStockPriceColor, calculateExchangeCeilFloor } from '../utils/priceColors';
 import { isMarketTradingSession } from '../utils/marketHours';
 import { VN_MARKET_INDEXES, isMarketIndex, getMarketIndexMeta } from '../constants/marketIndexes';
+
+// Chỉ tải khi mở tab: phần này có biểu đồ và bộ chấm điểm riêng
+const FundamentalsTab = dynamic(() => import('./fundamentals/FundamentalsTab').then((m) => m.FundamentalsTab), {
+  loading: () => <div className="h-48 animate-pulse rounded-2xl bg-zinc-900/60" />,
+});
 
 interface StockMetadata {
   symbol: string;
@@ -131,7 +136,7 @@ interface StockDetailSectionProps {
 export const StockDetailSection: React.FC<StockDetailSectionProps> = ({ onBackToOverview }) => {
   useDnseWebSocket();
   const { selectedSymbol, setSelectedSymbol, setSelectedIndexSymbol, ticks, watchlistSymbols, toggleWatchlistSymbol, updateTick, setViewMode } = useMarketStore();
-  const [activeTab, setActiveTab] = useState<'profile' | 'volume-surge' | 'orderbook' | 'shareholders' | 'officers' | 'financials' | 'foreign' | 'minervini-expectancy'>('profile');
+  const [chosenTab, setActiveTab] = useState<'profile' | 'volume-surge' | 'orderbook' | 'shareholders' | 'officers' | 'financials' | 'foreign' | 'minervini-expectancy'>('profile');
   const [companyData, setCompanyData] = useState<CompanyData | null>(null);
   const [foreignData, setForeignData] = useState<ForeignTradingData | null>(null);
   const [minerviniData, setMinerviniData] = useState<MinerviniAnalysisResult | null>(null);
@@ -202,6 +207,8 @@ export const StockDetailSection: React.FC<StockDetailSectionProps> = ({ onBackTo
   };
 
   const isIndex = isMarketIndex(selectedSymbol);
+  // Chỉ số không có cổ đông, lãnh đạo, báo cáo tài chính: đang ở các tab đó thì về tab đầu
+  const activeTab = isIndex && ['shareholders', 'officers', 'financials'].includes(chosenTab) ? 'profile' : chosenTab;
   const indexMeta = getMarketIndexMeta(selectedSymbol);
   const tick = ticks[selectedSymbol];
   const meta: StockMetadata = indexMeta
@@ -756,7 +763,7 @@ export const StockDetailSection: React.FC<StockDetailSectionProps> = ({ onBackTo
                 }`}
               >
                 <Scales className="w-4 h-4" />
-                <span>BCTC & Định Giá (P/E • P/B • PEG)</span>
+                <span>Phân Tích Cơ Bản</span>
               </button>
             </>
           )}
@@ -776,7 +783,7 @@ export const StockDetailSection: React.FC<StockDetailSectionProps> = ({ onBackTo
 
         {/* Tab Content Panel */}
         <div className="p-6">
-          {isLoading && (
+          {isLoading && activeTab !== 'financials' && (
             <div className="py-12 text-center text-xs font-mono text-zinc-500 animate-pulse">
               Đang tải dữ liệu hồ sơ từ hệ thống...
             </div>
@@ -936,12 +943,8 @@ export const StockDetailSection: React.FC<StockDetailSectionProps> = ({ onBackTo
             </div>
           )}
 
-          {!isLoading && activeTab === 'financials' && (
-            <FinancialValuationTab
-              symbol={selectedSymbol}
-              currentPrice={price}
-              sectorName={meta.sector}
-            />
+          {activeTab === 'financials' && (
+            <FundamentalsTab symbol={selectedSymbol} price={price} minervini={minerviniData} onSelectSymbol={setSelectedSymbol} />
           )}
 
           {!isLoading && activeTab === 'foreign' && (

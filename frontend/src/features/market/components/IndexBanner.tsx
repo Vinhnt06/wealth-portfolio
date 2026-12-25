@@ -8,7 +8,6 @@ import { MarketIndexData } from '../types/dnse.types';
 const DEFAULT_INDEX_CONFIG: { symbol: string; name: string; exchange: string }[] = [
   { symbol: 'VNINDEX', name: 'VN-Index', exchange: 'HOSE' },
   { symbol: 'VN30', name: 'VN30-Index', exchange: 'HOSE' },
-  { symbol: 'HNX', name: 'HNX-Index', exchange: 'HNX' },
   { symbol: 'UPCOM', name: 'UPCOM-Index', exchange: 'UPCOM' },
 ];
 
@@ -58,9 +57,9 @@ export const IndexBanner: React.FC = () => {
               low: idx.low,
               totalVolume: (idx as any).volume ?? idx.totalVolume ?? 0,
               totalValue: idx.totalValue || 0,
-              advances: 0,
-              declines: 0,
-              noChanges: 0,
+              advances: idx.advances ?? 0,
+              declines: idx.declines ?? 0,
+              noChanges: idx.noChanges ?? 0,
               timestamp: Date.now(),
               sparkline: idx.sparkline || [],
             });
@@ -136,7 +135,7 @@ export const IndexBanner: React.FC = () => {
                 : 'text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/50'
             }`}
           >
-            <span>Chỉ Số Việt Nam (HOSE/HNX)</span>
+            <span>Chỉ Số Việt Nam</span>
           </button>
           <button
             onClick={() => setMarketScope('global')}
@@ -160,7 +159,7 @@ export const IndexBanner: React.FC = () => {
 
       {/* 2. Main 4 Hero Cards */}
       {marketScope === 'vietnam' ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           {DEFAULT_INDEX_CONFIG.map((cfg) => {
             const liveIndex = indexes[cfg.symbol];
             const val = liveIndex?.value;

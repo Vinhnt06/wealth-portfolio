@@ -18,10 +18,10 @@ export const maxDuration = 60;
 const DNSE_WS = 'wss://ws-openapi.dnse.com.vn/v1/stream?encoding=json';
 const STREAM_MS = 55_000;
 const HEARTBEAT_MS = 15_000;
-/** DNSE báo trần 100 đăng ký mỗi kết nối: chừa chỗ cho sổ lệnh và 4 chỉ số */
+/** DNSE báo trần 100 đăng ký mỗi kết nối: chừa chỗ cho sổ lệnh và các chỉ số */
 const MAX_SYMBOLS = 90;
 const MAX_STREAMS = 5;
-const INDEXES = ['VNINDEX', 'VN30', 'HNX', 'UPCOM'];
+const INDEXES = ['VNINDEX', 'VN30', 'UPCOM'];
 /** Loại bản tin được chuyển tiếp: khớp lệnh, khớp lệnh mở rộng, giá chào mua/bán, chỉ số */
 const MARKET_TYPES = new Set(['t', 'te', 'q', 'mi']);
 

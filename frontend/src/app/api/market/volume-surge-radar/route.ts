@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
-import fs from 'fs';
-import path from 'path';
-import lastMinerviniScan from '@/features/market/data/lastMinerviniScan.json';
-import stockDatabase from '@/features/market/data/stockDatabase.json';
 import { buildGroupFlow, type GroupStockInput } from '@/features/market/utils/groupFlow';
+import { loadLatestScan, type ScanPayload } from '@/features/market/utils/marketScan';
+import { calcMarketCapT } from '@/features/market/utils/minerviniEvaluator';
+import { expectedVolumeShare, projectDayVolume, vnClock } from '@/features/market/utils/sessionVolume';
+import { getSharesOutstandingM } from '@/features/market/utils/sharesOutstanding';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -17,10 +17,7 @@ interface StockBaseline {
   avgVol20: number;
   avgVal20B?: number;
   rsRating?: number;
-  mktCapT?: number;
   price?: number;
-  changePct?: number;
-  volume?: number;
   perf1W?: number | null;
   perf1M?: number | null;
 }
@@ -38,72 +35,50 @@ const BROWSER_HEADERS = {
   Accept: 'application/json',
 };
 
-// Universe of stock symbols across HOSE & HNX
-const BOARD_SYMBOLS: string[] = (stockDatabase as any[])
-  .filter((s) => s.exchange === 'HOSE' || s.exchange === 'HNX' || s.exchange === 'UPCOM')
-  .map((s) => s.symbol.toUpperCase());
+let baselineCache: { scan: ScanPayload; excludesLiveDay: boolean; map: Map<string, StockBaseline> } | null = null;
 
-let cachedBaselineMap: Map<string, StockBaseline> | null = null;
-let lastBaselineLoad = 0;
-
+/**
+ * Mức nền của từng mã trong rổ, lấy từ bản quét mới nhất.
+ * Bản quét chạy sau (hoặc trong) phiên đang xem thì TB20 đã gồm chính phiên đó, làm phiên nổ vol trông nhỏ đi:
+ * trừ phiên đó ra để so với các phiên TRƯỚC, giống như lúc đang trong giờ giao dịch.
+ */
 function loadBaselines(): Map<string, StockBaseline> {
-  const now = Date.now();
-  if (cachedBaselineMap && now - lastBaselineLoad < 60000) {
-    return cachedBaselineMap;
-  }
+  const scan = loadLatestScan();
+  if (!scan) return new Map();
+
+  const { minutes, isWeekday } = vnClock();
+  const today = new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10);
+  const viewingToday = isWeekday && minutes >= 540;
+  const excludesLiveDay = Boolean(scan.dataDate) && (!viewingToday || scan.dataDate! >= today);
+  if (baselineCache?.scan === scan && baselineCache.excludesLiveDay === excludesLiveDay) return baselineCache.map;
 
   const map = new Map<string, StockBaseline>();
-
-  // 1. Try reading any dynamically updated scan file (e.g. from GitHub Actions / Local / /tmp)
-  let rawData: any[] = [];
-  const scanPaths = [
-    '/tmp/lastMinerviniScan.json',
-    path.resolve(process.cwd(), 'src/features/market/data/lastMinerviniScan.json'),
-    path.resolve(process.cwd(), 'frontend/src/features/market/data/lastMinerviniScan.json'),
-  ];
-  for (const p of scanPaths) {
-    if (fs.existsSync(p)) {
-      try {
-        const json = JSON.parse(fs.readFileSync(p, 'utf8'));
-        if (Array.isArray(json.data) && json.data.length > 0) {
-          rawData = json.data;
-          break;
-        }
-      } catch {}
-    }
-  }
-
-  // 2. Fallback to bundled lastMinerviniScan (Guaranteed 100% available on Vercel Serverless)
-  if (rawData.length === 0 && (lastMinerviniScan as any)?.data) {
-    rawData = (lastMinerviniScan as any).data;
-  }
-
-  rawData.forEach((item) => {
-    if (!item.symbol) return;
+  for (const item of scan.data) {
+    if (!item.symbol) continue;
+    const vol = item.volume || 0;
+    const without = (avg: number, dayValue: number) => {
+      const rest = (avg * 20 - dayValue) / 19;
+      return excludesLiveDay && rest > 0 ? rest : avg;
+    };
     map.set(item.symbol.toUpperCase(), {
       symbol: item.symbol.toUpperCase(),
       name: item.name || item.symbol,
       sector: item.sector || 'Khác',
       exchange: item.exchange || 'HOSE',
-      avgVol20: item.avgVol20 || item.volume || 0,
-      avgVal20B: item.avgVal20B || 0,
+      avgVol20: Math.round(without(item.avgVol20 || 0, vol)),
+      avgVal20B: without(item.avgVal20B || 0, (vol * (item.price || 0)) / 1e9),
       rsRating: item.rsRating || 50,
-      mktCapT: item.mktCapT || 0,
       price: item.price || 0,
-      changePct: item.changePct || 0,
-      volume: item.volume || 0,
       perf1W: typeof item.perf1W === 'number' ? item.perf1W : null,
       perf1M: typeof item.perf1M === 'number' ? item.perf1M : null,
     });
-  });
-
-  cachedBaselineMap = map;
-  lastBaselineLoad = now;
+  }
+  baselineCache = { scan, excludesLiveDay, map };
   return map;
 }
 
 // ─── Nguồn 1: Vietcap Live API (Chạy siêu tốc ~200ms, không chặn IP Vercel/Datacenter) ───
-async function fetchLiveFromVietcap(): Promise<RawLiveStock[] | null> {
+async function fetchLiveFromVietcap(symbols: string[]): Promise<RawLiveStock[] | null> {
   try {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 4500);
@@ -116,7 +91,7 @@ async function fetchLiveFromVietcap(): Promise<RawLiveStock[] | null> {
         Origin: 'https://trading.vietcap.com.vn',
         Referer: 'https://trading.vietcap.com.vn/',
       },
-      body: JSON.stringify({ symbols: BOARD_SYMBOLS }),
+      body: JSON.stringify({ symbols }),
       signal: controller.signal,
       cache: 'no-store',
     });
@@ -215,10 +190,10 @@ export async function GET(req: NextRequest) {
     // Bảng nhóm khá nặng, chỉ trả khi Radar yêu cầu (ticker và các nơi khác không cần)
     const wantGroups = searchParams.get('groups') === '1';
 
-    const baselineMap = loadBaselines();
+    const [baselineMap, shares] = await Promise.all([loadBaselines(), getSharesOutstandingM()]);
 
     // 1. Fetch live market stocks (Vietcap ưu tiên vì không chặn Vercel IP -> fallback SSI)
-    let liveStocks = await fetchLiveFromVietcap();
+    let liveStocks = await fetchLiveFromVietcap([...baselineMap.keys()]);
     if (!liveStocks || liveStocks.length === 0) {
       liveStocks = await fetchLiveFromSsi();
     }
@@ -249,6 +224,8 @@ export async function GET(req: NextRequest) {
     }
     elapsedTradingMins = Math.max(15, Math.min(255, elapsedTradingMins));
     const sessionProgressRatio = elapsedTradingMins / 255;
+    // Phần khối lượng cả phiên thường đã khớp tới lúc này, dùng để dự phóng (không đều theo thời gian)
+    const volumeShare = expectedVolumeShare();
 
     // Dòng tiền theo nhóm: tính trên toàn bộ mã nền có giá trực tuyến, không phụ thuộc ngưỡng rVol, ngành chọn hay giới hạn số dòng
     const liveMap = new Map(allLiveStocks.map((l) => [l.symbol, l]));
@@ -256,16 +233,17 @@ export async function GET(req: NextRequest) {
     if (wantGroups && liveMap.size > 0) {
       baselineMap.forEach((b, sym) => {
         const l = liveMap.get(sym);
-        if (!l || !(b.mktCapT && b.mktCapT > 0)) return;
+        if (!l) return;
         const price = l.livePrice > 0 ? l.livePrice : b.price || 0;
+        const mktCapT = calcMarketCapT(sym, price / 1000, shares.get(sym));
         groupInputs.push({
-          symbol: sym, sector: b.sector, mktCapT: b.mktCapT, price, changePct: l.changePct,
+          symbol: sym, sector: b.sector, mktCapT, price, changePct: l.changePct,
           liveVol: l.liveVol, avgVol20: b.avgVol20, avgVal20B: b.avgVal20B || 0,
           perf1W: b.perf1W ?? null, perf1M: b.perf1M ?? null,
         });
       });
     }
-    const groupFlow = buildGroupFlow(groupInputs, sessionProgressRatio, isTradingSession);
+    const groupFlow = buildGroupFlow(groupInputs, volumeShare, isTradingSession);
 
     const surges: any[] = [];
     const seenSymbols = new Set<string>();
@@ -286,11 +264,11 @@ export async function GET(req: NextRequest) {
 
       const changePct = item.changePct;
       const rVol = Number((liveVol / base.avgVol20).toFixed(2));
-      const projectedTotal = Math.round(liveVol / sessionProgressRatio);
+      const projectedTotal = Math.round(projectDayVolume(liveVol, base.avgVol20, volumeShare));
       const projectedRVol = Number((projectedTotal / base.avgVol20).toFixed(2));
 
-      // Calculate effective surge ratio (uses projected during trading hours, actual otherwise)
-      const effectiveRVol = sessionProgressRatio < 0.9 ? projectedRVol : rVol;
+      // Trong phiên dùng số dự phóng cả phiên; sau khi có khớp lệnh đóng cửa thì hai số bằng nhau
+      const effectiveRVol = projectedRVol;
 
       if (effectiveRVol < minRVol) continue;
 
@@ -311,6 +289,10 @@ export async function GET(req: NextRequest) {
         surgeCategory = 'SELL_SURGE';
         signalTag = 'CẢNH BÁO BÁN XẢ';
         signalColor = 'text-rose-400 bg-rose-500/10 border-rose-500/20';
+      } else if (changePct <= 0) {
+        // Khối lượng cao mà giá không lên thì chưa thể gọi là gom
+        signalTag = 'VOL CAO, GIÁ CHƯA TĂNG';
+        signalColor = 'text-zinc-300 bg-zinc-500/10 border-zinc-500/20';
       }
 
       const isMonster = effectiveRVol >= 2.0;

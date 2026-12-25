@@ -59,15 +59,21 @@ interface RadarData {
   data: SurgingStock[];
 }
 
+// Giá trị phải trùng tên ngành ICB trong dữ liệu quét (ICB_20_SECTORS), nếu không bộ lọc ra rỗng
 const SECTOR_OPTIONS = [
   { label: 'Tất cả ngành', value: 'all' },
   { label: 'Ngân hàng', value: 'ngân hàng' },
+  { label: 'Chứng khoán', value: 'dịch vụ tài chính' },
   { label: 'Bất động sản', value: 'bất động sản' },
-  { label: 'Chứng khoán', value: 'chứng khoán' },
-  { label: 'Thép / Vật liệu', value: 'nguyên vật liệu' },
-  { label: 'Công nghệ', value: 'công nghệ' },
-  { label: 'Bán lẻ & Tiêu dùng', value: 'bán lẻ' },
-  { label: 'Dầu khí & Năng lượng', value: 'dầu khí' },
+  { label: 'Thép, hóa chất, vật liệu', value: 'nguyên vật liệu' },
+  { label: 'Xây dựng, công nghiệp', value: 'hàng hóa công nghiệp' },
+  { label: 'Dầu khí', value: 'năng lượng' },
+  { label: 'Điện, nước, tiện ích', value: 'tiện ích' },
+  { label: 'Công nghệ', value: 'phần mềm' },
+  { label: 'Bán lẻ', value: 'phân phối, bán lẻ' },
+  { label: 'Thực phẩm, đồ uống', value: 'thực phẩm, đồ uống' },
+  { label: 'Hàng tiêu dùng', value: 'hàng tiêu dùng' },
+  { label: 'Vận tải', value: 'vận tải' },
 ];
 
 export const RealtimeVolumeSurgeRadar: React.FC = () => {
@@ -151,7 +157,7 @@ export const RealtimeVolumeSurgeRadar: React.FC = () => {
                 </span>
               </div>
               <p className="text-xs text-zinc-400 mt-1 font-mono">
-                Quét & phát hiện cổ phiếu bùng nổ thanh khoản vượt trung bình 20 phiên trên HOSE, HNX, UPCOM
+                Quét & phát hiện cổ phiếu bùng nổ thanh khoản vượt trung bình 20 phiên trên HOSE, UPCoM
                 {radarData?.updatedAt && ` • Cập nhật lúc ${radarData.updatedAt}`}
               </p>
             </div>

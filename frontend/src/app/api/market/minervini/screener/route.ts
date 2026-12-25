@@ -14,6 +14,7 @@ import {
 import { recomputeLiveVolMetrics } from '../../../../../features/market/utils/screenerActionPlanner';
 import { createSnapshotMemory, parseEventTime } from '../../../../../features/market/utils/tickGuard';
 import { getMarketSymbols } from '../../../../../features/market/utils/marketSymbols';
+import { getSharesOutstandingM } from '../../../../../features/market/utils/sharesOutstanding';
 import {
   canAutoRefresh,
   isScanRunning,
@@ -45,10 +46,10 @@ const SSI_CACHE_TTL_MS = 3000; // 3 seconds TTL
 
 // Giá sống có thể là snapshot của phiên trước (Vietcap thỉnh thoảng trả về) → giữ bản tốt gần nhất theo mã
 const liveTickMemory = createSnapshotMemory<LiveTick>();
-// Số CP niêm yết thật (triệu CP) theo mã, lấy từ Vietcap; dùng tính vốn hoá thay cho bảng ghi cứng
-const listedSharesM = new Map<string, number>();
+// Số CP lưu hành (triệu CP) theo mã, nạp ở đầu mỗi yêu cầu; dùng tính vốn hoá thay cho số lưu trong bản quét
+let listedSharesM = new Map<string, number>();
 
-/** Gắn số CP niêm yết thật (nếu đã biết) vào bản ghi để mọi phép tính vốn hoá dùng cùng một số */
+/** Gắn số CP lưu hành mới nhất (nếu đã biết) vào bản ghi để mọi phép tính vốn hoá dùng cùng một số */
 function withListedShares<T extends { symbol: string; listedSharesM?: number }>(item: T): T {
   const shares = listedSharesM.get(item.symbol.toUpperCase());
   return shares ? { ...item, listedSharesM: shares } : item;
@@ -87,8 +88,6 @@ async function getLiveSsiTicks(): Promise<Map<string, LiveTick>> {
           const price = matched > 0 ? matched : ref;
           const changePct = ref > 0 ? Number((((price - ref) / ref) * 100).toFixed(2)) : 0;
           const volume = Number(it.matchPrice?.accumulatedVolume || 0);
-          const listed = Number(it.listingInfo?.listedShare || 0);
-          if (listed > 0) listedSharesM.set(key, listed / 1_000_000);
           const { value } = liveTickMemory.resolve(
             key,
             { price, changePct, volume },
@@ -333,8 +332,8 @@ export async function GET(request: Request) {
     const fullRefresh = forceRefresh && !customSymbolsParam && sectorFilter === 'all';
 
     if (!customSymbolsParam && (!forceRefresh || fullRefresh)) {
-      // Lấy giá sống trước: đồng thời nạp số CP niêm yết thật để tính vốn hoá
-      const liveMap = await getLiveSsiTicks();
+      const [liveMap, shares] = await Promise.all([getLiveSsiTicks(), getSharesOutstandingM()]);
+      listedSharesM = shares;
       let scan = loadLatestScan();
       let refreshFailed = false;
 
@@ -369,8 +368,8 @@ export async function GET(request: Request) {
 
     const dbMap = new Map((await getMarketSymbols()).map((x) => [x.symbol, x]));
 
-    // Nạp số CP niêm yết thật trước khi quét (vốn hoá là một điều kiện của rổ)
-    await getLiveSsiTicks();
+    // Nạp số CP lưu hành trước khi quét (vốn hoá là một điều kiện của rổ)
+    listedSharesM = await getSharesOutstandingM();
 
     const nowSec = Math.floor(Date.now() / 1000);
     // Bắt buộc lấy đủ 730 ngày (2 năm = ~500 phiên giao dịch) để tính chính xác MA200 + độ dốc MA200 + 52W High/Low

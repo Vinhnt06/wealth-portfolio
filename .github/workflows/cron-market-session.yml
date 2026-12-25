@@ -62,11 +62,20 @@ jobs:
           (cd frontend && { npm ci --ignore-scripts --no-audit --no-fund || npm install --legacy-peer-deps --ignore-scripts --no-audit --no-fund --no-save --no-package-lock; })
           node scripts/log_buy_signals.mjs
 
+      # Báo cáo tài chính của mọi mã cho tab Phân tích cơ bản: một lần mỗi tối (20:15 VN), chỉ ghi file khi có báo cáo mới.
+      # Dùng typescript đã cài ở bước trên.
+      - name: 🧾 Đồng Bộ Báo Cáo Tài Chính Toàn Thị Trường
+        id: fundamentals
+        if: github.event_name == 'workflow_dispatch' || github.event.schedule == '15 13 * * 1-5'
+        continue-on-error: true
+        run: |
+          node scripts/cron_sync_fundamentals.mjs
+
       - name: 💾 Commit & Push Dữ Liệu Sau Phiên Lên Repository
         run: |
           git config --local user.email "github-actions[bot]@users.noreply.github.com"
           git config --local user.name "github-actions[bot]"
-          git add frontend/src/features/market/data/sector_flow_history.json frontend/src/features/market/data/lastMinerviniScan.json data/stock_rs_ratings.json data/forward_test
+          git add frontend/src/features/market/data/sector_flow_history.json frontend/src/features/market/data/lastMinerviniScan.json frontend/src/features/market/data/fundamentalsUniverse.json data/stock_rs_ratings.json data/forward_test
           if git diff --staged --quiet; then
             echo "✅ Dữ liệu đã là mới nhất, không có thay đổi cần commit."
           else
@@ -80,4 +89,10 @@ jobs:
         if: steps.signal_log.outcome == 'failure'
         run: |
           echo "::error::Ghi tín hiệu MUA thất bại — xem log bước 'Ghi Tín Hiệu MUA Của Phiên'."
+          exit 1
+
+      - name: ⚠️ Báo Lỗi Nếu Không Đồng Bộ Được Báo Cáo Tài Chính
+        if: steps.fundamentals.outcome == 'failure'
+        run: |
+          echo "::error::Đồng bộ báo cáo tài chính thất bại, app vẫn dùng số liệu lần trước — xem log bước 'Đồng Bộ Báo Cáo Tài Chính Toàn Thị Trường'."
           exit 1

@@ -139,12 +139,12 @@ export async function GET(req: NextRequest) {
     const dailyOpens = dailyData.o || [];
     const dailyTimes = dailyData.t || [];
 
-    // Filter past daily candles excluding activeDate if it's currently live
+    // Mức nền là 20 phiên TRƯỚC phiên đang xem; tính cả phiên đó vào thì phiên nổ vol tự làm mình nhỏ đi
     const closedDailyIndices: number[] = [];
     for (let i = 0; i < dailyTimes.length; i++) {
       const dt = new Date(dailyTimes[i] * 1000);
       const dStr = dt.toLocaleDateString('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' });
-      if (dStr < activeDate || (!isTodayLive && dStr === activeDate)) {
+      if (dStr < activeDate) {
         closedDailyIndices.push(i);
       }
     }
@@ -165,8 +165,9 @@ export async function GET(req: NextRequest) {
       const [year, month, day] = dateStr.split('-');
       const vol = dailyVols[i] || 0;
       const close = dailyCloses[i] || 0;
-      const open = dailyOpens[i] || 0;
-      const changePct = open > 0 ? Number((((close - open) / open) * 100).toFixed(2)) : 0;
+      // Tăng giảm so với giá đóng cửa phiên trước, không phải so với giá mở cửa trong ngày
+      const prevClose = i > 0 ? dailyCloses[i - 1] || 0 : dailyOpens[i] || 0;
+      const changePct = prevClose > 0 ? Number((((close - prevClose) / prevClose) * 100).toFixed(2)) : 0;
 
       dailyHistory.push({
         date: dateStr,

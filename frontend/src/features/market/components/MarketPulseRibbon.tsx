@@ -3,21 +3,35 @@
 import React, { useEffect, useState } from 'react';
 import { useLanguage } from '../../../app/components/LanguageContext';
 import Link from 'next/link';
-import { ArrowRight, Circle, Clock, TrendUp, TrendDown } from '@phosphor-icons/react';
+import { ArrowRight } from '@phosphor-icons/react';
+import { vnClock } from '../utils/sessionVolume';
 
 interface IndexQuote {
   symbol: string;
-  name: string;
-  exchange: string;
-  value: number;
-  change: number;
-  percentChange: number;
   totalValue: number;
-  volume: number;
+  /** Số mã tăng / giảm / đứng giá do sàn công bố; thiếu khi nguồn không trả */
+  advances?: number;
+  declines?: number;
+  noChanges?: number;
+}
+
+interface Breadth {
+  up: number;
+  down: number;
+  flat: number;
+}
+
+/** Trạng thái phiên theo giờ Việt Nam, không theo giờ máy người xem */
+function sessionStatus(): string {
+  const { minutes, isWeekday } = vnClock();
+  if (!isWeekday || minutes < 540 || minutes >= 885) return 'Thị Trường Đóng Cửa';
+  if (minutes < 690) return 'Phiên Sáng (Khớp Lệnh Liên Tục)';
+  if (minutes < 780) return 'Nghỉ Trưa (Chờ Phiên Chiều)';
+  if (minutes < 870) return 'Phiên Chiều (Khớp Lệnh Liên Tục)';
+  return 'Phiên Khớp Lệnh Định Kỳ Đóng Cửa (ATC)';
 }
 
 const STATUS_EN: Record<string, string> = {
-  'Khớp Lệnh': 'Trading',
   'Phiên Sáng (Khớp Lệnh Liên Tục)': 'Morning Session (Continuous Matching)',
   'Nghỉ Trưa (Chờ Phiên Chiều)': 'Lunch Break (Afternoon Session Pending)',
   'Phiên Chiều (Khớp Lệnh Liên Tục)': 'Afternoon Session (Continuous Matching)',
@@ -28,44 +42,23 @@ const STATUS_EN: Record<string, string> = {
 export const MarketPulseRibbon: React.FC = () => {
   const { tr, language } = useLanguage();
   const locale = language === 'en' ? 'en-US' : 'vi-VN';
-  const [indexes, setIndexes] = useState<IndexQuote[]>([]);
   const [totalLiquidity, setTotalLiquidity] = useState<number>(0);
-  const [marketStatus, setMarketStatus] = useState<string>('Khớp Lệnh');
-  const [advanceCount, setAdvanceCount] = useState<number>(182);
-  const [declineCount, setDeclineCount] = useState<number>(145);
-  const [unchangedCount, setUnchangedCount] = useState<number>(68);
+  const [marketStatus, setMarketStatus] = useState<string>('');
+  const [breadth, setBreadth] = useState<Breadth | null>(null);
 
   useEffect(() => {
     const fetchMarketData = async () => {
+      setMarketStatus(sessionStatus());
       try {
         const res = await fetch('/api/market/quotes');
         const json = await res.json();
-        if (json.success && Array.isArray(json.indexes)) {
-          setIndexes(json.indexes);
-
-          // Calculate real total liquidity across Vietnam exchanges
-          const sumVal = json.indexes.reduce((sum: number, idx: IndexQuote) => sum + (idx.totalValue || 0), 0);
-          setTotalLiquidity(sumVal);
-        }
-
-        // Determine session status by local time
-        const now = new Date();
-        const hours = now.getHours();
-        const minutes = now.getMinutes();
-        const timeVal = hours * 60 + minutes;
-
-        // Market hours: 9:00 - 11:30 (Morning), 13:00 - 14:45 (Afternoon), 14:30 - 14:45 (ATC)
-        if (timeVal >= 540 && timeVal <= 690) {
-          setMarketStatus('Phiên Sáng (Khớp Lệnh Liên Tục)');
-        } else if (timeVal > 690 && timeVal < 780) {
-          setMarketStatus('Nghỉ Trưa (Chờ Phiên Chiều)');
-        } else if (timeVal >= 780 && timeVal < 870) {
-          setMarketStatus('Phiên Chiều (Khớp Lệnh Liên Tục)');
-        } else if (timeVal >= 870 && timeVal <= 885) {
-          setMarketStatus('Phiên Khớp Lệnh Định Kỳ Đóng Cửa (ATC)');
-        } else {
-          setMarketStatus('Thị Trường Đóng Cửa');
-        }
+        if (!json.success || !Array.isArray(json.indexes)) return;
+        // VN30 là một phần của VN-Index: cộng vào sẽ tính trùng
+        const boards = (json.indexes as IndexQuote[]).filter((i) => i.symbol !== 'VN30');
+        setTotalLiquidity(boards.reduce((sum, i) => sum + (i.totalValue || 0), 0));
+        const sum = (key: 'advances' | 'declines' | 'noChanges') => boards.reduce((n, i) => n + (i[key] || 0), 0);
+        const next = { up: sum('advances'), down: sum('declines'), flat: sum('noChanges') };
+        setBreadth(next.up + next.down + next.flat > 0 ? next : null);
       } catch (err) {
         console.error('Failed to load market pulse:', err);
       }
@@ -76,12 +69,11 @@ export const MarketPulseRibbon: React.FC = () => {
     return () => clearInterval(interval);
   }, []);
 
-  const totalBreadth = advanceCount + declineCount + unchangedCount;
-  const advancePct = totalBreadth > 0 ? (advanceCount / totalBreadth) * 100 : 50;
-  const declinePct = totalBreadth > 0 ? (declineCount / totalBreadth) * 100 : 35;
+  const totalBreadth = breadth ? breadth.up + breadth.down + breadth.flat : 0;
+  const share = (n: number) => (totalBreadth > 0 ? (n / totalBreadth) * 100 : 0);
 
   const formatBillion = (val: number) => {
-    if (!val || val === 0) return language === 'en' ? '6,958B VND' : '6,958 Tỷ';
+    if (!val) return '—';
     const bil = val / 1_000_000_000;
     if (bil >= 1000) {
       const t = (bil / 1000).toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -97,14 +89,18 @@ export const MarketPulseRibbon: React.FC = () => {
         {/* Left: Market Status & Real Liquidity */}
         <div className="flex flex-wrap items-center gap-4 text-zinc-400">
           <div className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-[#10b981] animate-pulse" />
+            <span
+              className={`w-2 h-2 rounded-full ${
+                marketStatus.startsWith('Phiên') ? 'bg-[#10b981] animate-pulse' : 'bg-zinc-600'
+              }`}
+            />
             <span className="text-zinc-200 font-semibold">{language === 'en' ? STATUS_EN[marketStatus] || marketStatus : marketStatus}</span>
           </div>
 
           <span className="text-zinc-700 hidden sm:inline">|</span>
 
           <div className="flex items-center gap-1.5 text-zinc-400">
-            <span className="text-[11px] text-zinc-500 uppercase">{tr('Thanh khoản 3 sàn:', '3-exchange liquidity:')}</span>
+            <span className="text-[11px] text-zinc-500 uppercase">{tr('Thanh khoản thị trường:', 'Market liquidity:')}</span>
             <span className="text-zinc-100 font-bold tracking-tight">
               {formatBillion(totalLiquidity)}
             </span>
@@ -112,25 +108,27 @@ export const MarketPulseRibbon: React.FC = () => {
         </div>
 
         {/* Center: Market Breadth Ratio (Realtime advances vs declines) */}
+        {breadth && (
         <div className="hidden lg:flex items-center gap-3">
           <span className="text-[11px] text-zinc-500 uppercase">{tr('Độ rộng:', 'Breadth:')}</span>
           <div className="flex items-center gap-1.5">
-            <span className="text-[#10b981] font-bold">{advanceCount}</span>
+            <span className="text-[#10b981] font-bold">{breadth.up}</span>
             <span className="text-[10px] text-zinc-600">{tr('Tăng', 'Up')}</span>
           </div>
 
           {/* Mini 1px Breadth ratio bar */}
           <div className="w-24 h-1.5 rounded-full bg-[#1a1a1a] overflow-hidden flex">
-            <div className="h-full bg-[#10b981]" style={{ width: `${advancePct}%` }} />
-            <div className="h-full bg-[#e5a93b]" style={{ width: `${100 - advancePct - declinePct}%` }} />
-            <div className="h-full bg-[#e5484d]" style={{ width: `${declinePct}%` }} />
+            <div className="h-full bg-[#10b981]" style={{ width: `${share(breadth.up)}%` }} />
+            <div className="h-full bg-[#e5a93b]" style={{ width: `${share(breadth.flat)}%` }} />
+            <div className="h-full bg-[#e5484d]" style={{ width: `${share(breadth.down)}%` }} />
           </div>
 
           <div className="flex items-center gap-1.5">
-            <span className="text-[#e5484d] font-bold">{declineCount}</span>
+            <span className="text-[#e5484d] font-bold">{breadth.down}</span>
             <span className="text-[10px] text-zinc-600">{tr('Giảm', 'Down')}</span>
           </div>
         </div>
+        )}
 
         {/* Right: Direct Navigation to Full Terminal */}
         <div className="flex items-center gap-3">

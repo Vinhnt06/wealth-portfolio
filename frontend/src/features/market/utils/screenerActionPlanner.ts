@@ -1,29 +1,8 @@
 import { MinerviniScreenerItem } from '../types/minervini.types';
+import { expectedVolumeShare, projectDayVolume } from './sessionVolume';
 
-/** Tính tỷ lệ tiến độ thời gian phiên giao dịch VN (0.15 -> 1.0) để không báo nhầm "Cạn cung" giữa phiên */
-function getVnSessionProgress(nowMs = Date.now()): { isTradingHours: boolean; elapsedRatio: number } {
-  const vnDate = new Date(nowMs + 7 * 3600_000);
-  const day = vnDate.getUTCDay();
-  if (day === 0 || day === 6) return { isTradingHours: false, elapsedRatio: 1 };
-  const mins = vnDate.getUTCHours() * 60 + vnDate.getUTCMinutes();
-  // Trước 9:00 hoặc sau 14:45 -> phiên đã chốt hoặc dùng dữ liệu phiên trước
-  if (mins < 9 * 60 || mins >= 14 * 60 + 45) {
-    return { isTradingHours: false, elapsedRatio: 1 };
-  }
-  // Tổng thời gian khớp lệnh liên tục + định kỳ: Sáng 150p (9:00-11:30) + Chiều 105p (13:00-14:45) = 255p
-  let elapsed = 0;
-  if (mins <= 11 * 60 + 30) {
-    elapsed = mins - 9 * 60;
-  } else if (mins < 13 * 60) {
-    elapsed = 150;
-  } else {
-    elapsed = 150 + (mins - 13 * 60);
-  }
-  return {
-    isTradingHours: true,
-    elapsedRatio: Math.max(0.15, Math.min(1, elapsed / 255)),
-  };
-}
+/** Khớp ít nhất chừng này khối lượng cả phiên (khoảng 13:45) mới kết luận cạn cung */
+export const DRYUP_MIN_SHARE = 0.6;
 
 /**
  * Tái tính tín hiệu khối lượng trực tiếp khi có tick khớp lệnh mới trong phiên
@@ -55,10 +34,10 @@ export function recomputeLiveVolMetrics(params: {
     return { relVol, volSignal: fallbackSignal };
   }
 
-  const { isTradingHours, elapsedRatio } = getVnSessionProgress();
-  // Chuẩn hóa relVol theo tiến độ phiên chỉ để kiểm tra VCP_DRYUP (tránh 10h sáng mới khớp 0.2x đã báo Cạn cung)
-  const paceAdjustedRelVol = isTradingHours ? relVol / elapsedRatio : relVol;
-  const canConfirmDryUp = !isTradingHours || elapsedRatio >= 0.75;
+  // Quy đổi cả phiên chỉ để kiểm tra VCP_DRYUP (tránh 10h sáng mới khớp 0.2x đã báo Cạn cung)
+  const share = expectedVolumeShare();
+  const paceAdjustedRelVol = projectDayVolume(relVol, 1, share);
+  const canConfirmDryUp = share >= DRYUP_MIN_SHARE;
 
   const volSignal: NonNullable<MinerviniScreenerItem['volSignal']> =
     relVol >= 1.5 && changePct >= 2.0

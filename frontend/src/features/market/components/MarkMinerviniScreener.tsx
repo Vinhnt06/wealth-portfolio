@@ -28,7 +28,9 @@ import {
   VN_UNIVERSE_RULES,
   passesVnInvestableUniverse,
 } from '../utils/minerviniEvaluator';
-import { recomputeLiveVolMetrics } from '../utils/screenerActionPlanner';
+import { DRYUP_MIN_SHARE, recomputeLiveVolMetrics } from '../utils/screenerActionPlanner';
+import { expectedVolumeShare, projectDayVolume } from '../utils/sessionVolume';
+import { normalizeExchange } from '../utils/exchange';
 import type { SymbolFlag } from '../utils/symbolStatus';
 import { MarketStateKey } from '../utils/marketState';
 import { DECISION_MIN_CRITERIA, ScreenerDecision, toScreenerDecision } from '../utils/screenerDecision';
@@ -405,6 +407,7 @@ export const MarkMinerviniScreener: React.FC = () => {
 
       const mergedItem: MinerviniScreenerItem = {
         ...item,
+        exchange: normalizeExchange(item.exchange),
         price: currentPrice,
         changePct: currentChangePct,
         volume: currentVolume,
@@ -481,14 +484,16 @@ export const MarkMinerviniScreener: React.FC = () => {
       }
 
       if (selectedExchange !== 'all') {
-        if ((item.exchange || 'HOSE').toUpperCase() !== selectedExchange.toUpperCase()) {
+        if (normalizeExchange(item.exchange) !== selectedExchange) {
           return false;
         }
       }
 
       if (volSignalFilter !== 'all') {
         if (volSignalFilter === 'BREAKOUT_OR_PIVOT') {
-          if (item.volSignal !== 'BREAKOUT' && item.volSignal !== 'POCKET_PIVOT' && item.relVol < 1.3) {
+          // Nổ vol phải đi cùng giá tăng: giá giảm kèm khối lượng lớn là phân phối
+          const surge = item.relVol >= 1.3 && item.changePct > 0;
+          if (item.volSignal !== 'BREAKOUT' && item.volSignal !== 'POCKET_PIVOT' && !surge) {
             return false;
           }
         } else if (volSignalFilter === 'ACCUMULATION') {
@@ -496,7 +501,10 @@ export const MarkMinerviniScreener: React.FC = () => {
             return false;
           }
         } else if (volSignalFilter === 'VCP_DRYUP') {
-          if (item.volSignal !== 'VCP_DRYUP' && item.relVol > 0.75) {
+          // Khối lượng dở dang luôn thấp: quy về cả phiên, và chỉ kết luận khi đã qua phần lớn phiên
+          const share = expectedVolumeShare();
+          const dry = share >= DRYUP_MIN_SHARE && projectDayVolume(item.relVol, 1, share) <= 0.75;
+          if (item.volSignal !== 'VCP_DRYUP' && !dry) {
             return false;
           }
         }
@@ -1338,9 +1346,8 @@ export const MarkMinerviniScreener: React.FC = () => {
                     onChange={(e) => setSelectedExchange(e.target.value)}
                     className="bg-transparent text-zinc-200 font-bold focus:outline-none cursor-pointer"
                   >
-                    <option value="all">Tất cả 3 Sàn</option>
+                    <option value="all">Tất cả</option>
                     <option value="HOSE">HOSE</option>
-                    <option value="HNX">HNX</option>
                     <option value="UPCOM">UPCoM</option>
                   </select>
                 </div>

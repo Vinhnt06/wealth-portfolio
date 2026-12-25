@@ -63,15 +63,19 @@ export interface FiboPivotsSettings {
   enabledLevels: Record<string, boolean>;
 }
 
+/** Số chữ số thập phân cần giữ: cổ phiếu tính bằng nghìn đồng, tỷ giá và tiền số giá nhỏ cần nhiều số lẻ hơn */
+function pivotDigits(price: number, isStock: boolean): number {
+  if (isStock || price >= 100) return 2;
+  return price < 1 ? 6 : 4;
+}
+
 /**
- * Format pivot price for display:
- * In Vietnam market, prices < 1000 are in thousands VND (e.g. 51.4 = 51400 VND).
- * Matches TradingView formatting like (51400) or (52300).
+ * Giá pivot để hiển thị. Cổ phiếu Việt Nam lưu bằng nghìn đồng nên đổi ra đồng (51.4 → 51400);
+ * chỉ số và tài sản quốc tế giữ nguyên đơn vị.
  */
-export function formatPivotPrice(price: number): string {
+export function formatPivotPrice(price: number, isStock = true): string {
   if (price <= 0) return '0';
-  const val = price < 1000 ? Math.round(price * 1000) : Math.round(price);
-  return val.toString();
+  return isStock ? Math.round(price * 1000).toString() : price.toFixed(pivotDigits(price, false));
 }
 
 export const DEFAULT_FIBO_SETTINGS: FiboPivotsSettings = {
@@ -123,32 +127,28 @@ export function resolvePivotAnchor(
  * Helper to get calendar group key for a candle time
  */
 function getPeriodKey(timeVal: Time, anchor: '1D' | '1W' | '1M' | '3M' | '12M'): string {
+  // Quy về ngày theo giờ Việt Nam rồi chỉ dùng các hàm UTC, để kết quả không phụ thuộc múi giờ của máy
   let date: Date;
   if (typeof timeVal === 'number') {
-    date = new Date(timeVal * 1000);
+    date = new Date((timeVal + 7 * 3600) * 1000);
   } else if (typeof timeVal === 'string') {
-    date = new Date(timeVal);
-  } else if (typeof timeVal === 'object' && 'year' in timeVal) {
-    date = new Date(timeVal.year, timeVal.month - 1, timeVal.day);
+    date = new Date(`${timeVal.slice(0, 10)}T00:00:00Z`);
   } else {
-    date = new Date();
+    date = new Date(Date.UTC(timeVal.year, timeVal.month - 1, timeVal.day));
   }
 
-  // Use Vietnam timezone (UTC+7)
-  const vnYear = date.getFullYear();
-  const vnMonth = date.getMonth() + 1;
-  const vnDay = date.getDate();
+  const vnYear = date.getUTCFullYear();
+  const vnMonth = date.getUTCMonth() + 1;
+  const vnDay = date.getUTCDate();
 
   switch (anchor) {
     case '1D':
       return `${vnYear}-${String(vnMonth).padStart(2, '0')}-${String(vnDay).padStart(2, '0')}`;
     case '1W': {
-      // Find Monday of the current week
-      const dayOfWeek = date.getDay(); // 0 is Sunday
-      const diffToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+      // Ngày thứ Hai của tuần
       const monday = new Date(date);
-      monday.setDate(date.getDate() + diffToMonday);
-      return `${monday.getFullYear()}-W${String(Math.ceil((monday.getDate() + monday.getMonth() * 31) / 7)).padStart(2, '0')}`;
+      monday.setUTCDate(vnDay - ((date.getUTCDay() + 6) % 7));
+      return monday.toISOString().slice(0, 10);
     }
     case '1M':
       return `${vnYear}-${String(vnMonth).padStart(2, '0')}`;
@@ -167,7 +167,8 @@ function getPeriodKey(timeVal: Time, anchor: '1D' | '1W' | '1M' | '3M' | '12M'):
 export function calculateFibonacciPivots(
   candles: CandlestickData<Time>[],
   resolution: string,
-  settings: FiboPivotsSettings
+  settings: FiboPivotsSettings,
+  isStock = true
 ): FiboPivotPeriod[] {
   if (!candles || candles.length < 5 || !settings.enabled) return [];
 
@@ -230,8 +231,9 @@ export function calculateFibonacciPivots(
     const l = prev.low;
     const c = prev.close;
 
-    const pp = Number(((h + l + c) / 3).toFixed(2));
-    const range = Number((h - l).toFixed(2));
+    const digits = pivotDigits(c, isStock);
+    const pp = Number(((h + l + c) / 3).toFixed(digits));
+    const range = Number((h - l).toFixed(digits));
 
     const levels: CalculatedPivotLevel[] = [];
 
@@ -242,7 +244,7 @@ export function calculateFibonacciPivots(
 
       if (cfg.ratio === 0) {
         // Pivot Point (PP 0)
-        const priceStr = formatPivotPrice(pp);
+        const priceStr = formatPivotPrice(pp, isStock);
         levels.push({
           id: cfg.id,
           name: 'PP 0',
@@ -259,8 +261,8 @@ export function calculateFibonacciPivots(
         });
       } else {
         // Resistance (R)
-        const rPrice = Number((pp + range * cfg.ratio).toFixed(2));
-        const rPriceStr = formatPivotPrice(rPrice);
+        const rPrice = Number((pp + range * cfg.ratio).toFixed(digits));
+        const rPriceStr = formatPivotPrice(rPrice, isStock);
         const ratioStr = cfg.ratio.toString();
         levels.push({
           id: `${cfg.id}_r`,
@@ -278,8 +280,8 @@ export function calculateFibonacciPivots(
         });
 
         // Support (S)
-        const sPrice = Number((pp - range * cfg.ratio).toFixed(2));
-        const sPriceStr = formatPivotPrice(sPrice);
+        const sPrice = Number((pp - range * cfg.ratio).toFixed(digits));
+        const sPriceStr = formatPivotPrice(sPrice, isStock);
         levels.push({
           id: `${cfg.id}_s`,
           name: `S${cfg.name}`,

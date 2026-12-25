@@ -1,22 +1,26 @@
 import { NextResponse } from 'next/server';
 import stockDatabase from '../../../../features/market/data/stockDatabase.json';
 import { SECTOR_MAPPING } from '../../../../features/market/data/sectorMapping';
-import lastMinerviniScanData from '../../../../features/market/data/lastMinerviniScan.json';
+import { loadLatestScan } from '../../../../features/market/utils/marketScan';
+import { getMarketSymbols } from '../../../../features/market/utils/marketSymbols';
+import { normalizeExchange } from '../../../../features/market/utils/exchange';
 import { isMarketTradingSession } from '../../../../features/market/utils/marketHours';
 import { createSnapshotMemory, parseEventTime } from '../../../../features/market/utils/tickGuard';
+import { calcMarketCapT } from '../../../../features/market/utils/minerviniEvaluator';
+import { getSharesOutstandingM } from '../../../../features/market/utils/sharesOutstanding';
 
-// Map dữ liệu quét chốt phiên gần nhất từ bộ lọc Mark Minervini (100% real Entrade)
-const SCAN_CLOSING_MAP = new Map<string, { price: number; changePct: number; volume: number }>();
-if (Array.isArray((lastMinerviniScanData as any)?.data)) {
-  ((lastMinerviniScanData as any).data).forEach((item: any) => {
-    if (item.symbol) {
-      SCAN_CLOSING_MAP.set(String(item.symbol).toUpperCase(), {
-        price: Number(item.price || 0),
-        changePct: Number(item.changePct || 0),
-        volume: Number(item.volume || 0),
-      });
-    }
-  });
+/**
+ * % thay đổi phiên gần nhất theo bản quét mới nhất, để giữ số chốt phiên sau khi bảng giá đã sang ngày mới.
+ * Bỏ qua mã không giao dịch trong phiên đó: % của mã này thuộc một phiên cũ hơn.
+ */
+function closingChanges(): Map<string, number> {
+  const scan = loadLatestScan();
+  const out = new Map<string, number>();
+  for (const it of scan?.data ?? []) {
+    if (it.lastBarDate && scan?.dataDate && it.lastBarDate !== scan.dataDate) continue;
+    if (it.changePct) out.set(it.symbol.toUpperCase(), it.changePct);
+  }
+  return out;
 }
 
 export const runtime = 'nodejs';
@@ -47,47 +51,13 @@ const STOCK_LOOKUP = new Map<string, StockMeta>();
   STOCK_LOOKUP.set(item.symbol.toUpperCase(), item);
 });
 
-// Danh sách mã gửi lên Vietcap: HOSE + HNX (đúng phạm vi SSI iBoard đang dùng)
-const BOARD_SYMBOLS: string[] = (stockDatabase as StockMeta[])
-  .filter((s) => s.exchange === 'HOSE' || s.exchange === 'HNX')
-  .map((s) => s.symbol.toUpperCase());
+// Danh sách mã gửi lên Vietcap: HOSE, gồm cả các mã HNX cũ; lấy từ danh sách niêm yết để có mã mới lên sàn
+const boardSymbols = async () => (await getMarketSymbols()).filter((s) => normalizeExchange(s.exchange) === 'HOSE').map((s) => s.symbol);
 
-// Shares outstanding in millions of shares (dùng khi nguồn không trả về số cổ phiếu)
-const OUTSTANDING_SHARES_M: Record<string, number> = {
-  // Ngân hàng
-  VCB: 5589, BID: 5700, CTG: 5369, TCB: 7067, MBB: 5287, ACB: 4466, VPB: 7933,
-  HDB: 2900, STB: 1885, LPB: 2557, SHB: 3662, TPB: 2201, VIB: 2536, MSB: 2600,
-  OCB: 2054, SSB: 2490, EIB: 1740, NAB: 1058, BAB: 825, BVB: 501,
-  // Chứng khoán
-  SSI: 1511, VND: 1522, VCI: 718, HCM: 705, SHS: 813, MBS: 437, FTS: 242,
-  BSI: 202, CTS: 148, VIX: 1459, AGR: 215, ORS: 200, TVS: 151, PHS: 210,
-  // Bất động sản
-  VHM: 4354, VIC: 3880, VRE: 2272, KDH: 800, NLG: 384, PDR: 873, DIG: 609,
-  DXG: 720, CEO: 514, NVL: 1950, TCH: 668, HQC: 516, DRH: 124, KHG: 450,
-  VPI: 241, HDG: 305, DXS: 474, NTL: 61,
-  // BĐS Khu công nghiệp
-  KBC: 767, IDC: 330, VGC: 448, SZC: 180, BCM: 1035, TIP: 65, LHG: 50, SIP: 191, D2D: 30, PHR: 135,
-  // Thép & Kim loại
-  HPG: 8443, HSG: 616, NKG: 263, VGS: 107, SMC: 73, TLH: 102, TVN: 678,
-  // Công nghệ
-  FPT: 1460, CMG: 150, ELC: 82, CTR: 114, VGI: 3043, FOX: 792, VNZ: 35, ITD: 24,
-  // Dầu khí
-  GAS: 2296, PLX: 1270, BSR: 3100, PVD: 555, PVS: 478, PVT: 356, PVP: 94, PVC: 50, PVB: 21,
-  // Điện & Tiện ích
-  POW: 2341, REE: 409, PC1: 310, GEG: 338, GEE: 300, NT2: 287, QTP: 378, VSH: 236, TV2: 67, BCG: 533,
-  // Hóa chất & Phân bón
-  DGC: 379, DCM: 529, DPM: 391, CSV: 132, GVR: 4000, BFC: 77, LAS: 112, DPR: 43, DRC: 118, DDV: 146,
-  // Bán lẻ & Tiêu dùng
-  MSN: 1430, MWG: 1463, VNM: 2089, SAB: 1282, PNJ: 338, FRT: 136, DGW: 167, KDC: 289, MCH: 716,
-  // Thủy sản & Nông nghiệp
-  VHC: 224, ANV: 266, ASM: 335, IDI: 227, PAN: 208, DBC: 242, HAG: 1057, BAF: 239, HNG: 1108,
-  // Cảng biển & Logistics
-  GMD: 335, HAH: 121, VSC: 266, VTP: 121, PHP: 326, PET: 99, SGP: 216, VJC: 541, HVN: 2214,
-  // Xây dựng & Vật liệu
-  VCG: 534, HHV: 411, CII: 318, CTD: 103, FCN: 157, LCG: 190, C4G: 337, HT1: 381, BCC: 123, BMP: 81, NTP: 129,
-  // Dệt may
-  TNG: 113, MSH: 75, GIL: 69, STK: 102, TCM: 101, VGT: 500,
-};
+/** Vốn hoá theo nghìn tỷ đồng, một chữ số lẻ. `price` tính bằng đồng. */
+function marketCapThousandBillion(symbol: string, price: number, shares: Map<string, number>): number {
+  return Math.round(calcMarketCapT(symbol, price / 1000, shares.get(symbol)) / 100) / 10;
+}
 
 interface HeatmapStock {
   symbol: string;
@@ -143,11 +113,10 @@ async function fetchWithTimeout(url: string, init: RequestInit = {}, timeoutMs =
 // ─── Nguồn 1: Vietcap Live (trading.vietcap.com.vn) ─────────────────────────
 // Ưu tiên vì chạy ổn định từ datacenter (Vercel) và phản hồi ~0.5s.
 const VIETCAP_LIST_URL = 'https://trading.vietcap.com.vn/api/price/symbols/getList';
-const VIETCAP_BOARD_MAP: Record<string, string> = { HSX: 'HOSE', HOSE: 'HOSE', HNX: 'HNX', UPCOM: 'UPCOM' };
 
 const vietcapMemory = createSnapshotMemory<HeatmapStock>();
 
-async function fetchFromVietcap(): Promise<HeatmapStock[] | null> {
+async function fetchFromVietcap(sharesJob: Promise<Map<string, number>>): Promise<HeatmapStock[] | null> {
   try {
     const res = await fetchWithTimeout(
       VIETCAP_LIST_URL,
@@ -159,7 +128,7 @@ async function fetchFromVietcap(): Promise<HeatmapStock[] | null> {
           Origin: 'https://trading.vietcap.com.vn',
           Referer: 'https://trading.vietcap.com.vn/',
         },
-        body: JSON.stringify({ symbols: BOARD_SYMBOLS }),
+        body: JSON.stringify({ symbols: await boardSymbols() }),
       },
       6000
     );
@@ -167,7 +136,9 @@ async function fetchFromVietcap(): Promise<HeatmapStock[] | null> {
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const list = await res.json();
     if (!Array.isArray(list) || list.length === 0) throw new Error('payload rỗng');
+    const shares = await sharesJob;
 
+    const closing = isMarketTradingSession() ? null : closingChanges();
     const items: HeatmapStock[] = [];
     for (const raw of list) {
       const li = raw?.listingInfo;
@@ -186,29 +157,24 @@ async function fetchFromVietcap(): Promise<HeatmapStock[] | null> {
       let changePercent = refPrice > 0 ? Number(((change / refPrice) * 100).toFixed(2)) : 0;
 
       // Ngoài phiên (15:05 -> 08:30 sáng hôm sau): nếu batch chốt sổ cuối ngày đẩy về 0%, giữ nguyên % chốt phiên
-      if (!isMarketTradingSession() && (change === 0 || changePercent === 0)) {
-        const scan = SCAN_CLOSING_MAP.get(symbol);
-        if (scan && scan.changePct !== 0) {
-          changePercent = scan.changePct;
-          change = Math.round(price - price / (1 + scan.changePct / 100));
+      if (closing && (change === 0 || changePercent === 0)) {
+        const pct = closing.get(symbol);
+        if (pct) {
+          changePercent = pct;
+          change = Math.round(price - price / (1 + pct / 100));
         }
       }
       const volume = Number(mp.accumulatedVolume || 0);
       // accumulatedValue của Vietcap tính theo triệu VND
       const totalValue = Number(mp.accumulatedValue || 0) * 1_000_000;
-      const listedShare = Number(li.listedShare || 0);
-      const sharesFallbackM = OUTSTANDING_SHARES_M[symbol] || 250;
-      const mktCapT =
-        listedShare > 0
-          ? Math.round(((listedShare * price) / 1e12) * 10) / 10
-          : Math.round(((sharesFallbackM * price) / 1e6) * 10) / 10;
+      const mktCapT = marketCapThousandBillion(symbol, price, shares);
 
       const meta = STOCK_LOOKUP.get(symbol);
       const item: HeatmapStock = {
         symbol,
         name: meta?.name || li.organShortName || li.organName || symbol,
         sector: SECTOR_MAPPING[symbol] || meta?.sector || 'Khác',
-        exchange: VIETCAP_BOARD_MAP[li.board] || meta?.exchange || 'HOSE',
+        exchange: normalizeExchange(li.board || meta?.exchange),
         price,
         refPrice,
         ceiling: Number(li.ceiling || mp.ceilingPrice || Math.round(refPrice * 1.07)),
@@ -245,23 +211,20 @@ async function fetchFromVietcap(): Promise<HeatmapStock[] | null> {
 }
 
 // ─── Nguồn 2: SSI iBoard (hoạt động tốt từ IP Việt Nam, chặn IP datacenter) ───
-const SSI_EXCHANGES = ['hose', 'hnx'];
-
-async function fetchFromSsi(): Promise<HeatmapStock[] | null> {
+async function fetchFromSsi(sharesJob: Promise<Map<string, number>>): Promise<HeatmapStock[] | null> {
   try {
-    const responses = await Promise.all(
-      SSI_EXCHANGES.map((ex) =>
-        fetchWithTimeout(`https://iboard-query.ssi.com.vn/stock/exchange/${ex}`, { headers: BROWSER_HEADERS }, 5000)
-      )
-    );
-
-    const failed = responses.filter((r) => !r.ok);
-    if (failed.length > 0) throw new Error(`HTTP ${failed.map((r) => r.status).join('/')}`);
-
-    const payloads = await Promise.all(responses.map((r) => r.json()));
+    const load = async (ex: string) => {
+      const r = await fetchWithTimeout(`https://iboard-query.ssi.com.vn/stock/exchange/${ex}`, { headers: BROWSER_HEADERS }, 5000);
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      return r.json();
+    };
+    // Bảng HNX có thể bị bỏ sau khi các mã chuyển sang HOSE: thiếu bảng này vẫn dùng được bảng HOSE
+    const payloads = await Promise.all([load('hose'), load('hnx').catch(() => null)]);
     const rawList = payloads.flatMap((p) => (Array.isArray(p?.data) ? p.data : []));
     if (rawList.length === 0) throw new Error('payload rỗng');
+    const shares = await sharesJob;
 
+    const closing = isMarketTradingSession() ? null : closingChanges();
     const items: HeatmapStock[] = [];
     for (const s of rawList) {
       const symRaw = s?.stockSymbol;
@@ -285,20 +248,19 @@ async function fetchFromSsi(): Promise<HeatmapStock[] | null> {
           : 0;
 
       // Ngoài phiên (15:05 -> 08:30 sáng hôm sau): nếu batch chốt sổ cuối ngày đẩy về 0%, giữ nguyên % chốt phiên
-      if (!isMarketTradingSession() && (change === 0 || changePercent === 0)) {
-        const scan = SCAN_CLOSING_MAP.get(sym);
-        if (scan && scan.changePct !== 0) {
-          changePercent = scan.changePct;
-          change = Math.round(price - price / (1 + scan.changePct / 100));
+      if (closing && (change === 0 || changePercent === 0)) {
+        const pct = closing.get(sym);
+        if (pct) {
+          changePercent = pct;
+          change = Math.round(price - price / (1 + pct / 100));
         }
       }
 
-      const sharesM = OUTSTANDING_SHARES_M[sym] || (price > 0 ? 250 : 0);
       items.push({
         symbol: sym,
         name: meta?.name || s.companyNameVi || s.companyNameEn || sym,
         sector: SECTOR_MAPPING[sym] || meta?.sector || 'Khác',
-        exchange: String(s.exchange || '').toLowerCase() === 'hnx' ? 'HNX' : 'HOSE',
+        exchange: normalizeExchange(s.exchange),
         price,
         refPrice,
         ceiling: Number(s.ceiling || Math.round(refPrice * 1.07)),
@@ -309,7 +271,7 @@ async function fetchFromSsi(): Promise<HeatmapStock[] | null> {
         totalValue: Number(s.nmTotalTradedValue || 0),
         high: Number(s.highest || price),
         low: Number(s.lowest || price),
-        mktCapT: Math.round(((sharesM * price) / 1e6) * 10) / 10,
+        mktCapT: marketCapThousandBillion(sym, price, shares),
       });
     }
 
@@ -324,26 +286,25 @@ async function fetchFromSsi(): Promise<HeatmapStock[] | null> {
 }
 
 // ─── Ảnh chụp cuối phiên (chỉ dùng khi mọi nguồn realtime đều chết) ───────────
-function getSnapshotData(): HeatmapStock[] {
+function getSnapshotData(shares: Map<string, number>): HeatmapStock[] {
   try {
-    const list = (lastMinerviniScanData as any)?.data || [];
-    if (!Array.isArray(list) || list.length === 0) return [];
+    const list = loadLatestScan()?.data ?? [];
+    if (list.length === 0) return [];
 
-    return list.map((item: any) => {
+    return list.map((item) => {
       const sym = String(item.symbol || '').toUpperCase();
       const price = item.price || 0;
       const changePercent =
         item.changePct !== undefined && item.changePct !== null ? Number(item.changePct) : 0;
       const refPrice = price > 0 ? Math.round(price / (1 + changePercent / 100)) : 0;
       const change = price - refPrice;
-      const sharesM = OUTSTANDING_SHARES_M[sym] || (price > 0 ? 250 : 0);
       const meta = STOCK_LOOKUP.get(sym);
 
       return {
         symbol: sym,
         name: item.name || meta?.name || sym,
         sector: item.sector || SECTOR_MAPPING[sym] || meta?.sector || 'Khác',
-        exchange: item.exchange || meta?.exchange || 'HOSE',
+        exchange: normalizeExchange(item.exchange || meta?.exchange),
         price,
         refPrice,
         ceiling: Math.round(refPrice * 1.07),
@@ -354,8 +315,7 @@ function getSnapshotData(): HeatmapStock[] {
         totalValue: (item.volume || 0) * price,
         high: price,
         low: price,
-        mktCapT:
-          Math.round(((sharesM * price) / 1e6) * 10) / 10,
+        mktCapT: marketCapThousandBillion(sym, price, shares),
         rsRating: typeof item.rsRating === 'number' ? item.rsRating : undefined,
       } as HeatmapStock;
     });
@@ -389,14 +349,15 @@ export async function GET() {
     return respond(cachedData.data, cachedData.source, true, cachedData.timestamp);
   }
 
-  const upstreams: Array<{ source: UpstreamSource; fetch: () => Promise<HeatmapStock[] | null> }> = [
+  const sharesJob = getSharesOutstandingM();
+  const upstreams: Array<{ source: UpstreamSource; fetch: (sharesJob: Promise<Map<string, number>>) => Promise<HeatmapStock[] | null> }> = [
     { source: 'vietcap', fetch: fetchFromVietcap },
     { source: 'ssi_iboard', fetch: fetchFromSsi },
   ];
 
   for (const upstream of upstreams) {
     if (now < cooldownUntil[upstream.source]) continue;
-    const data = await upstream.fetch();
+    const data = await upstream.fetch(sharesJob);
     if (data && data.length > 0) {
       cachedData = { timestamp: now, source: upstream.source, data };
       return respond(data, upstream.source, false, now);
@@ -414,7 +375,7 @@ export async function GET() {
     });
   }
 
-  const snapshot = getSnapshotData();
+  const snapshot = getSnapshotData(await sharesJob);
   if (snapshot.length > 0) {
     cachedData = { timestamp: now, source: 'snapshot', data: snapshot };
     console.error('[market/heatmap] Không có nguồn realtime, dùng ảnh chụp cuối phiên.');

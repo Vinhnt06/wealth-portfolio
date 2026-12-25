@@ -71,36 +71,6 @@ const VN30_LIST = new Set([
   'TPB', 'VCB', 'VHM', 'VIB', 'VIC', 'VJC', 'VNM', 'VPB', 'VRE', 'LPB'
 ]);
 
-// Real Shares Outstanding (Cổ phiếu lưu hành) for Vietnamese equities (in millions of shares)
-const OUTSTANDING_SHARES_M: Record<string, number> = {
-  // Ngân hàng
-  VCB: 5589, BID: 5700, CTG: 5369, TCB: 7067, MBB: 5287, ACB: 4466, VPB: 7933,
-  HDB: 2900, STB: 1885, LPB: 2557, SHB: 3662, TPB: 2201, VIB: 2536, MSB: 2600,
-  OCB: 2054, SSB: 2490, EIB: 1740,
-  // Chứng khoán
-  SSI: 1511, VND: 1522, VCI: 718, HCM: 705, SHS: 813, MBS: 437, FTS: 242,
-  BSI: 202, CTS: 148, VIX: 1459,
-  // Bất động sản
-  VHM: 4354, VIC: 3880, VRE: 2272, KDH: 800, NLG: 384, PDR: 873, DIG: 609,
-  DXG: 720, CEO: 514, NVL: 1950, KBC: 767, IDC: 330, VGC: 448, SZC: 180,
-  BCM: 1035, TCH: 668, VPI: 241, HDG: 305,
-  // Thép & Vật liệu
-  HPG: 8443, HSG: 616, NKG: 263, VGS: 107, HT1: 381, BMP: 81, NTP: 129,
-  // Công nghệ
-  FPT: 1460, CMG: 150, ELC: 82, CTR: 114, VGI: 3043,
-  // Bán lẻ & Tiêu dùng
-  MSN: 1430, MWG: 1463, VNM: 2089, SAB: 1282, PNJ: 338, FRT: 136, DGW: 167,
-  DBC: 242, HAG: 1057, BAF: 239, VHC: 224, ANV: 266,
-  // Năng lượng & Dầu khí
-  GAS: 2296, PLX: 1270, BSR: 3100, PVD: 555, PVS: 478, PVT: 356, PVP: 94,
-  POW: 2341, REE: 409, PC1: 310, GEG: 338,
-  // Hóa chất & Phân bón
-  DGC: 379, DCM: 529, DPM: 391, CSV: 132, GVR: 4000, BFC: 77, LAS: 112,
-  // Công nghiệp & Vận tải
-  GEX: 851, VSC: 266, GMD: 335, HAH: 121, VCG: 534, HHV: 411, CII: 318,
-  VJC: 541, TNG: 113, MSH: 75
-};
-
 // Mathematically Exact Squarified Treemap Layout (Bruls, Huizing, van Wijk)
 function squarify<T extends { weight: number }>(
   items: T[],
@@ -225,12 +195,23 @@ const SOURCE_LABELS: Record<string, string> = {
   snapshot: 'Ảnh chụp cuối phiên',
 };
 
+/**
+ * Trạng thái giá của một mã. Trần/sàn so với giá trần/sàn thật: do làm tròn bước giá, cổ phiếu giá thấp có thể
+ * chạm trần khi mới tăng 6,5%. Bảng giá đã sang ngày mới (chưa khớp lệnh) thì ước theo % của phiên trước.
+ */
+function priceState(s: HeatmapStock): 'ceiling' | 'up' | 'flat' | 'down' | 'floor' {
+  const traded = s.volume > 0;
+  if (traded && s.ceiling ? s.price >= s.ceiling : s.changePercent >= 6.85) return 'ceiling';
+  if (traded && s.floor ? s.price <= s.floor : s.changePercent <= -6.85) return 'floor';
+  return s.changePercent > 0 ? 'up' : s.changePercent < 0 ? 'down' : 'flat';
+}
+
 export const MarketHeatmap: React.FC = () => {
   const containerRef = useRef<HTMLDivElement>(null);
   const [dimensions, setDimensions] = useState<{ width: number; height: number }>({ width: 1100, height: 600 });
   const [rawStocks, setRawStocks] = useState<HeatmapStock[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [exchangeFilter, setExchangeFilter] = useState<'ALL' | 'VN30' | 'HOSE' | 'HNX'>('ALL');
+  const [exchangeFilter, setExchangeFilter] = useState<'ALL' | 'VN30'>('ALL');
   const [heatmapMode, setHeatmapMode] = useState<'market' | 'sector'>('market');
   const [selectedSector, setSelectedSector] = useState<string | null>(null);
   const [sizeMetric, setSizeMetric] = useState<'mktCap' | 'volume'>('mktCap');
@@ -403,9 +384,8 @@ export const MarketHeatmap: React.FC = () => {
         : (ref > 0 ? (change / ref) * 100 : 0);
       const volume = live.totalVolume || live.volume || stock.volume;
 
-      // Realtime market cap dynamic calculation
-      const sharesM = OUTSTANDING_SHARES_M[stock.symbol] || (stock.mktCapT > 0 && stock.price > 0 ? (stock.mktCapT * 1000000) / stock.price : 250);
-      const mktCapT = Math.round(((sharesM * price) / 1000000) * 10) / 10;
+      // Vốn hoá máy chủ đã tính theo số CP lưu hành mới nhất, ở đây chỉ chỉnh theo giá vừa khớp
+      const mktCapT = stock.price > 0 ? Math.round(((stock.mktCapT * price) / stock.price) * 10) / 10 : stock.mktCapT;
 
       return {
         ...stock,
@@ -425,8 +405,6 @@ export const MarketHeatmap: React.FC = () => {
         return false;
       }
       if (exchangeFilter === 'VN30') return VN30_LIST.has(s.symbol);
-      if (exchangeFilter === 'HOSE') return s.exchange === 'HOSE';
-      if (exchangeFilter === 'HNX') return s.exchange === 'HNX';
       return true;
     });
   }, [liveStocks, exchangeFilter, searchFilter]);
@@ -439,24 +417,15 @@ export const MarketHeatmap: React.FC = () => {
     let ceilings = 0;
     let floors = 0;
 
+    // Mã không khớp lệnh phiên này (tạm ngừng, không ai mua bán) không phải là "đứng giá"
+    const anyTraded = filteredStocks.some((s) => s.volume > 0);
     filteredStocks.forEach((s) => {
-      const pct = s.changePercent;
-      const ceilLimit = s.exchange === 'HNX' ? 9.8 : 6.85;
-      const floorLimit = s.exchange === 'HNX' ? -9.8 : -6.85;
-
-      if (pct >= ceilLimit) {
-        ceilings++;
-        advances++;
-      } else if (pct > 0.05) {
-        advances++;
-      } else if (pct <= floorLimit) {
-        floors++;
-        declines++;
-      } else if (pct < -0.05) {
-        declines++;
-      } else {
-        unchanged++;
-      }
+      const state = priceState(s);
+      if (state === 'ceiling') ceilings++;
+      if (state === 'floor') floors++;
+      if (state === 'ceiling' || state === 'up') advances++;
+      else if (state === 'floor' || state === 'down') declines++;
+      else if (s.volume > 0 || !anyTraded) unchanged++;
     });
 
     return {
@@ -493,23 +462,12 @@ export const MarketHeatmap: React.FC = () => {
 
         stocks.forEach((s) => {
           const pct = s.changePercent;
-          const isHnx = s.exchange === 'HNX';
-          const ceilLimit = isHnx ? 9.8 : 6.85;
-          const floorLimit = isHnx ? -9.8 : -6.85;
-
-          if (pct >= ceilLimit) {
-            ceilings++;
-            advances++;
-          } else if (pct > 0.05) {
-            advances++;
-          } else if (pct <= floorLimit) {
-            floors++;
-            declines++;
-          } else if (pct < -0.05) {
-            declines++;
-          } else {
-            unchanged++;
-          }
+          const state = priceState(s);
+          if (state === 'ceiling') ceilings++;
+          if (state === 'floor') floors++;
+          if (state === 'ceiling' || state === 'up') advances++;
+          else if (state === 'floor' || state === 'down') declines++;
+          else unchanged++;
 
           const mktCap = s.mktCapT || 0;
           totalMktCap += mktCap;
@@ -596,12 +554,10 @@ export const MarketHeatmap: React.FC = () => {
   // Calculate Color according to Vietnam Stock Market conventions
   const getColorClasses = (stock: HeatmapStock) => {
     const pct = stock.changePercent;
-    const isHnx = stock.exchange === 'HNX';
-    const ceilLimit = isHnx ? 9.8 : 6.85;
-    const floorLimit = isHnx ? -9.8 : -6.85;
+    const state = priceState(stock);
 
     // Ceiling (Trần tím)
-    if (pct >= ceilLimit) {
+    if (state === 'ceiling') {
       return {
         bg: 'bg-[#9333ea]',
         border: 'border-purple-400',
@@ -610,7 +566,7 @@ export const MarketHeatmap: React.FC = () => {
       };
     }
     // Floor (Sàn xanh lơ)
-    if (pct <= floorLimit) {
+    if (state === 'floor') {
       return {
         bg: 'bg-[#0891b2]',
         border: 'border-cyan-400',
@@ -960,7 +916,7 @@ export const MarketHeatmap: React.FC = () => {
 
           {/* Exchange Filter Tabs */}
           <div className="flex items-center p-0.5 rounded-lg bg-zinc-900 border border-zinc-800">
-            {(['ALL', 'VN30', 'HOSE', 'HNX'] as const).map((ex) => (
+            {(['ALL', 'VN30'] as const).map((ex) => (
               <button
                 key={ex}
                 onClick={() => setExchangeFilter(ex)}
@@ -970,7 +926,7 @@ export const MarketHeatmap: React.FC = () => {
                     : 'text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/40'
                 }`}
               >
-                {ex === 'ALL' ? 'Toàn Thị Trường' : ex}
+                {ex === 'ALL' ? 'Toàn sàn HOSE' : ex}
               </button>
             ))}
           </div>

@@ -18,6 +18,8 @@ export interface OhlcSeries {
 }
 
 export interface SessionSnapshot {
+  /** Ngày của phiên đang hiển thị (yyyy-mm-dd, giờ VN) */
+  date: string;
   price: number;
   referencePrice: number;
   open: number;
@@ -66,6 +68,7 @@ export function buildSessionSnapshot(
     if (!previous) return null;
     const price = minute.c![bars[bars.length - 1]];
     return {
+      date: today,
       price,
       referencePrice: previous.c,
       open: minute.o![bars[0]],
@@ -83,6 +86,7 @@ export function buildSessionSnapshot(
   const last = shown[shown.length - 1];
   const prior = shown[shown.length - 2];
   return {
+    date: last.date,
     price: last.c,
     referencePrice: prior.c,
     open: last.o,

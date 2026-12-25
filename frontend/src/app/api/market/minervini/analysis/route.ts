@@ -10,8 +10,6 @@ import { MARKET_STATE_EVIDENCE, MarketStateKey } from '../../../../../features/m
 import { getSectorStrengthTable } from '../../../../../features/market/utils/sectorStrengthServer';
 import { SECTOR_MAPPING } from '../../../../../features/market/data/sectorMapping';
 import { readFinancialsDatabase, fetchStockValuationLive } from '../../../../../features/market/services/financialsSyncService';
-import fs from 'fs';
-import path from 'path';
 import stockDatabase from '../../../../../features/market/data/stockDatabase.json';
 import {
   MinerviniAnalysisResult,
@@ -31,6 +29,10 @@ import {
   computePercentileRsAgainstUniverse,
 } from '../../../../../features/market/utils/minerviniEvaluator';
 import { fetchOhlc } from '../../../../../features/market/utils/ohlcSource';
+import { fetchEntradeSnapshot } from '../../../../../features/market/utils/entradeSnapshot';
+import { rsiFromAverages } from '../../../../../features/market/utils/generalEvaluationIndicators';
+import { loadLatestScan } from '../../../../../features/market/utils/marketScan';
+import { expectedVolumeShare, projectDayVolume, vnClock } from '../../../../../features/market/utils/sessionVolume';
 import { SECTOR_TONE_TEXT } from '../../../../../features/market/i18n/decision';
 
 export const runtime = 'nodejs';
@@ -134,14 +136,33 @@ export async function GET(request: Request) {
       });
     }
 
-    const count = data.t.length;
     const closes: number[] = [...data.c];
     const highs: number[] = [...data.h];
     const lows: number[] = [...data.l];
     const volumes: number[] = [...data.v];
+    const opens: number[] = Array.isArray(data.o) && data.o.length === data.c.length ? [...data.o] : [...data.c];
+
+    // Trong phiên, nến ngày của nguồn chưa có hôm nay: ghép nến hôm nay từ nến phút. Nếu không, giá sống sẽ đè lên
+    // nến hôm qua làm sai % thay đổi, MA và mọi chỉ báo phía sau.
+    const vnDay = (sec: number) => new Date((sec + 7 * 3600) * 1000).toISOString().slice(0, 10);
+    const clock = vnClock();
+    const inSession = clock.isWeekday && clock.minutes >= 9 * 60 && clock.minutes < 15 * 60;
+    let lastBarIsToday = vnDay(data.t[data.t.length - 1]) === vnDay(nowSec);
+    if (inSession && !lastBarIsToday) {
+      const today = await fetchEntradeSnapshot(symbol, endpointType, true);
+      if (today && today.date === vnDay(nowSec)) {
+        opens.push(today.open);
+        highs.push(today.high);
+        lows.push(today.low);
+        closes.push(today.price);
+        volumes.push(today.volume);
+        lastBarIsToday = true;
+      }
+    }
+    const count = closes.length;
 
     // Đồng bộ giá & khối lượng khớp lệnh Realtime (nếu truyền từ WebSocket tick trên Frontend)
-    if (livePriceParam > 0) {
+    if (livePriceParam > 0 && (lastBarIsToday || !inSession)) {
       const normalizedLivePrice =
         !isIndex && closes[count - 1] < 500 && livePriceParam >= 1000
           ? Math.round((livePriceParam / 1000) * 100) / 100
@@ -150,7 +171,7 @@ export async function GET(request: Request) {
       if (normalizedLivePrice > highs[count - 1]) highs[count - 1] = normalizedLivePrice;
       if (normalizedLivePrice < lows[count - 1]) lows[count - 1] = normalizedLivePrice;
     }
-    if (liveVolParam > 0 && liveVolParam > (volumes[count - 1] || 0)) {
+    if (lastBarIsToday && liveVolParam > (volumes[count - 1] || 0)) {
       volumes[count - 1] = liveVolParam;
     }
 
@@ -159,6 +180,11 @@ export async function GET(request: Request) {
     const currentChange = currentPrice - prevPrice;
     const currentChangePct = prevPrice > 0 ? (currentChange / prevPrice) * 100 : 0;
     const currentVol = volumes[count - 1] || 0;
+    // Khối lượng dở dang so với các phiên đủ sẽ luôn trông như "cạn cung": quy về cả phiên trước khi đánh giá
+    if (inSession && lastBarIsToday && count > 21) {
+      const normalDay = volumes.slice(count - 21, count - 1).reduce((a, b) => a + b, 0) / 20;
+      volumes[count - 1] = Math.round(projectDayVolume(currentVol, normalDay, expectedVolumeShare()));
+    }
 
     // Moving Averages: SMA50, SMA150, SMA200 (Strict period requirement)
     const rawSma20 = count >= 20 ? calcStrictSMA(closes, 20, count - 1) : 0;
@@ -200,45 +226,23 @@ export async function GET(request: Request) {
     let rsRank: number | undefined;
     let rsUniverseTotal: number | undefined;
 
-    // 1. First priority: Rank directly against the full 206+ stock universe in lastMinerviniScan.json
-    const scanPaths = [
-      path.resolve(process.cwd(), 'src/features/market/data/lastMinerviniScan.json'),
-      path.resolve(process.cwd(), 'frontend/src/features/market/data/lastMinerviniScan.json'),
-    ];
+    // 1. Xếp hạng theo bản quét toàn thị trường mới nhất, cùng nguồn với Bộ lọc Minervini
     let resolvedFromScan = false;
-    for (const p of scanPaths) {
-      if (fs.existsSync(p)) {
-        try {
-          const parsed = JSON.parse(fs.readFileSync(p, 'utf8'));
-          if (Array.isArray(parsed.data) && parsed.data.length > 0) {
-            const scanRows = parsed.data as Array<{
-              symbol?: string;
-              rsRating?: number;
-              rsRank?: number;
-              rsUniverseTotal?: number;
-              rawRsScore?: number;
-            }>;
-            const matched = scanRows.find((it) => it.symbol?.toUpperCase() === symbol);
-            if (matched && typeof matched.rsRating === 'number' && typeof matched.rsRank === 'number') {
-              rsRating = matched.rsRating;
-              rsRank = matched.rsRank;
-              rsUniverseTotal = matched.rsUniverseTotal || parsed.data.length;
-              resolvedFromScan = true;
-              break;
-            }
-            const universeScores = scanRows
-              .map((it) => it.rawRsScore)
-              .filter((v): v is number => typeof v === 'number');
-            if (universeScores.length > 0) {
-              const pctRes = computePercentileRsAgainstUniverse(rawRsScore, universeScores);
-              rsRating = pctRes.rsRating;
-              rsRank = pctRes.rank;
-              rsUniverseTotal = pctRes.total;
-              resolvedFromScan = true;
-              break;
-            }
-          }
-        } catch {}
+    const scanRows = loadLatestScan()?.data ?? [];
+    const matched = scanRows.find((it) => it.symbol?.toUpperCase() === symbol);
+    if (matched && typeof matched.rsRating === 'number' && typeof matched.rsRank === 'number') {
+      rsRating = matched.rsRating;
+      rsRank = matched.rsRank;
+      rsUniverseTotal = matched.rsUniverseTotal || scanRows.length;
+      resolvedFromScan = true;
+    } else {
+      const universeScores = scanRows.map((it) => it.rawRsScore).filter((v): v is number => typeof v === 'number');
+      if (universeScores.length > 0) {
+        const pctRes = computePercentileRsAgainstUniverse(rawRsScore, universeScores);
+        rsRating = pctRes.rsRating;
+        rsRank = pctRes.rank;
+        rsUniverseTotal = pctRes.total;
+        resolvedFromScan = true;
       }
     }
 
@@ -378,7 +382,6 @@ export async function GET(request: Request) {
       sectorStrength?.rank && sectorStrength.tone !== 'UNKNOWN' ? SECTOR_TONE_TEXT[sectorStrength.tone].vi : undefined;
 
     // Wyckoff & VSA (Volume Spread Analysis) — logic nằm trong utils/wyckoffEngine.ts (module thuần, kiểm thử được)
-    const opens: number[] = Array.isArray(data.o) && data.o.length === count ? data.o : closes;
     const wy = analyzeWyckoff({
       opens,
       highs,
@@ -489,8 +492,7 @@ export async function GET(request: Request) {
       avgGain = (avgGain * (rsiPeriod - 1) + (diff > 0 ? diff : 0)) / rsiPeriod;
       avgLoss = (avgLoss * (rsiPeriod - 1) + (diff < 0 ? -diff : 0)) / rsiPeriod;
     }
-    const rsVal = avgLoss === 0 ? 100 : avgGain / avgLoss;
-    const rsi14 = Number((100 - (100 / (1 + rsVal))).toFixed(1));
+    const rsi14 = Number(rsiFromAverages(avgGain, avgLoss).toFixed(1));
 
     // 2. MACD (12, 26, 9)
     let ema12 = closes[0];
@@ -510,9 +512,10 @@ export async function GET(request: Request) {
     }
     const macdValue = Number(macdLineSeries[count - 1].toFixed(2));
     const macdSignalValue = Number(signalEMA.toFixed(2));
-    const macdHist = Number((macdValue - macdSignalValue).toFixed(2));
-    const macdStatus: 'BULLISH' | 'BEARISH' | 'NEUTRAL' =
-      macdHist >= 0.05 ? 'BULLISH' : macdHist <= -0.05 ? 'BEARISH' : 'NEUTRAL';
+    const rawMacdHist = macdLineSeries[count - 1] - signalEMA;
+    const macdHist = Number(rawMacdHist.toFixed(2));
+    // Theo dấu của histogram: ngưỡng cố định 0,05 nghìn đồng là quá rộng với cổ phiếu giá thấp
+    const macdStatus: 'BULLISH' | 'BEARISH' | 'NEUTRAL' = rawMacdHist > 0 ? 'BULLISH' : rawMacdHist < 0 ? 'BEARISH' : 'NEUTRAL';
 
     // 3. ATR(14) - Average True Range (Đo lường biến động giá chuẩn Mark Minervini)
     let sumTR = 0;

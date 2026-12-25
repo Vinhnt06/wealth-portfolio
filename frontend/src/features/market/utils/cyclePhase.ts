@@ -335,16 +335,17 @@ export function daysUntilDdMmYyyy(ddmmyyyy: string, nowMs = Date.now()): number 
   return Math.max(0, Math.ceil((targetUtc - todayVnUtc) / 86_400_000));
 }
 
+// Lịch Fed công bố lại ngày 12/11/2026 (ngày VN = ngày họp thứ hai + 1). Kỳ 26–27/10/2027 chỉ bàn chiến lược,
+// không ra quyết định lãi suất; kỳ tháng 12/2027 dời về 16–17/11.
 const OFFICIAL_FOMC_VN_DATES = [
-  '2026-12-10',
   '2027-01-28',
   '2027-03-18',
-  '2027-05-06',
-  '2027-06-17',
+  '2027-04-29',
+  '2027-06-10',
   '2027-07-29',
   '2027-09-16',
-  '2027-10-28',
-  '2027-12-09',
+  '2027-11-18',
+  '2028-01-27',
 ] as const;
 
 /** Ngày công bố quyết định lãi suất FOMC kế tiếp theo lịch chính thức của Fed (quy đổi ngày VN) */

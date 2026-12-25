@@ -4,6 +4,7 @@
  * Chỉ dùng phía server.
  */
 import stockDatabase from '../data/stockDatabase.json';
+import { normalizeExchange } from './exchange';
 import { SECTOR_LEADER_UNIVERSE } from '../data/sectorMapping';
 
 export interface MarketSymbol {
@@ -53,7 +54,7 @@ export async function getMarketSymbols(): Promise<MarketSymbol[]> {
           return {
             symbol,
             name: db?.name || r.organName || symbol,
-            exchange: r.board === 'HSX' ? 'HOSE' : (r.board as string),
+            exchange: normalizeExchange(r.board),
             sector: db?.sector,
           };
         });

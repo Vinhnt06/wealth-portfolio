@@ -348,7 +348,7 @@ export function SectorMoneyFlowTable({
           </span>
         </div>
         <span className="text-[11px] font-mono text-zinc-500">
-          HOSE + HNX + UPCOM • Thời gian thực
+          Thời gian thực
         </span>
       </div>
 
@@ -363,7 +363,7 @@ export function SectorMoneyFlowTable({
                   Ngày GD
                 </th>
                 <th rowSpan={2} className="px-3.5 py-3 whitespace-nowrap border-r border-zinc-700 text-emerald-400 bg-emerald-950/20 text-right font-bold">
-                  GTGD HOSE+HNX (Tỷ)
+                  GTGD sàn (Tỷ)
                 </th>
 
                 {/* Khối % Tỷ trọng Dòng tiền */}

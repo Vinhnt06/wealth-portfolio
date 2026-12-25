@@ -44,7 +44,7 @@
   {
     "symbol": "NBP",
     "name": "CTCP Nhiệt điện Ninh Bình",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Tiện ích"
   },
   {
@@ -62,7 +62,7 @@
   {
     "symbol": "PV2",
     "name": "CTCP Genea Capital",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Dịch vụ tài chính"
   },
   {
@@ -152,7 +152,7 @@
   {
     "symbol": "ECI",
     "name": "CTCP Tập Đoàn ECI",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Truyền thông, giải trí"
   },
   {
@@ -170,7 +170,7 @@
   {
     "symbol": "TJC",
     "name": "CTCP Dịch vụ Vận tải và Thương mại",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Vận tải"
   },
   {
@@ -188,7 +188,7 @@
   {
     "symbol": "SFN",
     "name": "CTCP Dệt lưới Sài Gòn",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Hàng hóa công nghiệp"
   },
   {
@@ -206,7 +206,7 @@
   {
     "symbol": "DVM",
     "name": "CTCP Dược liệu Việt Nam",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Dược phẩm"
   },
   {
@@ -266,7 +266,7 @@
   {
     "symbol": "NBC",
     "name": "CTCP Than Núi Béo - Vinacomin",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Nguyên vật liệu"
   },
   {
@@ -320,7 +320,7 @@
   {
     "symbol": "THB",
     "name": "CTCP Bia Hà Nội - Thanh Hóa",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Thực phẩm, đồ uống"
   },
   {
@@ -344,7 +344,7 @@
   {
     "symbol": "NBW",
     "name": "CTCP Cấp nước Nhà Bè",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Tiện ích"
   },
   {
@@ -368,7 +368,7 @@
   {
     "symbol": "PGN",
     "name": "CTCP Phụ Gia Nhựa",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Nguyên vật liệu"
   },
   {
@@ -386,7 +386,7 @@
   {
     "symbol": "CLM",
     "name": "CTCP Xuất nhập khẩu Than - Vinacomin",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Dịch vụ thương mại"
   },
   {
@@ -398,7 +398,7 @@
   {
     "symbol": "PMS",
     "name": "CTCP Cơ khí Xăng dầu",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Hàng hóa công nghiệp"
   },
   {
@@ -410,7 +410,7 @@
   {
     "symbol": "SJ1",
     "name": "CTCP Nông nghiệp Hùng Hậu",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Thực phẩm, đồ uống"
   },
   {
@@ -428,13 +428,13 @@
   {
     "symbol": "KHS",
     "name": "CTCP Kiên Hùng",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Thực phẩm, đồ uống"
   },
   {
     "symbol": "MCF",
     "name": "CTCP Xây lắp Cơ khí và Lương thực Thực phẩm",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Thực phẩm, đồ uống"
   },
   {
@@ -476,19 +476,19 @@
   {
     "symbol": "PCT",
     "name": "CTCP Vận tải biển Global Pacific",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Vận tải"
   },
   {
     "symbol": "GLT",
     "name": "CTCP Kỹ thuật Điện Toàn cầu",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Hàng hóa công nghiệp"
   },
   {
     "symbol": "THS",
     "name": "CTCP Thanh Hoa - Sông Đà",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Tiện ích"
   },
   {
@@ -506,7 +506,7 @@
   {
     "symbol": "PVC",
     "name": "Tổng Công ty Hóa chất và Dịch vụ Dầu khí - CTCP",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Năng lượng"
   },
   {
@@ -572,7 +572,7 @@
   {
     "symbol": "VTJ",
     "name": "CTCP Thương mại và Đầu tư VI NA TA BA",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Hàng tiêu dùng"
   },
   {
@@ -584,13 +584,13 @@
   {
     "symbol": "SAF",
     "name": "CTCP Lương thực Thực phẩm Safoco",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Thực phẩm, đồ uống"
   },
   {
     "symbol": "MKV",
     "name": "CTCP Dược thú Y Cai Lậy",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Dược phẩm"
   },
   {
@@ -614,7 +614,7 @@
   {
     "symbol": "HAT",
     "name": "CTCP Thương mại Bia Hà Nội",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Thực phẩm, đồ uống"
   },
   {
@@ -662,7 +662,7 @@
   {
     "symbol": "KSD",
     "name": "CTCP Đầu tư DNA",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Hàng tiêu dùng"
   },
   {
@@ -680,13 +680,13 @@
   {
     "symbol": "SD5",
     "name": "CTCP Sông Đà 5",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Hàng hóa công nghiệp"
   },
   {
     "symbol": "KSF",
     "name": "CTCP Tập đoàn Sunshine",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Hàng hóa công nghiệp"
   },
   {
@@ -698,7 +698,7 @@
   {
     "symbol": "CTP",
     "name": "CTCP Tập đoàn CTP Group",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Thực phẩm, đồ uống"
   },
   {
@@ -722,13 +722,13 @@
   {
     "symbol": "TET",
     "name": "CTCP Bất động sản Pristie",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Hàng tiêu dùng"
   },
   {
     "symbol": "KKC",
     "name": "CTCP Tập Đoàn Thành Thái",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Nguyên vật liệu"
   },
   {
@@ -806,7 +806,7 @@
   {
     "symbol": "LBE",
     "name": "CTCP Thương mại và Dịch vụ LVA",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Truyền thông, giải trí"
   },
   {
@@ -854,13 +854,13 @@
   {
     "symbol": "PTD",
     "name": "CTCP Thiết kế Xây dựng Thương mại Phúc Thịnh",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Hàng hóa công nghiệp"
   },
   {
     "symbol": "SGD",
     "name": "CTCP Sách Giáo dục tại Thành phố Hồ Chí Minh",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Truyền thông, giải trí"
   },
   {
@@ -872,7 +872,7 @@
   {
     "symbol": "SSM",
     "name": "CTCP Chế tạo kết cấu Thép Vneco.SSM",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Hàng hóa công nghiệp"
   },
   {
@@ -956,7 +956,7 @@
   {
     "symbol": "CX8",
     "name": "CTCP Đầu tư và Xây lắp Constrexim Số 8",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Hàng hóa công nghiệp"
   },
   {
@@ -980,7 +980,7 @@
   {
     "symbol": "VCC",
     "name": "CTCP Vinaconex 25",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Hàng hóa công nghiệp"
   },
   {
@@ -992,13 +992,13 @@
   {
     "symbol": "SED",
     "name": "CTCP Đầu tư và Phát triển Giáo dục Phương Nam",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Phân phối, bán lẻ"
   },
   {
     "symbol": "NDX",
     "name": "CTCP Xây lắp Phát triển Nhà Đà Nẵng",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Hàng hóa công nghiệp"
   },
   {
@@ -1010,19 +1010,19 @@
   {
     "symbol": "PTI",
     "name": "Tổng Công ty cổ phần Bảo hiểm Bưu điện",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Bảo hiểm"
   },
   {
     "symbol": "CEO",
     "name": "CTCP Tập đoàn C.E.O",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Bất động sản"
   },
   {
     "symbol": "QTC",
     "name": "CTCP Công trình Giao thông Vận tải Quảng Nam",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Hàng hóa công nghiệp"
   },
   {
@@ -1052,7 +1052,7 @@
   {
     "symbol": "MAC",
     "name": "CTCP Tập đoàn Macstar",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Hàng hóa công nghiệp"
   },
   {
@@ -1088,7 +1088,7 @@
   {
     "symbol": "DIH",
     "name": "CTCP Đầu tư Phát triển Xây dựng - Hội An",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Bất động sản"
   },
   {
@@ -1100,7 +1100,7 @@
   {
     "symbol": "THD",
     "name": "CTCP Thaiholdings",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Hàng hóa công nghiệp"
   },
   {
@@ -1142,7 +1142,7 @@
   {
     "symbol": "L40",
     "name": "CTCP Đầu Tư và Xây dựng 40",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Hàng hóa công nghiệp"
   },
   {
@@ -1184,7 +1184,7 @@
   {
     "symbol": "PMP",
     "name": "CTCP Bao bì đạm Phú Mỹ",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Hàng hóa công nghiệp"
   },
   {
@@ -1202,7 +1202,7 @@
   {
     "symbol": "PSE",
     "name": "CTCP Phân Bón và Hóa Chất Dầu khí Đông Nam Bộ",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Nguyên vật liệu"
   },
   {
@@ -1214,7 +1214,7 @@
   {
     "symbol": "HEV",
     "name": "CTCP Sách Đại học - Dạy nghề",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Truyền thông, giải trí"
   },
   {
@@ -1232,19 +1232,19 @@
   {
     "symbol": "QHD",
     "name": "CTCP Que hàn điện Việt Đức",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Hàng hóa công nghiệp"
   },
   {
     "symbol": "VGP",
     "name": "CTCP Cảng Rau Quả",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Vận tải"
   },
   {
     "symbol": "DST",
     "name": "CTCP Đầu tư Sao Thăng Long",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Phân phối, bán lẻ"
   },
   {
@@ -1280,13 +1280,13 @@
   {
     "symbol": "AMC",
     "name": "CTCP Khoáng sản Á Châu",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Nguyên vật liệu"
   },
   {
     "symbol": "PEN",
     "name": "CTCP Xây lắp III Petrolimex",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Hàng hóa công nghiệp"
   },
   {
@@ -1316,7 +1316,7 @@
   {
     "symbol": "OCH",
     "name": "CTCP One Capital Hospitality",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Bất động sản"
   },
   {
@@ -1352,7 +1352,7 @@
   {
     "symbol": "VNF",
     "name": "CTCP Vinafreight",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Vận tải"
   },
   {
@@ -1364,7 +1364,7 @@
   {
     "symbol": "TPP",
     "name": "CTCP Tân Phú Việt Nam",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Hàng hóa công nghiệp"
   },
   {
@@ -1418,7 +1418,7 @@
   {
     "symbol": "BTW",
     "name": "CTCP Cấp nước Bến Thành",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Tiện ích"
   },
   {
@@ -1436,13 +1436,13 @@
   {
     "symbol": "SPC",
     "name": "CTCP Bảo vệ Thực vật Sài Gòn",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Nguyên vật liệu"
   },
   {
     "symbol": "VNT",
     "name": "CTCP Giao nhận Vận tải Ngoại thương",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Vận tải"
   },
   {
@@ -1460,7 +1460,7 @@
   {
     "symbol": "VHE",
     "name": "CTCP Dược liệu và Thực phẩm Việt Nam",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Phân phối, bán lẻ"
   },
   {
@@ -1508,7 +1508,7 @@
   {
     "symbol": "PRC",
     "name": "CTCP Logistics Portserco",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Vận tải"
   },
   {
@@ -1526,13 +1526,13 @@
   {
     "symbol": "AME",
     "name": "CTCP Alphanam E&C",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Hàng hóa công nghiệp"
   },
   {
     "symbol": "SCG",
     "name": "CTCP Tập đoàn Xây dựng SCG",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Hàng hóa công nghiệp"
   },
   {
@@ -1550,13 +1550,13 @@
   {
     "symbol": "VTH",
     "name": "CTCP Dây cáp Điện Việt Thái",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Thương mại & Dịch vụ"
   },
   {
     "symbol": "PDB",
     "name": "CTCP Tập đoàn Đầu tư Din Capital",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Hàng hóa công nghiệp"
   },
   {
@@ -1598,7 +1598,7 @@
   {
     "symbol": "GKM",
     "name": "CTCP GKM Holdings",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Hàng hóa công nghiệp"
   },
   {
@@ -1652,7 +1652,7 @@
   {
     "symbol": "PHN",
     "name": "CTCP Pin Hà Nội",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Hàng hóa công nghiệp"
   },
   {
@@ -1736,7 +1736,7 @@
   {
     "symbol": "WSS",
     "name": "CTCP Chứng khoán Phố Wall",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Dịch vụ tài chính"
   },
   {
@@ -1784,7 +1784,7 @@
   {
     "symbol": "DC2",
     "name": "CTCP Đầu tư Phát triển - Xây dựng (DIC) số 2",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Hàng hóa công nghiệp"
   },
   {
@@ -1808,7 +1808,7 @@
   {
     "symbol": "PSI",
     "name": "CTCP Chứng khoán Dầu khí",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Dịch vụ tài chính"
   },
   {
@@ -1904,7 +1904,7 @@
   {
     "symbol": "PMC",
     "name": "CTCP Dược phẩm Dược liệu Pharmedic",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Dược phẩm"
   },
   {
@@ -1922,7 +1922,7 @@
   {
     "symbol": "NAP",
     "name": "CTCP Cảng Nghệ Tĩnh",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Vận tải"
   },
   {
@@ -1940,7 +1940,7 @@
   {
     "symbol": "HMR",
     "name": "CTCP Đá Hoàng Mai",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Hàng hóa công nghiệp"
   },
   {
@@ -1970,7 +1970,7 @@
   {
     "symbol": "SHS",
     "name": "CTCP Chứng khoán Sài Gòn - Hà Nội",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Dịch vụ tài chính"
   },
   {
@@ -2000,13 +2000,13 @@
   {
     "symbol": "KST",
     "name": "CTCP KASATI",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Thương mại & Dịch vụ"
   },
   {
     "symbol": "BAX",
     "name": "CTCP Thống Nhất",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Bất động sản"
   },
   {
@@ -2024,7 +2024,7 @@
   {
     "symbol": "CPC",
     "name": "CTCP Thuốc sát trùng Cần Thơ",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Nguyên vật liệu"
   },
   {
@@ -2066,7 +2066,7 @@
   {
     "symbol": "PSD",
     "name": "CTCP Dịch vụ Phân phối Tổng hợp Dầu khí",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Thương mại & Dịch vụ"
   },
   {
@@ -2084,13 +2084,13 @@
   {
     "symbol": "NHC",
     "name": "CTCP Gạch ngói Nhị Hiệp",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Hàng hóa công nghiệp"
   },
   {
     "symbol": "VTZ",
     "name": "CTCP Sản xuất và Thương mại Nhựa Việt Thành",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Hàng tiêu dùng"
   },
   {
@@ -2162,19 +2162,19 @@
   {
     "symbol": "CDN",
     "name": "CTCP Cảng Đà Nẵng",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Vận tải"
   },
   {
     "symbol": "EID",
     "name": "CTCP Đầu tư và Phát triển Giáo dục Hà Nội",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Truyền thông, giải trí"
   },
   {
     "symbol": "V12",
     "name": "CTCP Xây dựng Số 12",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Hàng hóa công nghiệp"
   },
   {
@@ -2204,7 +2204,7 @@
   {
     "symbol": "SGH",
     "name": "CTCP Khách sạn Sài Gòn",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Dịch vụ tiêu dùng"
   },
   {
@@ -2216,7 +2216,7 @@
   {
     "symbol": "IVS",
     "name": "CTCP Chứng khoán Guotai Haitong (Việt Nam)",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Dịch vụ tài chính"
   },
   {
@@ -2234,7 +2234,7 @@
   {
     "symbol": "HHC",
     "name": "CTCP Bánh kẹo Hải Hà",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Thực phẩm, đồ uống"
   },
   {
@@ -2246,7 +2246,7 @@
   {
     "symbol": "NTH",
     "name": "CTCP Thủy điện Nước Trong",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Tiện ích"
   },
   {
@@ -2258,7 +2258,7 @@
   {
     "symbol": "MEL",
     "name": "CTCP Thép Mê Lin",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Nguyên vật liệu"
   },
   {
@@ -2288,13 +2288,13 @@
   {
     "symbol": "TVD",
     "name": "CTCP Than Vàng Danh - Vinacomin",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Nguyên vật liệu"
   },
   {
     "symbol": "DTG",
     "name": "CTCP Dược phẩm Tipharco",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Dược phẩm"
   },
   {
@@ -2408,7 +2408,7 @@
   {
     "symbol": "MAS",
     "name": "CTCP Dịch vụ Hàng không Sân bay Đà Nẵng",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Vận tải"
   },
   {
@@ -2438,7 +2438,7 @@
   {
     "symbol": "BMJ",
     "name": "CTCP Khoáng sản Miền Đông AHP",
-    "exchange": "UPCOM",
+    "exchange": "HOSE",
     "sector": "Nguyên vật liệu"
   },
   {
@@ -2498,13 +2498,13 @@
   {
     "symbol": "PJC",
     "name": "CTCP Thương mại và Vận tải Petrolimex Hà Nội",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Vận tải"
   },
   {
     "symbol": "CJC",
     "name": "CTCP Cơ điện Miền Trung",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Hàng hóa công nghiệp"
   },
   {
@@ -2570,7 +2570,7 @@
   {
     "symbol": "VC2",
     "name": "CTCP Đầu tư và Xây dựng Vina2",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Hàng hóa công nghiệp"
   },
   {
@@ -2612,7 +2612,7 @@
   {
     "symbol": "ECO",
     "name": "CTCP Nhựa sinh thái Việt Nam",
-    "exchange": "UPCOM",
+    "exchange": "HOSE",
     "sector": "Hàng hóa công nghiệp"
   },
   {
@@ -2648,7 +2648,7 @@
   {
     "symbol": "VC3",
     "name": "CTCP Tập đoàn Nam Mê Kông",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Hàng hóa công nghiệp"
   },
   {
@@ -2660,7 +2660,7 @@
   {
     "symbol": "NTP",
     "name": "CTCP Nhựa Thiếu niên Tiền Phong",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Nguyên vật liệu"
   },
   {
@@ -2672,7 +2672,7 @@
   {
     "symbol": "HLC",
     "name": "CTCP Than Hà Lầm - Vinacomin",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Nguyên vật liệu"
   },
   {
@@ -2684,7 +2684,7 @@
   {
     "symbol": "HDA",
     "name": "CTCP Hãng sơn Đông Á",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Hàng hóa công nghiệp"
   },
   {
@@ -2702,19 +2702,19 @@
   {
     "symbol": "CAG",
     "name": "CTCP Cảng An Giang",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Vận tải"
   },
   {
     "symbol": "SEB",
     "name": "CTCP Đầu tư và Phát triển Điện Miền Trung",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Tiện ích"
   },
   {
     "symbol": "HJS",
     "name": "CTCP Thủy điện Nậm Mu",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Tiện ích"
   },
   {
@@ -2762,7 +2762,7 @@
   {
     "symbol": "DL1",
     "name": "CTCP Tập đoàn Alpha Seven",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Vận tải"
   },
   {
@@ -2786,7 +2786,7 @@
   {
     "symbol": "DTK",
     "name": "Tổng Công ty Điện lực TKV - CTCP",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Tiện ích"
   },
   {
@@ -2834,13 +2834,13 @@
   {
     "symbol": "TV3",
     "name": "CTCP Tư vấn Xây dựng Điện 3",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Hàng hóa công nghiệp"
   },
   {
     "symbol": "NRC",
     "name": "CTCP Tập đoàn Bất động sản Quốc gia",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Bất động sản"
   },
   {
@@ -2870,7 +2870,7 @@
   {
     "symbol": "HBS",
     "name": "CTCP Chứng khoán Hòa Bình",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Dịch vụ tài chính"
   },
   {
@@ -2894,7 +2894,7 @@
   {
     "symbol": "PGS",
     "name": "CTCP Kinh doanh Khí Miền Nam",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Tiện ích"
   },
   {
@@ -2924,13 +2924,13 @@
   {
     "symbol": "TA9",
     "name": "CTCP Xây lắp Thành An 96",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Hàng hóa công nghiệp"
   },
   {
     "symbol": "TTC",
     "name": "CTCP Gạch men Thanh Thanh",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Hàng hóa công nghiệp"
   },
   {
@@ -3032,13 +3032,13 @@
   {
     "symbol": "ADC",
     "name": "CTCP Mỹ thuật và Truyền thông",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Truyền thông, giải trí"
   },
   {
     "symbol": "HGM",
     "name": "CTCP Cơ khí và Khoáng sản Hà Giang",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Nguyên vật liệu"
   },
   {
@@ -3080,7 +3080,7 @@
   {
     "symbol": "TMX",
     "name": "CTCP VICEM Thương mại Xi măng",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Hàng hóa công nghiệp"
   },
   {
@@ -3164,7 +3164,7 @@
   {
     "symbol": "CKV",
     "name": "CTCP COKYVINA",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Thương mại & Dịch vụ"
   },
   {
@@ -3194,13 +3194,13 @@
   {
     "symbol": "VC1",
     "name": "CTCP Xây dựng Số 1",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Hàng hóa công nghiệp"
   },
   {
     "symbol": "PMB",
     "name": "CTCP Phân bón và Hóa chất Dầu khí Miền Bắc",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Nguyên vật liệu"
   },
   {
@@ -3248,7 +3248,7 @@
   {
     "symbol": "SDC",
     "name": "CTCP Tư vấn Sông Đà",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Hàng hóa công nghiệp"
   },
   {
@@ -3290,7 +3290,7 @@
   {
     "symbol": "TXM",
     "name": "CTCP VICEM Thạch cao Xi măng",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Hàng hóa công nghiệp"
   },
   {
@@ -3326,7 +3326,7 @@
   {
     "symbol": "TTT",
     "name": "CTCP Du lịch - Thương mại Tây Ninh",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Dịch vụ tiêu dùng"
   },
   {
@@ -3452,7 +3452,7 @@
   {
     "symbol": "PPP",
     "name": "CTCP Dược phẩm Phong Phú",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Dược phẩm"
   },
   {
@@ -3476,7 +3476,7 @@
   {
     "symbol": "NSH",
     "name": "CTCP Tập Đoàn Nhôm Sông Hồng Shalumi",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Nguyên vật liệu"
   },
   {
@@ -3506,7 +3506,7 @@
   {
     "symbol": "TV4",
     "name": "CTCP Tư vấn Xây dựng Điện 4",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Hàng hóa công nghiệp"
   },
   {
@@ -3536,19 +3536,19 @@
   {
     "symbol": "PIC",
     "name": "CTCP Đầu tư Điện lực 3",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Tiện ích"
   },
   {
     "symbol": "HVT",
     "name": "CTCP Hóa chất Việt Trì",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Nguyên vật liệu"
   },
   {
     "symbol": "BVS",
     "name": "CTCP Chứng khoán Bảo Việt",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Dịch vụ tài chính"
   },
   {
@@ -3578,7 +3578,7 @@
   {
     "symbol": "CST",
     "name": "CTCP Than Cao Sơn - TKV",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Nguyên vật liệu"
   },
   {
@@ -3614,7 +3614,7 @@
   {
     "symbol": "GMX",
     "name": "CTCP Gạch ngói Gốm Xây dựng Mỹ Xuân",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Hàng hóa công nghiệp"
   },
   {
@@ -3632,7 +3632,7 @@
   {
     "symbol": "SCI",
     "name": "CTCP SCI E&C",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Hàng hóa công nghiệp"
   },
   {
@@ -3704,7 +3704,7 @@
   {
     "symbol": "IPA",
     "name": "CTCP Tập đoàn Đầu tư I.P.A",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Dịch vụ tài chính"
   },
   {
@@ -3722,7 +3722,7 @@
   {
     "symbol": "EBS",
     "name": "CTCP Sách Giáo dục tại Thành phố Hà Nội",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Phân phối, bán lẻ"
   },
   {
@@ -3752,7 +3752,7 @@
   {
     "symbol": "MED",
     "name": "CTCP Dược Trung ương Mediplantex",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Dược phẩm"
   },
   {
@@ -3764,7 +3764,7 @@
   {
     "symbol": "TSB",
     "name": "CTCP Ắc quy Tia Sáng",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Hàng hóa công nghiệp"
   },
   {
@@ -3806,7 +3806,7 @@
   {
     "symbol": "SDN",
     "name": "CTCP Sơn Đồng Nai",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Hàng hóa công nghiệp"
   },
   {
@@ -3956,7 +3956,7 @@
   {
     "symbol": "QST",
     "name": "CTCP Sách và Thiết bị Trường học Quảng Ninh",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Phân phối, bán lẻ"
   },
   {
@@ -3974,7 +3974,7 @@
   {
     "symbol": "TVC",
     "name": "CTCP Tập đoàn Quản lý tài sản T-Corp",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Dịch vụ tài chính"
   },
   {
@@ -4022,13 +4022,13 @@
   {
     "symbol": "VSM",
     "name": "CTCP Container Miền Trung",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Vận tải"
   },
   {
     "symbol": "X20",
     "name": "CTCP X20",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Hàng tiêu dùng"
   },
   {
@@ -4160,7 +4160,7 @@
   {
     "symbol": "MST",
     "name": "CTCP Đầu tư MST",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Hàng hóa công nghiệp"
   },
   {
@@ -4184,7 +4184,7 @@
   {
     "symbol": "D11",
     "name": "CTCP Địa ốc 11",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Bất động sản"
   },
   {
@@ -4214,13 +4214,13 @@
   {
     "symbol": "INN",
     "name": "CTCP Bao bì và In Nông nghiệp",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Truyền thông, giải trí"
   },
   {
     "symbol": "V21",
     "name": "CTCP Vinaconex 21",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Hàng hóa công nghiệp"
   },
   {
@@ -4256,7 +4256,7 @@
   {
     "symbol": "ICG",
     "name": "CTCP Xây dựng Sông Hồng",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Hàng hóa công nghiệp"
   },
   {
@@ -4292,7 +4292,7 @@
   {
     "symbol": "VSA",
     "name": "CTCP Đại lý Hàng hải Việt Nam",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Vận tải"
   },
   {
@@ -4334,13 +4334,13 @@
   {
     "symbol": "TTH",
     "name": "CTCP Thương mại và Dịch vụ Tiến Thành",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Phân phối, bán lẻ"
   },
   {
     "symbol": "IDJ",
     "name": "CTCP Đầu tư IDJ Việt Nam",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Bất động sản"
   },
   {
@@ -4382,7 +4382,7 @@
   {
     "symbol": "BCF",
     "name": "CTCP Thực phẩm Bích Chi",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Thực phẩm, đồ uống"
   },
   {
@@ -4400,13 +4400,13 @@
   {
     "symbol": "DP3",
     "name": "CTCP Dược phẩm Trung ương 3",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Dược phẩm"
   },
   {
     "symbol": "KMT",
     "name": "CTCP Kim khí Miền Trung",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Nguyên vật liệu"
   },
   {
@@ -4430,7 +4430,7 @@
   {
     "symbol": "HTC",
     "name": "CTCP Thương mại Hóc Môn",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Phân phối, bán lẻ"
   },
   {
@@ -4448,7 +4448,7 @@
   {
     "symbol": "C69",
     "name": "CTCP Xây dựng 1369",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Hàng hóa công nghiệp"
   },
   {
@@ -4460,7 +4460,7 @@
   {
     "symbol": "KTS",
     "name": "CTCP Đường Kon Tum",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Thực phẩm, đồ uống"
   },
   {
@@ -4490,7 +4490,7 @@
   {
     "symbol": "DTD",
     "name": "CTCP Đầu tư Phát triển Thành Đạt",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Hàng hóa công nghiệp"
   },
   {
@@ -4550,13 +4550,13 @@
   {
     "symbol": "SDG",
     "name": "CTCP Sadico Cần Thơ",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Hàng hóa công nghiệp"
   },
   {
     "symbol": "GDW",
     "name": "CTCP Cấp nước Gia Định",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Tiện ích"
   },
   {
@@ -4568,7 +4568,7 @@
   {
     "symbol": "PCH",
     "name": "CTCP Picomat Holding",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Hàng hóa công nghiệp"
   },
   {
@@ -4586,7 +4586,7 @@
   {
     "symbol": "BKC",
     "name": "CTCP Khoáng sản Bắc Kạn",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Nguyên vật liệu"
   },
   {
@@ -4604,7 +4604,7 @@
   {
     "symbol": "DNP",
     "name": "CTCP DNP Holding",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Hàng hóa công nghiệp"
   },
   {
@@ -4694,7 +4694,7 @@
   {
     "symbol": "VMS",
     "name": "CTCP Phát triển Hàng Hải",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Vận tải"
   },
   {
@@ -4736,7 +4736,7 @@
   {
     "symbol": "CAP",
     "name": "CTCP Lâm Nông sản Thực phẩm Yên Bái",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Nguyên vật liệu"
   },
   {
@@ -4754,7 +4754,7 @@
   {
     "symbol": "SMN",
     "name": "CTCP Sách và Thiết bị Giáo dục Miền Nam",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Phân phối, bán lẻ"
   },
   {
@@ -4808,7 +4808,7 @@
   {
     "symbol": "PPT",
     "name": "CTCP Petro Times",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Tiện ích"
   },
   {
@@ -4820,7 +4820,7 @@
   {
     "symbol": "FID",
     "name": "CTCP Đầu tư và Phát triển Doanh nghiệp Việt Nam",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Phân phối, bán lẻ"
   },
   {
@@ -4850,7 +4850,7 @@
   {
     "symbol": "NDN",
     "name": "CTCP Đầu tư Phát triển Nhà Đà Nẵng",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Bất động sản"
   },
   {
@@ -4916,7 +4916,7 @@
   {
     "symbol": "DAE",
     "name": "CTCP Sách Giáo dục tại Thành phố Đà Nẵng",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Truyền thông, giải trí"
   },
   {
@@ -4940,7 +4940,7 @@
   {
     "symbol": "PVB",
     "name": "CTCP Bọc ống Dầu khí Việt Nam",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Năng lượng"
   },
   {
@@ -4964,7 +4964,7 @@
   {
     "symbol": "NAG",
     "name": "CTCP Tập đoàn Nagakawa",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Hàng tiêu dùng"
   },
   {
@@ -4976,7 +4976,7 @@
   {
     "symbol": "GMA",
     "name": "CTCP G-Automobile",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Hàng hóa công nghiệp"
   },
   {
@@ -4994,7 +4994,7 @@
   {
     "symbol": "PTS",
     "name": "CTCP Vận tải và Dịch vụ Petrolimex Hải Phòng",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Vận tải"
   },
   {
@@ -5102,7 +5102,7 @@
   {
     "symbol": "LHC",
     "name": "CTCP Đầu tư và Xây dựng Thủy lợi Lâm Đồng",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Hàng hóa công nghiệp"
   },
   {
@@ -5150,7 +5150,7 @@
   {
     "symbol": "HKT",
     "name": "CTCP QP Holdings",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Thực phẩm, đồ uống"
   },
   {
@@ -5192,7 +5192,7 @@
   {
     "symbol": "SGC",
     "name": "CTCP Xuất nhập khẩu Sa Giang",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Thực phẩm, đồ uống"
   },
   {
@@ -5240,19 +5240,19 @@
   {
     "symbol": "WCS",
     "name": "CTCP Bến xe Miền Tây",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Dịch vụ tiêu dùng"
   },
   {
     "symbol": "SD9",
     "name": "CTCP Sông Đà 9",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Hàng hóa công nghiệp"
   },
   {
     "symbol": "CTB",
     "name": "CTCP Chế tạo Bơm Hải Dương",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Hàng hóa công nghiệp"
   },
   {
@@ -5264,13 +5264,13 @@
   {
     "symbol": "SJE",
     "name": "CTCP Sông Đà 11",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Hàng hóa công nghiệp"
   },
   {
     "symbol": "PLC",
     "name": "Tổng Công ty Hóa dầu Petrolimex - CTCP",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Nguyên vật liệu"
   },
   {
@@ -5318,7 +5318,7 @@
   {
     "symbol": "UNI",
     "name": "CTCP Đầu Tư Và Phát Triển Sao Mai Việt",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Bất động sản"
   },
   {
@@ -5426,13 +5426,13 @@
   {
     "symbol": "SZB",
     "name": "CTCP Sonadezi Long Bình",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Bất động sản"
   },
   {
     "symbol": "PPY",
     "name": "CTCP Xăng dầu Dầu khí Phú Yên",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Năng lượng"
   },
   {
@@ -5456,19 +5456,19 @@
   {
     "symbol": "HCC",
     "name": "CTCP Bê tông Hòa Cầm - Intimex",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Hàng hóa công nghiệp"
   },
   {
     "symbol": "VC7",
     "name": "CTCP Tập đoàn BGI",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Hàng hóa công nghiệp"
   },
   {
     "symbol": "BCC",
     "name": "CTCP Xi măng Bỉm Sơn",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Hàng hóa công nghiệp"
   },
   {
@@ -5528,7 +5528,7 @@
   {
     "symbol": "BXH",
     "name": "CTCP VICEM Bao bì Hải Phòng",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Hàng hóa công nghiệp"
   },
   {
@@ -5546,7 +5546,7 @@
   {
     "symbol": "PBP",
     "name": "CTCP Bao bì Dầu khí Việt Nam",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Hàng hóa công nghiệp"
   },
   {
@@ -5564,7 +5564,7 @@
   {
     "symbol": "IDC",
     "name": "Tổng Công ty IDICO - CTCP",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Bất động sản"
   },
   {
@@ -5588,7 +5588,7 @@
   {
     "symbol": "VIT",
     "name": "CTCP Viglacera Tiên Sơn",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Hàng hóa công nghiệp"
   },
   {
@@ -5606,7 +5606,7 @@
   {
     "symbol": "BNA",
     "name": "CTCP Tập đoàn Đầu tư Bảo Ngọc",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Phân phối, bán lẻ"
   },
   {
@@ -5666,7 +5666,7 @@
   {
     "symbol": "TKU",
     "name": "CTCP Công nghiệp Tung Kuang",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Nguyên vật liệu"
   },
   {
@@ -5678,7 +5678,7 @@
   {
     "symbol": "TIG",
     "name": "CTCP Tập đoàn Đầu tư Thăng Long",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Bất động sản"
   },
   {
@@ -5702,7 +5702,7 @@
   {
     "symbol": "RCL",
     "name": "CTCP Địa ốc Chợ Lớn",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Bất động sản"
   },
   {
@@ -5714,7 +5714,7 @@
   {
     "symbol": "PVS",
     "name": "Tổng Công ty cổ phần Dịch vụ Kỹ thuật Dầu khí Việt Nam",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Năng lượng"
   },
   {
@@ -5792,7 +5792,7 @@
   {
     "symbol": "PIA",
     "name": "CTCP Tin học Viễn thông Petrolimex",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Phần mềm"
   },
   {
@@ -5816,7 +5816,7 @@
   {
     "symbol": "VCM",
     "name": "CTCP BV Life",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Dịch vụ thương mại"
   },
   {
@@ -5834,7 +5834,7 @@
   {
     "symbol": "BPC",
     "name": "CTCP VICEM Bao bì Bỉm Sơn",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Hàng hóa công nghiệp"
   },
   {
@@ -5894,7 +5894,7 @@
   {
     "symbol": "VNC",
     "name": "CTCP Tập đoàn Vinacontrol",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Dịch vụ thương mại"
   },
   {
@@ -5924,13 +5924,13 @@
   {
     "symbol": "SLS",
     "name": "CTCP Mía Đường Sơn La",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Thực phẩm, đồ uống"
   },
   {
     "symbol": "HCT",
     "name": "CTCP Thương mại Dịch vụ Vận tải Xi măng Hải Phòng",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Vận tải"
   },
   {
@@ -5984,7 +5984,7 @@
   {
     "symbol": "ITQ",
     "name": "CTCP Tập đoàn Thiên Quang",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Nguyên vật liệu"
   },
   {
@@ -6008,7 +6008,7 @@
   {
     "symbol": "VNR",
     "name": "Tổng Công ty cổ phần Tái Bảo hiểm Quốc gia Việt Nam",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Bảo hiểm"
   },
   {
@@ -6020,7 +6020,7 @@
   {
     "symbol": "CSC",
     "name": "CTCP Tập đoàn Cotana",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Bất động sản"
   },
   {
@@ -6032,7 +6032,7 @@
   {
     "symbol": "VE3",
     "name": "CTCP Xây dựng Điện VNECO 3",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Hàng hóa công nghiệp"
   },
   {
@@ -6050,7 +6050,7 @@
   {
     "symbol": "LDP",
     "name": "CTCP Dược Lâm Đồng (Ladophar)",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Dược phẩm"
   },
   {
@@ -6068,7 +6068,7 @@
   {
     "symbol": "NET",
     "name": "CTCP Bột giặt NET",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Hàng tiêu dùng"
   },
   {
@@ -6104,7 +6104,7 @@
   {
     "symbol": "LIG",
     "name": "CTCP Licogi 13",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Hàng hóa công nghiệp"
   },
   {
@@ -6134,7 +6134,7 @@
   {
     "symbol": "PVG",
     "name": "CTCP Kinh doanh LPG Việt Nam",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Tiện ích"
   },
   {
@@ -6164,13 +6164,13 @@
   {
     "symbol": "AMV",
     "name": "CTCP Sản xuất Kinh doanh Dược và Trang thiết bị Y tế Việt Mỹ",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Dịch vụ chăm sóc sức khỏe"
   },
   {
     "symbol": "TMC",
     "name": "CTCP Thương mại Xuất nhập khẩu Thủ Đức",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Phân phối, bán lẻ"
   },
   {
@@ -6188,7 +6188,7 @@
   {
     "symbol": "L14",
     "name": "CTCP Licogi 14",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Hàng hóa công nghiệp"
   },
   {
@@ -6218,7 +6218,7 @@
   {
     "symbol": "DSH",
     "name": "CTCP Đông Sơn Holding",
-    "exchange": "UPCOM",
+    "exchange": "HOSE",
     "sector": "Hàng hóa công nghiệp"
   },
   {
@@ -6272,7 +6272,7 @@
   {
     "symbol": "HIO",
     "name": "CTCP Helio Energy",
-    "exchange": "UPCOM",
+    "exchange": "HOSE",
     "sector": "Hàng hóa công nghiệp"
   },
   {
@@ -6290,7 +6290,7 @@
   {
     "symbol": "PCE",
     "name": "CTCP Phân bón và Hóa chất Dầu khí Miền Trung",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Nguyên vật liệu"
   },
   {
@@ -6308,13 +6308,13 @@
   {
     "symbol": "TOT",
     "name": "CTCP Transimex Logistics",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Vận tải"
   },
   {
     "symbol": "VTV",
     "name": "CTCP Năng lượng và Môi trường VICEM",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Hàng hóa công nghiệp"
   },
   {
@@ -6356,7 +6356,7 @@
   {
     "symbol": "GDA",
     "name": "CTCP Tôn Đông Á",
-    "exchange": "UPCOM",
+    "exchange": "HOSE",
     "sector": "Hàng hóa công nghiệp"
   },
   {
@@ -6380,7 +6380,7 @@
   {
     "symbol": "SDU",
     "name": "CTCP Đầu tư Xây dựng và Phát triển Đô thị Sông Đà",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Bất động sản"
   },
   {
@@ -6404,7 +6404,7 @@
   {
     "symbol": "TDT",
     "name": "CTCP Đầu tư và Phát triển TDT",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Hàng tiêu dùng"
   },
   {
@@ -6422,13 +6422,13 @@
   {
     "symbol": "SHN",
     "name": "CTCP Đầu tư Tổng hợp Hà Nội",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Hàng hóa công nghiệp"
   },
   {
     "symbol": "PGT",
     "name": "CTCP PGT Holdings",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Vận tải"
   },
   {
@@ -6494,7 +6494,7 @@
   {
     "symbol": "L18",
     "name": "CTCP Đầu tư và Xây dựng Số 18",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Hàng hóa công nghiệp"
   },
   {
@@ -6530,7 +6530,7 @@
   {
     "symbol": "DHT",
     "name": "CTCP Dược phẩm Hà Tây",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Dược phẩm"
   },
   {
@@ -6566,7 +6566,7 @@
   {
     "symbol": "TTL",
     "name": "Tổng Công ty Thăng Long - CTCP",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Hàng hóa công nghiệp"
   },
   {
@@ -6620,7 +6620,7 @@
   {
     "symbol": "PPS",
     "name": "CTCP Dịch vụ Kỹ thuật Điện lực Dầu khí Việt Nam",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Hàng hóa công nghiệp"
   },
   {
@@ -6656,19 +6656,19 @@
   {
     "symbol": "MBG",
     "name": "CTCP Tập đoàn MBG",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Hàng hóa công nghiệp"
   },
   {
     "symbol": "CCR",
     "name": "CTCP Cảng Cam Ranh",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Vận tải"
   },
   {
     "symbol": "INC",
     "name": "CTCP Tư vấn Đầu tư IDICO",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Dịch vụ thương mại"
   },
   {
@@ -6692,7 +6692,7 @@
   {
     "symbol": "TMB",
     "name": "CTCP Kinh doanh Than Miền Bắc - Vinacomin",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Nguyên vật liệu"
   },
   {
@@ -6728,13 +6728,13 @@
   {
     "symbol": "S55",
     "name": "CTCP Sông Đà 505",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Hàng hóa công nghiệp"
   },
   {
     "symbol": "DNC",
     "name": "CTCP Điện Nước Lắp máy Hải Phòng",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Hàng hóa công nghiệp"
   },
   {
@@ -6746,7 +6746,7 @@
   {
     "symbol": "TD6",
     "name": "CTCP Than Đèo Nai - Cọc Sáu - TKV",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Nguyên vật liệu"
   },
   {
@@ -6782,7 +6782,7 @@
   {
     "symbol": "CTT",
     "name": "CTCP Chế tạo Máy - Vinacomin",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Hàng hóa công nghiệp"
   },
   {
@@ -6794,13 +6794,13 @@
   {
     "symbol": "VBC",
     "name": "CTCP Nhựa - Bao bì Vinh",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Hàng hóa công nghiệp"
   },
   {
     "symbol": "BED",
     "name": "CTCP Sách và Thiết bị Trường học Đà Nẵng",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Phân phối, bán lẻ"
   },
   {
@@ -6854,13 +6854,13 @@
   {
     "symbol": "HOM",
     "name": "CTCP Xi măng VICEM Hoàng Mai",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Hàng hóa công nghiệp"
   },
   {
     "symbol": "DXP",
     "name": "CTCP Cảng Đoạn Xá",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Vận tải"
   },
   {
@@ -6902,7 +6902,7 @@
   {
     "symbol": "NST",
     "name": "CTCP Ngân Sơn",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Hàng tiêu dùng"
   },
   {
@@ -6938,13 +6938,13 @@
   {
     "symbol": "ARM",
     "name": "CTCP Xuất nhập khẩu Hàng không",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Dịch vụ thương mại"
   },
   {
     "symbol": "DS3",
     "name": "CTCP DS3",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Vận tải"
   },
   {
@@ -7052,7 +7052,7 @@
   {
     "symbol": "BBS",
     "name": "CTCP VICEM Bao bì Bút Sơn",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Hàng hóa công nghiệp"
   },
   {
@@ -7070,7 +7070,7 @@
   {
     "symbol": "VGS",
     "name": "CTCP Ống thép Việt - Đức VG PIPE",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Nguyên vật liệu"
   },
   {
@@ -7124,19 +7124,19 @@
   {
     "symbol": "ATS",
     "name": "CTCP Tập đoàn Đầu tư ATS",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Dịch vụ tiêu dùng"
   },
   {
     "symbol": "HLD",
     "name": "CTCP Đầu tư và Phát triển Bất động sản Hudland",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Hàng hóa công nghiệp"
   },
   {
     "symbol": "HMH",
     "name": "CTCP Hải Minh",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Vận tải"
   },
   {
@@ -7190,7 +7190,7 @@
   {
     "symbol": "ALT",
     "name": "CTCP Văn hóa Tân Bình",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Truyền thông, giải trí"
   },
   {
@@ -7232,7 +7232,7 @@
   {
     "symbol": "VMC",
     "name": "CTCP Vimeco",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Hàng hóa công nghiệp"
   },
   {
@@ -7280,7 +7280,7 @@
   {
     "symbol": "VC9",
     "name": "CTCP Xây dựng số 9 - VC9",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Hàng hóa công nghiệp"
   },
   {
@@ -7292,7 +7292,7 @@
   {
     "symbol": "CMS",
     "name": "CTCP Tập Đoàn CMH Việt Nam",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Dịch vụ thương mại"
   },
   {
@@ -7316,7 +7316,7 @@
   {
     "symbol": "CAR",
     "name": "CTCP Tập đoàn Giáo dục Trí Việt",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Dịch vụ thương mại"
   },
   {
@@ -7364,7 +7364,7 @@
   {
     "symbol": "MVB",
     "name": "Tổng Công ty Công nghiệp mỏ Việt Bắc TKV - CTCP",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Nguyên vật liệu"
   },
   {
@@ -7382,7 +7382,7 @@
   {
     "symbol": "TNG",
     "name": "CTCP Đầu tư và Thương mại TNG",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Hàng tiêu dùng"
   },
   {
@@ -7394,19 +7394,19 @@
   {
     "symbol": "VDL",
     "name": "CTCP Thực phẩm Lâm Đồng",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Thực phẩm, đồ uống"
   },
   {
     "symbol": "VE4",
     "name": "CTCP Xây dựng Điện VNECO4",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Hàng hóa công nghiệp"
   },
   {
     "symbol": "PSC",
     "name": "CTCP Vận tải và Dịch vụ Petrolimex Sài Gòn",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Vận tải"
   },
   {
@@ -7490,7 +7490,7 @@
   {
     "symbol": "PPE",
     "name": "CTCP Tư vấn đầu tư PP Enterprise",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Dịch vụ thương mại"
   },
   {
@@ -7532,7 +7532,7 @@
   {
     "symbol": "APS",
     "name": "CTCP Chứng khoán Châu Á Thái Bình Dương",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Dịch vụ tài chính"
   },
   {
@@ -7562,13 +7562,13 @@
   {
     "symbol": "CLH",
     "name": "CTCP Xi măng La Hiên VVMI",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Hàng hóa công nghiệp"
   },
   {
     "symbol": "API",
     "name": "CTCP Đầu tư Châu Á - Thái Bình Dương",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Dịch vụ tài chính"
   },
   {
@@ -7580,7 +7580,7 @@
   {
     "symbol": "S99",
     "name": "CTCP SCI",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Hàng hóa công nghiệp"
   },
   {
@@ -7610,7 +7610,7 @@
   {
     "symbol": "KSV",
     "name": "Tổng Công ty Khoáng sản TKV - CTCP",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Nguyên vật liệu"
   },
   {
@@ -7670,13 +7670,13 @@
   {
     "symbol": "VIF",
     "name": "Tổng Công ty Lâm nghiệp Việt Nam - CTCP",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Nguyên vật liệu"
   },
   {
     "symbol": "MBS",
     "name": "CTCP Chứng khoán MB",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Dịch vụ tài chính"
   },
   {
@@ -7694,7 +7694,7 @@
   {
     "symbol": "SRA",
     "name": "CTCP Sara Việt Nam",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Phần mềm"
   },
   {
@@ -7706,7 +7706,7 @@
   {
     "symbol": "ONE",
     "name": "CTCP Công nghệ One",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Thương mại & Dịch vụ"
   },
   {
@@ -7766,7 +7766,7 @@
   {
     "symbol": "LAS",
     "name": "CTCP Supe Phốt phát và Hóa chất Lâm Thao",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Nguyên vật liệu"
   },
   {
@@ -7820,7 +7820,7 @@
   {
     "symbol": "STP",
     "name": "CTCP Công nghiệp Thương mại Sông Đà",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Hàng hóa công nghiệp"
   },
   {
@@ -7850,7 +7850,7 @@
   {
     "symbol": "PSW",
     "name": "CTCP Phân bón và Hóa chất Dầu khí Tây Nam Bộ",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Nguyên vật liệu"
   },
   {
@@ -7862,13 +7862,13 @@
   {
     "symbol": "VLA",
     "name": "CTCP Đầu tư và Phát triển Công nghệ Văn Lang",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Phần mềm"
   },
   {
     "symbol": "KDM",
     "name": "CTCP Tập Đoàn GCL",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Hàng hóa công nghiệp"
   },
   {
@@ -7958,13 +7958,13 @@
   {
     "symbol": "HAD",
     "name": "CTCP Bia Hà Nội - Hải Dương",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Thực phẩm, đồ uống"
   },
   {
     "symbol": "PRE",
     "name": "Tổng Công ty cổ phần Tái bảo hiểm Hà Nội",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Bảo hiểm"
   },
   {
@@ -8006,7 +8006,7 @@
   {
     "symbol": "VTC",
     "name": "CTCP Viễn thông VTC",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Viễn thông"
   },
   {
@@ -8030,7 +8030,7 @@
   {
     "symbol": "THT",
     "name": "CTCP Than Hà Tu - Vinacomin",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Nguyên vật liệu"
   },
   {
@@ -8048,7 +8048,7 @@
   {
     "symbol": "TFC",
     "name": "CTCP Trang",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Thực phẩm, đồ uống"
   },
   {
@@ -8060,13 +8060,13 @@
   {
     "symbol": "VIG",
     "name": "CTCP Chứng khoán Đầu tư tài chính Việt Nam",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Dịch vụ tài chính"
   },
   {
     "symbol": "HUT",
     "name": "CTCP Tasco",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Hàng hóa công nghiệp"
   },
   {
@@ -8120,7 +8120,7 @@
   {
     "symbol": "CET",
     "name": "CTCP HTC Holding",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Nguyên vật liệu"
   },
   {
@@ -8138,7 +8138,7 @@
   {
     "symbol": "DHP",
     "name": "CTCP Điện cơ Hải Phòng",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Hàng hóa công nghiệp"
   },
   {
@@ -8168,7 +8168,7 @@
   {
     "symbol": "VE1",
     "name": "CTCP Xây dựng Điện VNECO 1",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Hàng hóa công nghiệp"
   },
   {
@@ -8198,13 +8198,13 @@
   {
     "symbol": "MDC",
     "name": "CTCP Than Mông Dương - Vinacomin",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Nguyên vật liệu"
   },
   {
     "symbol": "SHE",
     "name": "CTCP Phát triển Năng lượng Sơn Hà",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Hàng hóa công nghiệp"
   },
   {
@@ -8372,13 +8372,13 @@
   {
     "symbol": "VCS",
     "name": "CTCP Vicostone",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Hàng hóa công nghiệp"
   },
   {
     "symbol": "NVB",
     "name": "Ngân hàng TMCP Quốc Dân",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Ngân hàng"
   },
   {
@@ -8438,7 +8438,7 @@
   {
     "symbol": "CIA",
     "name": "CTCP Dịch vụ Sân bay Quốc tế Cam Ranh",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Vận tải"
   },
   {
@@ -8450,7 +8450,7 @@
   {
     "symbol": "MCC",
     "name": "CTCP Gạch ngói Cao cấp",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Hàng hóa công nghiệp"
   },
   {
@@ -8546,7 +8546,7 @@
   {
     "symbol": "DAD",
     "name": "CTCP Đầu tư và Phát triển Giáo dục Đà Nẵng",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Phân phối, bán lẻ"
   },
   {
@@ -8582,13 +8582,13 @@
   {
     "symbol": "VHL",
     "name": "CTCP Viglacera Hạ Long",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Hàng hóa công nghiệp"
   },
   {
     "symbol": "STC",
     "name": "CTCP Sách và Thiết bị Trường học Thành phố Hồ Chí Minh",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Truyền thông, giải trí"
   },
   {
@@ -8648,13 +8648,13 @@
   {
     "symbol": "LCD",
     "name": "CTCP Lắp máy - Thí nghiệm Cơ điện",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Hàng hóa công nghiệp"
   },
   {
     "symbol": "BAB",
     "name": "Ngân hàng TMCP Bắc Á",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Ngân hàng"
   },
   {
@@ -8714,7 +8714,7 @@
   {
     "symbol": "CMC",
     "name": "CTCP Đầu tư CMC",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Hàng hóa công nghiệp"
   },
   {
@@ -8768,13 +8768,13 @@
   {
     "symbol": "POT",
     "name": "CTCP Thiết bị Bưu điện",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Thương mại & Dịch vụ"
   },
   {
     "symbol": "MCO",
     "name": "CTCP Đầu tư và Xây dựng BDC Việt Nam",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Hàng hóa công nghiệp"
   },
   {
@@ -8792,7 +8792,7 @@
   {
     "symbol": "PVI",
     "name": "CTCP PVI",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Bảo hiểm"
   },
   {
@@ -8822,7 +8822,7 @@
   {
     "symbol": "VC6",
     "name": "CTCP Xây dựng và Đầu tư Visicons",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Hàng hóa công nghiệp"
   },
   {
@@ -8864,7 +8864,7 @@
   {
     "symbol": "CAN",
     "name": "CTCP Đồ hộp Hạ Long",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Thực phẩm, đồ uống"
   },
   {
@@ -8900,13 +8900,13 @@
   {
     "symbol": "NFC",
     "name": "CTCP Phân lân Ninh Bình",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Nguyên vật liệu"
   },
   {
     "symbol": "IDV",
     "name": "CTCP Phát triển Hạ tầng Vĩnh Phúc",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Bất động sản"
   },
   {
@@ -8930,13 +8930,13 @@
   {
     "symbol": "SVN",
     "name": "CTCP Tập đoàn Vexilla Việt Nam",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Hàng hóa công nghiệp"
   },
   {
     "symbol": "BTS",
     "name": "CTCP Xi măng VICEM Bút Sơn",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Hàng hóa công nghiệp"
   },
   {
@@ -8954,7 +8954,7 @@
   {
     "symbol": "EVS",
     "name": "CTCP Chứng khoán EVS",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Dịch vụ tài chính"
   },
   {
@@ -8972,7 +8972,7 @@
   {
     "symbol": "SMT",
     "name": "CTCP Sametel",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Thương mại & Dịch vụ"
   },
   {
@@ -8984,7 +8984,7 @@
   {
     "symbol": "VFS",
     "name": "CTCP Chứng khoán Nhất Việt",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Dịch vụ tài chính"
   },
   {
@@ -9014,7 +9014,7 @@
   {
     "symbol": "PTX",
     "name": "CTCP Vận tải và Dịch vụ Petrolimex Nghệ Tĩnh",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Năng lượng"
   },
   {
@@ -9074,7 +9074,7 @@
   {
     "symbol": "GIC",
     "name": "CTCP VSC Green Logistics",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Vận tải"
   },
   {
@@ -9092,7 +9092,7 @@
   {
     "symbol": "MIC",
     "name": "CTCP Kỹ nghệ Khoáng sản Quảng Nam",
-    "exchange": "HNX",
+    "exchange": "HOSE",
     "sector": "Nguyên vật liệu"
   },
   {
@@ -9130,5 +9130,47 @@
     "name": "CTCP Xây dựng 47",
     "exchange": "HOSE",
     "sector": "Hàng hóa công nghiệp"
+  },
+  {
+    "symbol": "VUG",
+    "name": "CTCP Thủy sản Việt Úc",
+    "exchange": "UPCOM",
+    "sector": "Thực phẩm, đồ uống"
+  },
+  {
+    "symbol": "KAI",
+    "name": "CTCP Chứng khoán KAFI",
+    "exchange": "UPCOM",
+    "sector": "Dịch vụ tài chính"
+  },
+  {
+    "symbol": "HGI",
+    "name": "CTCP Đầu tư Quốc tế Hoàng Anh Gia Lai",
+    "exchange": "UPCOM",
+    "sector": "Thực phẩm, đồ uống"
+  },
+  {
+    "symbol": "GTX",
+    "name": "CTCP Global Tanker",
+    "exchange": "UPCOM",
+    "sector": "Vận tải"
+  },
+  {
+    "symbol": "DVV",
+    "name": "CTCP DatViet VAC Group Holdings",
+    "exchange": "HOSE",
+    "sector": "Truyền thông, giải trí"
+  },
+  {
+    "symbol": "DTR",
+    "name": "CTCP Đông Tây Land",
+    "exchange": "UPCOM",
+    "sector": "Bất động sản"
+  },
+  {
+    "symbol": "AMY",
+    "name": "CTCP Công nghiệp Á Mỹ",
+    "exchange": "HOSE",
+    "sector": "Nguyên vật liệu"
   }
 ]

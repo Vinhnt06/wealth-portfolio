@@ -56,6 +56,39 @@ function entradeWorked() {
   pausedUntil = 0;
 }
 
+/**
+ * Vài phiên của Entrade (27/12/2022, 07/04/2023) có hai nến ngày: một nến dở dang và một nến đủ phiên.
+ * Gộp lại còn một: giá mở của nến đầu, đỉnh/đáy của cả hai, giá đóng và khối lượng của nến đủ phiên
+ * (khối lượng nến đủ phiên khớp Vietcap, nên không cộng dồn).
+ */
+export function mergeSameDayBars(d: Ohlc): Ohlc {
+  const dayOf = (sec: number) => Math.floor((sec + 7 * 3600) / 86400);
+  let dup = false;
+  for (let i = 1; i < d.t.length && !dup; i++) dup = dayOf(d.t[i]) === dayOf(d.t[i - 1]);
+  if (!dup) return d;
+
+  const out: Ohlc = { t: [], o: [], h: [], l: [], c: [], v: [], source: d.source };
+  for (let i = 0; i < d.t.length; i++) {
+    const last = out.t.length - 1;
+    if (last >= 0 && dayOf(out.t[last]) === dayOf(d.t[i])) {
+      out.h[last] = Math.max(out.h[last], d.h[i]);
+      out.l[last] = Math.min(out.l[last], d.l[i]);
+      if ((d.v[i] || 0) >= (out.v[last] || 0)) {
+        out.c[last] = d.c[i];
+        out.v[last] = d.v[i];
+      }
+      continue;
+    }
+    out.t.push(d.t[i]);
+    out.o.push(d.o[i]);
+    out.h.push(d.h[i]);
+    out.l.push(d.l[i]);
+    out.c.push(d.c[i]);
+    out.v.push(d.v[i]);
+  }
+  return out;
+}
+
 async function fromEntrade(r: OhlcRequest): Promise<Ohlc | null> {
   if (Date.now() < pausedUntil) return null;
   try {
@@ -74,7 +107,8 @@ async function fromEntrade(r: OhlcRequest): Promise<Ohlc | null> {
     const d = await res.json();
     entradeWorked();
     if (!Array.isArray(d?.t) || !d.t.length) return null;
-    return { t: d.t, o: d.o, h: d.h, l: d.l, c: d.c, v: d.v ?? d.t.map(() => 0), source: 'entrade' };
+    const bars: Ohlc = { t: d.t, o: d.o, h: d.h, l: d.l, c: d.c, v: d.v ?? d.t.map(() => 0), source: 'entrade' };
+    return r.resolution === '1D' ? mergeSameDayBars(bars) : bars;
   } catch (e) {
     entradeFailed((e as Error).name);
     return null;

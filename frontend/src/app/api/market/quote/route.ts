@@ -2,7 +2,9 @@ import { NextRequest, NextResponse } from 'next/server';
 import stockDatabase from '../../../../features/market/data/stockDatabase.json';
 import { calculateExchangeCeilFloor } from '../../../../features/market/utils/priceColors';
 import { isMarketTradingSession, isPreMarketResetWindow } from '../../../../features/market/utils/marketHours';
+import { fetchIndexBoard } from '../../../../features/market/utils/indexBoard';
 import { fetchEntradeSnapshot } from '../../../../features/market/utils/entradeSnapshot';
+import { normalizeExchange } from '../../../../features/market/utils/exchange';
 import { fetchVietcapBoardQuote } from '../../../../features/market/utils/vietcapQuote';
 
 export const runtime = 'nodejs';
@@ -98,7 +100,7 @@ async function fetchIndexFromVietcap(symbol: string): Promise<any | null> {
     VN30: 'VN30',
     HNX: 'HNXIndex',
     HNX30: 'HNX30',
-    UPCOM: 'UpcomIndex',
+    UPCOM: 'HNXUpcomIndex',
   };
 
   const vciSymbol = vciMap[symbol] || symbol;
@@ -213,7 +215,15 @@ export async function GET(req: NextRequest) {
 
   // 2. FOR INDICES: Query Vietcap live gap-chart first
   if (isIndex) {
-    const vciIndexData = await fetchIndexFromVietcap(symbol);
+    const [vciIndexData, board] = await Promise.all([fetchIndexFromVietcap(symbol), fetchIndexBoard()]);
+    const row = isPreMarketResetWindow(symbol) ? undefined : board.get(symbol);
+    if (vciIndexData && row) {
+      const change = row.value - row.refValue;
+      vciIndexData.price = Number(row.value.toFixed(2));
+      vciIndexData.referencePrice = Number(row.refValue.toFixed(2));
+      vciIndexData.change = Number(change.toFixed(2));
+      vciIndexData.changePercent = Number(((change / row.refValue) * 100).toFixed(2));
+    }
     if (vciIndexData) {
       return NextResponse.json({
         success: true,
@@ -304,7 +314,7 @@ export async function GET(req: NextRequest) {
       const result = {
         symbol,
         name: meta.name,
-        exchange: ssiItem.exchange?.toUpperCase() || meta.exchange,
+        exchange: isIndex ? meta.exchange : normalizeExchange(ssiItem.exchange || meta.exchange),
         sector: meta.sector,
         price,
         referencePrice: refPrice,
@@ -356,7 +366,7 @@ export async function GET(req: NextRequest) {
         name: meta.name,
         sector: meta.sector,
         ...quote,
-        exchange: exchange || meta.exchange,
+        exchange: normalizeExchange(exchange || meta.exchange),
         ceilingPrice: board.ceilingPrice || fallback.ceilingPrice,
         floorPrice: board.floorPrice || fallback.floorPrice,
         volume: board.totalVolume,

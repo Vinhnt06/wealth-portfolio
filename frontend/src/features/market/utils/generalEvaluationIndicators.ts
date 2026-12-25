@@ -57,8 +57,8 @@ export function evaluateConfluenceState(params: {
     params.viPlus !== undefined && params.viMinus !== undefined ? params.viPlus > params.viMinus : false;
   const macdBull =
     params.macd !== undefined && params.signal !== undefined ? params.macd > params.signal : false;
-  const aoBull =
-    params.ao !== undefined ? params.ao > 0 || Boolean(params.aoRising && params.ao > -0.5) : false;
+  // Chỉ xét AO trên/dưới 0: ngưỡng tuyệt đối theo giá sẽ luôn đúng với cổ phiếu vài nghìn đồng
+  const aoBull = params.ao !== undefined ? params.ao > 0 : false;
   const rsiBull = params.rsi !== undefined ? params.rsi >= 50 && params.rsi < 78 : false;
 
   const factors = { kamaBull, vortexBull, macdBull, aoBull, rsiBull };
@@ -327,6 +327,12 @@ export function calculateMACDData(
   return { macd: macdSeries, signal: signalSeries, hist: histSeries };
 }
 
+/** Giá đứng yên cả kỳ (không tăng, không giảm) thì RSI là 50 chứ không phải 100 */
+export function rsiFromAverages(avgGain: number, avgLoss: number): number {
+  if (avgLoss === 0) return avgGain === 0 ? 50 : 100;
+  return 100 - 100 / (1 + avgGain / avgLoss);
+}
+
 /**
  * 5. RSI - Relative Strength Index (J. Welles Wilder)
  * Parameter: period = 14
@@ -348,8 +354,7 @@ export function calculateRSIData(candles: CandlestickData<Time>[], period = 14):
   let avgLoss = losses / period;
 
   const results: LineData<Time>[] = [];
-  const firstRS = avgLoss === 0 ? 100 : avgGain / avgLoss;
-  const firstRSI = avgLoss === 0 ? 100 : 100 - 100 / (1 + firstRS);
+  const firstRSI = rsiFromAverages(avgGain, avgLoss);
   results.push({ time: candles[period].time, value: Math.round(firstRSI * 100) / 100 });
 
   for (let i = period + 1; i < candles.length; i++) {
@@ -360,8 +365,7 @@ export function calculateRSIData(candles: CandlestickData<Time>[], period = 14):
     avgGain = (avgGain * (period - 1) + gain) / period;
     avgLoss = (avgLoss * (period - 1) + loss) / period;
 
-    const rs = avgLoss === 0 ? 100 : avgGain / avgLoss;
-    const rsi = avgLoss === 0 ? 100 : 100 - 100 / (1 + rs);
+    const rsi = rsiFromAverages(avgGain, avgLoss);
 
     results.push({
       time: candles[i].time,

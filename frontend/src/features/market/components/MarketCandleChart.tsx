@@ -91,12 +91,21 @@ import { SuperTrendStrategyModal } from './SuperTrendStrategyModal';
 import { RSTemplateSubChart, RSCrosshairData } from './RSTemplateSubChart';
 import { GeneralEvaluationSubChart, SynchronizedCrosshairData } from './GeneralEvaluationSubChart';
 import { MCDXSubChart, MCDXCrosshairData } from './MCDXSubChart';
-import { calculateKAMA } from '../utils/generalEvaluationIndicators';
+import { calculateKAMA, calculateMACDData, rsiFromAverages } from '../utils/generalEvaluationIndicators';
 import stockDatabase from '../data/stockDatabase.json';
 import { getStockPriceColor } from '../utils/priceColors';
 import { applyLiveQuote, isBarStillOpen, isPeriodResolution, type LiveBarState } from '../utils/liveCandle';
 import { VN_MARKET_INDEXES, isMarketIndex, getMarketIndexMeta } from '../constants/marketIndexes';
 import { EXIT_STOP_PCT } from '../utils/exitPlan';
+
+/** Thay đổi của nến cuối so với giá đóng cửa nến liền trước; `loaded` có thể chưa có nến đang chạy */
+function lastBarChangeText(last: { time: Time; open: number; close: number }, loaded: CandlestickData<Time>[]): string {
+  const tail = loaded[loaded.length - 1];
+  const prev = tail && tail.time === last.time ? loaded[loaded.length - 2] : tail;
+  const base = prev?.close || last.open;
+  const change = last.close - base;
+  return `${change >= 0 ? '+' : ''}${change.toFixed(2)} (${(base ? (change / base) * 100 : 0).toFixed(2)}%)`;
+}
 
 const STOCK_MAP = new Map<string, { name: string; exchange: string }>();
 (stockDatabase as any[]).forEach((item) => {
@@ -795,8 +804,7 @@ export function calculateReversalDivergenceRSI(
 
     const avgGain = cumGain / i;
     const avgLoss = cumLoss / i;
-    const rs = avgLoss === 0 ? 100 : avgGain / avgLoss;
-    const rsi = 100 - (100 / (1 + rs));
+    const rsi = rsiFromAverages(avgGain, avgLoss);
     rsiPoints.push({
       index: i,
       time: candles[i].time,
@@ -814,8 +822,7 @@ export function calculateReversalDivergenceRSI(
 
   let avgGain = cumGain / period;
   let avgLoss = cumLoss / period;
-  let rs = avgLoss === 0 ? 100 : avgGain / avgLoss;
-  let rsi = 100 - (100 / (1 + rs));
+  let rsi = rsiFromAverages(avgGain, avgLoss);
   rsiPoints.push({
     index: period,
     time: candles[period].time,
@@ -834,8 +841,7 @@ export function calculateReversalDivergenceRSI(
     avgGain = (avgGain * (period - 1) + gain) / period;
     avgLoss = (avgLoss * (period - 1) + loss) / period;
 
-    rs = avgLoss === 0 ? 100 : avgGain / avgLoss;
-    rsi = 100 - (100 / (1 + rs));
+    rsi = rsiFromAverages(avgGain, avgLoss);
     rsiPoints.push({
       index: i,
       time: candles[i].time,
@@ -973,59 +979,13 @@ function calculateRSI(candles: CandlestickData<Time>[], period = 14): LineData<T
   return res.rsiPoints.map((p) => ({ time: p.time, value: p.value }));
 }
 
-function calculateMACD(candles: CandlestickData<Time>[], fast = 12, slow = 26, signal = 9) {
-  if (!candles || candles.length <= slow + signal) return { macd: [], signal: [], hist: [] };
-  const closes = candles.map((c) => c.close);
-  const kFast = 2 / (fast + 1);
-  const kSlow = 2 / (slow + 1);
-  const kSignal = 2 / (signal + 1);
-
-  let emaFast = closes.slice(0, fast).reduce((a, b) => a + b, 0) / fast;
-  let emaSlow = closes.slice(0, slow).reduce((a, b) => a + b, 0) / slow;
-
-  const macdValues: number[] = [];
-  const times: Time[] = [];
-
-  for (let i = slow; i < candles.length; i++) {
-    emaFast = closes[i] * kFast + emaFast * (1 - kFast);
-    emaSlow = closes[i] * kSlow + emaSlow * (1 - kSlow);
-    const macdVal = emaFast - emaSlow;
-    macdValues.push(macdVal);
-    times.push(candles[i].time);
-  }
-
-  let signalEma = macdValues.slice(0, signal).reduce((a, b) => a + b, 0) / signal;
-  const macdSeries: LineData<Time>[] = [];
-  const signalSeries: LineData<Time>[] = [];
-  const histSeries: HistogramData<Time>[] = [];
-
-  for (let i = signal - 1; i < macdValues.length; i++) {
-    if (i >= signal) {
-      signalEma = macdValues[i] * kSignal + signalEma * (1 - kSignal);
-    }
-    const m = Math.round(macdValues[i] * 100) / 100;
-    const s = Math.round(signalEma * 100) / 100;
-    const h = Math.round((m - s) * 100) / 100;
-    const t = times[i];
-
-    macdSeries.push({ time: t, value: m });
-    signalSeries.push({ time: t, value: s });
-    histSeries.push({
-      time: t,
-      value: h,
-      color: h >= 0 ? 'rgba(16, 185, 129, 0.85)' : 'rgba(239, 68, 68, 0.85)',
-    });
-  }
-
-  return { macd: macdSeries, signal: signalSeries, hist: histSeries };
-}
-
 function calculateMFI(candles: CandlestickData<Time>[], volumes: HistogramData<Time>[], period = 14): LineData<Time>[] {
   if (!candles || candles.length <= period) return [];
   const volMap = new Map<Time, number>();
   volumes.forEach((v) => volMap.set(v.time, v.value));
 
-  const tp = candles.map((c) => (c.high + c.low + c.close) / 3);
+  // Làm tròn để hai phiên cùng giá không bị coi là tăng/giảm vì sai số dấu phẩy động
+  const tp = candles.map((c) => Math.round(((c.high + c.low + c.close) / 3) * 1e6) / 1e6);
   const rmf = tp.map((price, i) => price * (volMap.get(candles[i].time) || 0));
 
   const results: LineData<Time>[] = [];
@@ -1036,7 +996,7 @@ function calculateMFI(candles: CandlestickData<Time>[], volumes: HistogramData<T
       if (tp[j] > tp[j - 1]) posFlow += rmf[j];
       else if (tp[j] < tp[j - 1]) negFlow += rmf[j];
     }
-    const mfi = negFlow === 0 ? 100 : 100 - (100 / (1 + (posFlow / negFlow)));
+    const mfi = rsiFromAverages(posFlow, negFlow); // cùng công thức với RSI; giá đứng yên cả kỳ thì trung tính 50
     results.push({ time: candles[i].time, value: Math.round(mfi * 100) / 100 });
   }
   return results;
@@ -3971,8 +3931,11 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
       const ma144 = ma144Series ? (param.seriesData.get(ma144Series) as any) : undefined;
       const ma233 = ma233Series ? (param.seriesData.get(ma233Series) as any) : undefined;
       if (candle) {
-        const change = candle.close - candle.open;
-        const changePct = candle.open ? (change / candle.open) * 100 : 0;
+        // Thay đổi so với giá đóng cửa nến trước (như bảng giá), không phải so với giá mở cửa
+        const prevBar = param.logical != null && param.logical >= 1 ? (candlestickSeries.dataByIndex(param.logical - 1) as { close?: number } | null) : null;
+        const base = prevBar?.close ?? candle.open;
+        const change = candle.close - base;
+        const changePct = base ? (change / base) * 100 : 0;
         let timeStr = '';
         if (typeof param.time === 'number') {
           timeStr = new Date(param.time * 1000).toLocaleTimeString('vi-VN', {
@@ -4518,10 +4481,12 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
       candlestickSeries.setData(cached.candles);
       volumeSeries.setData(cached.volumes);
       volumeMaSeries?.setData(cached.volMa20 || []);
-      ma8Series?.setData(cached.ma8);
-      ma21Series?.setData(cached.ma21);
-      ma144Series?.setData(cached.ma144);
-      ma233Series?.setData(cached.ma233);
+      // Tính lại theo kiểu EMA/SMA đang chọn: bản đệm có thể được tính lúc còn chọn kiểu kia
+      const [cMa8, cMa21, cMa144, cMa233] = [8, 21, 144, 233].map((n) => calculateMA(cached.candles, n, maType));
+      ma8Series?.setData(cMa8);
+      ma21Series?.setData(cMa21);
+      ma144Series?.setData(cMa144);
+      ma233Series?.setData(cMa233);
       bbUpperSeries?.setData(cached.bbUpper);
       bbLowerSeries?.setData(cached.bbLower);
       const cachedKama = cached.kama3060 || calculateKAMA(cached.candles, 30, 2, 60);
@@ -4539,10 +4504,10 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
       setDataVersion((v) => v + 1);
       setTrendlineProData(cached.proData);
       setLatestMA({
-        ma8: cached.ma8.length > 0 ? cached.ma8[cached.ma8.length - 1]?.value : undefined,
-        ma21: cached.ma21.length > 0 ? cached.ma21[cached.ma21.length - 1]?.value : undefined,
-        ma144: cached.ma144.length > 0 ? cached.ma144[cached.ma144.length - 1]?.value : undefined,
-        ma233: cached.ma233.length > 0 ? cached.ma233[cached.ma233.length - 1]?.value : undefined,
+        ma8: cMa8[cMa8.length - 1]?.value,
+        ma21: cMa21[cMa21.length - 1]?.value,
+        ma144: cMa144[cMa144.length - 1]?.value,
+        ma233: cMa233[cMa233.length - 1]?.value,
         volMa20: cached.volMa20 && cached.volMa20.length > 0 ? cached.volMa20[cached.volMa20.length - 1]?.value : undefined,
       });
 
@@ -4772,7 +4737,7 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
       requestAnimationFrame(() => redrawCanvasRef.current());
       return;
     }
-    const periods = calculateFibonacciPivots(loadedCandlesRef.current, resolution, fiboSettings);
+    const periods = calculateFibonacciPivots(loadedCandlesRef.current, resolution, fiboSettings, !global && !isMarketIndex(selectedSymbol));
     setFiboPeriods(periods);
     requestAnimationFrame(() => redrawCanvasRef.current());
   }, [fiboSettings, dataVersion, resolution, selectedSymbol]);
@@ -5252,7 +5217,7 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
         subChart.timeScale().subscribeVisibleTimeRangeChange(() => renderSubChartCanvas?.());
       }
     } else if (activeSubIndicator === 'macd') {
-      const macdRes = calculateMACD(candles, 12, 26, 9);
+      const macdRes = calculateMACDData(candles, 12, 26, 9);
       if (macdRes.macd.length > 0) {
         const histSeries = subChart.addSeries(HistogramSeries, {
           priceFormat: { type: 'custom', formatter: (v: number) => v.toFixed(2) },
@@ -5278,7 +5243,8 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
         histSeries.setData(macdRes.hist);
         macdLineSeries.setData(macdRes.macd);
         signalLineSeries.setData(macdRes.signal);
-        zeroSeries.setData(macdRes.macd.map((d: LineData<Time>) => ({ time: d.time, value: 0 })));
+        // Đường 0 phủ MỌI nến: hai biểu đồ đồng bộ theo số thứ tự nến, thiếu đoạn đầu là MACD lệch khỏi giá
+        zeroSeries.setData(candles.map((c) => ({ time: c.time, value: 0 })));
 
         const lastMacd = macdRes.macd[macdRes.macd.length - 1]?.value;
         const lastSignal = macdRes.signal[macdRes.signal.length - 1]?.value;
@@ -5326,9 +5292,10 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
           priceFormat: { type: 'custom', formatter: (v: number) => v.toFixed(1) },
         });
 
-        obSeries.setData(mfiData.map((d) => ({ time: d.time, value: 80 })));
-        midSeries.setData(mfiData.map((d) => ({ time: d.time, value: 50 })));
-        osSeries.setData(mfiData.map((d) => ({ time: d.time, value: 20 })));
+        // Các đường mốc phủ mọi nến để khung phụ thẳng hàng với biểu đồ chính
+        obSeries.setData(candles.map((c) => ({ time: c.time, value: 80 })));
+        midSeries.setData(candles.map((c) => ({ time: c.time, value: 50 })));
+        osSeries.setData(candles.map((c) => ({ time: c.time, value: 20 })));
         mfiSeries.setData(mfiData);
 
         const lastMfi = mfiData[mfiData.length - 1]?.value;
@@ -7382,7 +7349,7 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
                     </div>
                     <div className="space-y-0.5 text-[9.5px]">
                       <div className="flex items-between justify-between">
-                        <span className="text-zinc-400">RS vs VNI:</span>
+                        <span className="text-zinc-400">RS vs {global?.benchmark?.label ?? 'VNI'}:</span>
                         <span className="font-bold text-amber-400">
                           {r.rs !== undefined ? r.rs.toFixed(1) : '--'}
                           <span className="text-blue-400 font-normal ml-1">
@@ -7523,11 +7490,21 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
                 <span>H <strong className="text-emerald-400 font-bold">{hoveredData?.high ? hoveredData.high.toFixed(2) : (lastCandleRef.current ? lastCandleRef.current.high.toFixed(2) : priceDisplayK)}</strong></span>
                 <span>L <strong className="text-rose-400 font-bold">{hoveredData?.low ? hoveredData.low.toFixed(2) : (lastCandleRef.current ? lastCandleRef.current.low.toFixed(2) : priceDisplayK)}</strong></span>
                 <span>C <strong className="text-zinc-100 font-bold">{hoveredData?.close ? hoveredData.close.toFixed(2) : (lastCandleRef.current ? lastCandleRef.current.close.toFixed(2) : priceDisplayK)}</strong></span>
-                <span className={`font-bold ${priceColor.colorClass}`}>
-                  {hoveredData?.change ? (
+                <span
+                  className={`font-bold ${
+                    hoveredData?.change === undefined
+                      ? priceColor.colorClass
+                      : hoveredData.change > 0
+                      ? 'text-emerald-400'
+                      : hoveredData.change < 0
+                      ? 'text-rose-400'
+                      : 'text-amber-400'
+                  }`}
+                >
+                  {hoveredData?.change !== undefined ? (
                     `${hoveredData.change >= 0 ? '+' : ''}${hoveredData.change.toFixed(2)} (${hoveredData.changePct?.toFixed(2)}%)`
                   ) : lastCandleRef.current ? (
-                    `${lastCandleRef.current.close >= lastCandleRef.current.open ? '+' : ''}${(lastCandleRef.current.close - lastCandleRef.current.open).toFixed(2)} (${(((lastCandleRef.current.close - lastCandleRef.current.open) / (lastCandleRef.current.open || 1)) * 100).toFixed(2)}%)`
+                    lastBarChangeText(lastCandleRef.current, loadedCandlesRef.current)
                   ) : (
                     `${isPositive ? '+' : ''}${changeK} (${isPositive ? '+' : ''}${changePct}%)`
                   )}
@@ -7702,8 +7679,8 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
                       </span>
                       {fiboPeriods[fiboPeriods.length - 1] && (
                         <>
-                          <span className="text-zinc-300">PP: <strong>{formatPivotPrice(fiboPeriods[fiboPeriods.length - 1].pp)}</strong></span>
-                          <span className="text-teal-300">Biên độ: <strong>{formatPivotPrice(fiboPeriods[fiboPeriods.length - 1].range)}</strong></span>
+                          <span className="text-zinc-300">PP: <strong>{formatPivotPrice(fiboPeriods[fiboPeriods.length - 1].pp, !global && !isMarketIndex(selectedSymbol))}</strong></span>
+                          <span className="text-teal-300">Biên độ: <strong>{formatPivotPrice(fiboPeriods[fiboPeriods.length - 1].range, !global && !isMarketIndex(selectedSymbol))}</strong></span>
                         </>
                       )}
                       <button
@@ -7778,6 +7755,7 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
               mainChart={chartRef.current}
               onClose={() => setActiveSubIndicator('none')}
               selectedSymbol={selectedSymbol}
+              resolution={resolution}
               benchmark={global ? global.benchmark ?? null : undefined}
               initialView={
                 activeSubIndicator === 'rs_line'

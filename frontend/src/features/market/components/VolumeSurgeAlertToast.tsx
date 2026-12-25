@@ -439,7 +439,7 @@ export const VolumeSurgeAlertToast: React.FC = () => {
                 <span>Chế độ kiểm soát phiên giao dịch</span>
               </div>
               <p className="leading-relaxed">
-                • Chỉ phát cảnh báo trong phiên khớp lệnh sàn HOSE/HNX (09:00 - 11:30 & 13:00 - 15:00).<br />
+                • Chỉ phát cảnh báo trong phiên khớp lệnh (09:00 - 11:30 & 13:00 - 15:00).<br />
                 • Tự động tạm ngưng hoàn toàn vào buổi tối, sáng sớm, giờ nghỉ trưa và cuối tuần.<br />
                 • Mỗi mã chỉ báo 1 lần mỗi 60 phút khi giá TĂNG (&ge;+0.5%).
               </p>

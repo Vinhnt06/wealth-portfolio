@@ -188,15 +188,14 @@ async function fetchTodayFromSsi(symbol: string): Promise<CandleItem | null> {
       const board = await getSsiBoard(ex);
       const stock = board.get(symbol);
       if (stock) {
-        const matched = Number(stock.matchedPrice || 0);
-        const ref = Number(stock.refPrice || 0);
-        const price = matched > 0 ? matched : ref;
-        if (price <= 0) return null;
+        const price = Number(stock.matchedPrice || 0);
+        const volume = Number(stock.nmTotalTradedQty || stock.stockVol || 0);
+        // Chưa khớp lệnh nào (ngày nghỉ lễ, mã bị tạm ngừng, trước giờ mở cửa) thì không có nến
+        if (price <= 0 || volume <= 0) return null;
 
         const open = Number(stock.openPrice || 0) || price;
         const high = Number(stock.highest || 0) || price;
         const low = Number(stock.lowest || 0) || price;
-        const volume = Number(stock.nmTotalTradedQty || stock.stockVol || 0);
 
         const todayVnStr = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' });
         const timeSec = Math.floor(new Date(`${todayVnStr}T09:00:00+07:00`).getTime() / 1000);
@@ -331,7 +330,7 @@ export async function GET(request: Request) {
           const vcDateVn = new Date(vcCandle.time * 1000).toLocaleDateString('en-CA', {
             timeZone: 'Asia/Ho_Chi_Minh',
           });
-          if (vcDateVn === todayDateVn && (vcCandle.volume > 0 || vcCandle.close > 0)) {
+          if (vcDateVn === todayDateVn && vcCandle.volume > 0) {
             todayCandle = vcCandle;
           }
         }

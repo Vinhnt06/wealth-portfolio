@@ -69,8 +69,12 @@ const SECTORS_LIST = {
   vin: new Set(['VIC', 'VHM', 'VRE']),
 };
 
-/** Giá trị khớp lệnh trong ngày của một chỉ số sàn (đồng), từ biểu đồ Vietcap; accumulatedValue tính bằng triệu đồng */
-async function fetchIndexValueVnd(vciSymbol: string): Promise<number> {
+/**
+ * Giá trị khớp lệnh phiên gần nhất của một sàn (đồng) kèm ngày của phiên đó, từ biểu đồ Vietcap
+ * (accumulatedValue tính bằng triệu đồng).
+ */
+async function fetchIndexValue(vciSymbol: string): Promise<{ date: string; vnd: number }> {
+  const none = { date: '', vnd: 0 };
   try {
     const res = await fetch('https://trading.vietcap.com.vn/api/chart/OHLCChart/gap-chart', {
       method: 'POST',
@@ -79,13 +83,15 @@ async function fetchIndexValueVnd(vciSymbol: string): Promise<number> {
       signal: AbortSignal.timeout(3500),
       cache: 'no-store',
     });
-    if (!res.ok) return 0;
+    if (!res.ok) return none;
     const data = await res.json();
     const item = Array.isArray(data) ? data[0] : null;
     const last = item?.accumulatedValue?.length ? Number(item.accumulatedValue[item.accumulatedValue.length - 1]) : 0;
-    return last > 0 ? last * 1_000_000 : 0;
+    const sec = Number(item?.t?.[item.t.length - 1] || 0);
+    if (!(last > 0) || !sec) return none;
+    return { date: new Date((sec + 7 * 3600) * 1000).toISOString().slice(0, 10), vnd: last * 1_000_000 };
   } catch {
-    return 0;
+    return none;
   }
 }
 
@@ -93,7 +99,7 @@ async function fetchLiveFromVietcap(): Promise<SessionSectorFlow | null> {
   try {
     const symbols = Array.from(new Set(Object.values(SECTORS_LIST).flatMap((s) => Array.from(s))));
 
-    const [res, hoseVnd, hnxVnd] = await Promise.all([
+    const [res, hose, hnx] = await Promise.all([
       fetch('https://trading.vietcap.com.vn/api/price/symbols/getList', {
         method: 'POST',
         headers: {
@@ -106,15 +112,17 @@ async function fetchLiveFromVietcap(): Promise<SessionSectorFlow | null> {
         signal: AbortSignal.timeout(4000),
         cache: 'no-store',
       }),
-      fetchIndexValueVnd('VNINDEX'),
-      fetchIndexValueVnd('HNXIndex'),
+      fetchIndexValue('VNINDEX'),
+      fetchIndexValue('HNXIndex'),
     ]);
 
     if (!res.ok) return null;
     const list = await res.json();
     if (!Array.isArray(list) || list.length === 0) return null;
     // Không có tổng thị trường thật thì không dựng phiên tạm, để khỏi hiện số ước lượng
-    if (hoseVnd <= 0) return null;
+    if (hose.vnd <= 0) return null;
+    // HNX dừng giao dịch cổ phiếu sau 23/12/2026: chỉ cộng khi cùng phiên với HOSE, không cộng số của phiên cũ
+    const totalVnd = hose.vnd + (hnx.date === hose.date ? hnx.vnd : 0);
 
     let pillarVal = 0;
     const stats: Record<string, number> = {};
@@ -137,7 +145,8 @@ async function fetchLiveFromVietcap(): Promise<SessionSectorFlow | null> {
     }
     if (pillarVal <= 0) return null;
 
-    const dateStr = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' });
+    // Ngày của phiên thật, không phải ngày hôm nay: cuối tuần và ngày lễ bảng giá vẫn trả số của phiên trước
+    const dateStr = hose.date;
     const toB = (v: number) => Number((v / 1e9).toFixed(2));
     const build = (key: string): SectorItemData => ({
       total: toB(stats[key]),
@@ -151,7 +160,7 @@ async function fetchLiveFromVietcap(): Promise<SessionSectorFlow | null> {
     return {
       date: dateStr,
       displayDate: dateStr.slice(2),
-      totalMarket: toB(hoseVnd + hnxVnd),
+      totalMarket: toB(totalVnd),
       pillarTotal: toB(pillarVal),
       bds: build('bds'),
       nh: build('nh'),
@@ -212,7 +221,9 @@ async function fetchLiveFromSsi(): Promise<SessionSectorFlow | null> {
     }
 
     let tradeDateRaw = '';
-    const allStocks = [...(hose.data || []), ...(hnx.data || []), ...(upcom.data || [])];
+    const listedStocks = [...(hose.data || []), ...(hnx.data || [])];
+    const upcomStocks = new Set<unknown>(upcom.data || []);
+    const allStocks = [...listedStocks, ...upcomStocks];
     if (allStocks.length === 0) return null;
 
     for (const s of allStocks) {
@@ -220,7 +231,8 @@ async function fetchLiveFromSsi(): Promise<SessionSectorFlow | null> {
         tradeDateRaw = String(s.tradingDate);
       }
       const val = Number(s.nmTotalTradedValue || 0);
-      totalMarketVal += val;
+      // Tổng thị trường là HOSE + HNX, cùng phạm vi với nguồn Vietcap và lịch sử
+      if (!upcomStocks.has(s)) totalMarketVal += val;
 
       const sym = s.stockSymbol;
       let counted = false;
@@ -295,7 +307,9 @@ export async function GET(req: NextRequest) {
 
     if (shouldFetchLive) {
       const liveSession = await fetchLiveSectorFlow();
-      if (liveSession) {
+      // Phiên đã có trong lịch sử thì chỉ thay khi còn đang giao dịch (lịch sử là số chốt)
+      const closed = liveSession && history.some((h) => h.date === liveSession.date) && !(liveSession.date === todayDateStr && vnHour < 15);
+      if (liveSession && !closed) {
         const existingIdx = history.findIndex((h) => h.date === liveSession.date);
         if (existingIdx !== -1) {
           history[existingIdx] = { ...liveSession, isLive: true };

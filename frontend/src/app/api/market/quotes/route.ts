@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { isMarketTradingSession, isPreMarketResetWindow } from '../../../../features/market/utils/marketHours';
+import { fetchIndexBoard } from '../../../../features/market/utils/indexBoard';
 import { fetchEntradeSnapshot } from '../../../../features/market/utils/entradeSnapshot';
 
 export const runtime = 'nodejs';
@@ -16,8 +17,7 @@ interface IndexMeta {
 const INDEX_CONFIGS: IndexMeta[] = [
   { symbol: 'VNINDEX', name: 'VN-Index', exchange: 'HOSE', vciSymbol: 'VNINDEX' },
   { symbol: 'VN30', name: 'VN30-Index', exchange: 'HOSE', vciSymbol: 'VN30' },
-  { symbol: 'HNX', name: 'HNX-Index', exchange: 'HNX', vciSymbol: 'HNXIndex' },
-  { symbol: 'UPCOM', name: 'UPCOM-Index', exchange: 'UPCOM', vciSymbol: 'UpcomIndex' },
+  { symbol: 'UPCOM', name: 'UPCOM-Index', exchange: 'UPCOM', vciSymbol: 'HNXUpcomIndex' },
 ];
 
 async function fetchVietcapIndex(cfg: IndexMeta): Promise<any | null> {
@@ -119,11 +119,23 @@ async function fetchEntradeIndex(cfg: IndexMeta): Promise<any | null> {
 
 export async function GET() {
   try {
+    const boardJob = fetchIndexBoard();
     const indexes = await Promise.all(
       INDEX_CONFIGS.map(async (cfg) => {
-        const vciData = await fetchVietcapIndex(cfg);
-        if (vciData) return vciData;
-        return fetchEntradeIndex(cfg);
+        const base = (await fetchVietcapIndex(cfg)) ?? (await fetchEntradeIndex(cfg));
+        const row = (await boardJob).get(cfg.symbol);
+        if (!base || !row || base.isPreMarket) return base;
+        const change = row.value - row.refValue;
+        return {
+          ...base,
+          value: Number(row.value.toFixed(2)),
+          change: Number(change.toFixed(2)),
+          percentChange: Number(((change / row.refValue) * 100).toFixed(2)),
+          totalValue: row.totalValue || base.totalValue,
+          advances: row.advances,
+          declines: row.declines,
+          noChanges: row.noChanges,
+        };
       })
     );
 

@@ -1,37 +1,20 @@
 /**
- * Đọc bảng sức mạnh ngành từ kết quả quét (lastMinerviniScan.json → sectorUniverse, vnindexRet3M).
- * Chỉ dùng phía server. Cache theo thời điểm sửa file để không parse lại mỗi request.
+ * Bảng sức mạnh ngành từ bản quét toàn thị trường mới nhất (sectorUniverse, vnindexRet3M).
+ * Chỉ dùng phía server. Nhớ kết quả theo từng bản quét để không tính lại mỗi yêu cầu.
  */
-import fs from 'fs';
-import path from 'path';
-import { computeSectorStrength, SectorReturnRow, SectorStrengthRow } from './sectorStrength';
+import { computeSectorStrength, SectorStrengthRow } from './sectorStrength';
+import { loadLatestScan } from './marketScan';
 import { ICB_20_SECTORS } from '../data/sectorMapping';
 
-let cache: { key: string; table: SectorStrengthRow[] } | null = null;
-
-function scanFilePath(): string | null {
-  for (const p of [
-    path.resolve(process.cwd(), 'src/features/market/data/lastMinerviniScan.json'),
-    path.resolve(process.cwd(), 'frontend/src/features/market/data/lastMinerviniScan.json'),
-  ]) {
-    if (fs.existsSync(p)) return p;
-  }
-  return null;
-}
+let cache: { scan: object; table: SectorStrengthRow[] } | null = null;
 
 export function getSectorStrengthTable(): SectorStrengthRow[] {
-  const file = scanFilePath();
-  if (!file) return [];
-  try {
-    const key = `${file}:${fs.statSync(file).mtimeMs}`;
-    if (cache?.key === key) return cache.table;
-    const parsed = JSON.parse(fs.readFileSync(file, 'utf8'));
-    const rows: SectorReturnRow[] = Array.isArray(parsed.sectorUniverse) ? parsed.sectorUniverse : [];
-    const indexRet = typeof parsed.vnindexRet3M === 'number' ? parsed.vnindexRet3M : null;
-    const table = rows.length > 0 ? computeSectorStrength(rows, indexRet, ICB_20_SECTORS) : [];
-    cache = { key, table };
-    return table;
-  } catch {
-    return [];
-  }
+  const scan = loadLatestScan();
+  if (!scan) return [];
+  if (cache?.scan === scan) return cache.table;
+  const rows = Array.isArray(scan.sectorUniverse) ? scan.sectorUniverse : [];
+  const indexRet = typeof scan.vnindexRet3M === 'number' ? scan.vnindexRet3M : null;
+  const table = rows.length > 0 ? computeSectorStrength(rows, indexRet, ICB_20_SECTORS) : [];
+  cache = { scan, table };
+  return table;
 }

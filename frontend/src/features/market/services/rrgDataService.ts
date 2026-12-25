@@ -56,9 +56,9 @@ async function fetchEntradeCandlesOnce(symbol: string, isIndex: boolean, resolut
 
 /**
  * Chỉ số ngành CÂN BẰNG TỶ TRỌNG, nối chuỗi theo lợi suất từng phiên (chain-linked):
- * level(t) = level(t-1) × (1 + trung bình lợi suất phiên t của các mã có giá cả 2 phiên).
+ * level(t) = level(t-1) × (1 + trung bình lợi suất của các mã có giá ở phiên t, so với giá đóng cửa gần nhất của chính mã đó).
  * Không chuẩn hoá theo giá phiên đầu tiên của từng mã — cách cũ làm chỉ số ngành nhảy bậc khi một mã
- * bắt đầu/ngừng có dữ liệu (mới niêm yết, tạm ngừng giao dịch).
+ * bắt đầu/ngừng có dữ liệu. Mã nghỉ vài phiên (tạm ngừng, chuyển sàn) thì phần tăng giảm dồn vào phiên giao dịch lại.
  */
 function buildEqualWeightIndex(members: CandlePoint[][], dateList: string[]): CandlePoint[] {
   const maps = members.map((candles) => {
@@ -68,25 +68,47 @@ function buildEqualWeightIndex(members: CandlePoint[][], dateList: string[]): Ca
     });
     return m;
   });
+  const lastClose: (number | undefined)[] = maps.map(() => undefined);
   const out: CandlePoint[] = [];
   let level = 100;
-  let prevDate: string | null = null;
   for (const d of dateList) {
-    const hasAny = maps.some((m) => m.has(d));
-    if (!hasAny) continue;
-    if (prevDate !== null) {
-      const rets: number[] = [];
-      for (const m of maps) {
-        const p0 = m.get(prevDate);
-        const p1 = m.get(d);
-        if (p0 && p1) rets.push(p1 / p0 - 1);
+    let sum = 0;
+    let count = 0;
+    let hasAny = false;
+    maps.forEach((m, k) => {
+      const close = m.get(d);
+      if (!close) return;
+      hasAny = true;
+      const prev = lastClose[k];
+      if (prev) {
+        sum += close / prev - 1;
+        count++;
       }
-      if (rets.length > 0) level *= 1 + rets.reduce((a, b) => a + b, 0) / rets.length;
-    }
+      lastClose[k] = close;
+    });
+    if (!hasAny) continue;
+    if (count > 0) level *= 1 + sum / count;
     out.push({ date: d, close: level });
-    prevDate = d;
   }
   return out;
+}
+
+/**
+ * Hiệu suất (%) chênh so với chỉ số trong `lookback` kỳ gần nhất, so cùng ngày: mã nghỉ vài phiên có ít nến hơn
+ * chỉ số nên đếm số nến sẽ lấy nhầm mốc xa hơn. Trả 0 khi chưa đủ dữ liệu.
+ */
+function relativePerf(points: CandlePoint[], bench: CandlePoint[], lookback: number): number {
+  if (points.length === 0 || bench.length <= lookback) return 0;
+  const base = bench[bench.length - 1 - lookback];
+  let past: number | undefined;
+  for (const p of points) {
+    if (p.date > base.date) break;
+    past = p.close;
+  }
+  const last = points[points.length - 1].close;
+  const benchLast = bench[bench.length - 1].close;
+  if (!past || !(base.close > 0)) return 0;
+  return Number(((last / past - benchLast / base.close) * 100).toFixed(2));
 }
 
 /**
@@ -171,18 +193,7 @@ export async function getLiveRRGDataset(
         const changePercent = Number((((lastClose - prevClose) / prevClose) * 100).toFixed(2));
 
         const lookbackPeriods = timeframe === '1W' ? 13 : 63;
-        let relativePerf3M = 0;
-        if (stockCandles.length > lookbackPeriods && benchCandles.length > lookbackPeriods) {
-          const sLast = stockCandles[stockCandles.length - 1].close;
-          const sPast = stockCandles[stockCandles.length - 1 - lookbackPeriods].close;
-          const bLast = benchCandles[benchCandles.length - 1].close;
-          const bPast = benchCandles[benchCandles.length - 1 - lookbackPeriods].close;
-          if (sPast > 0 && bPast > 0) {
-            const sReturn = ((sLast - sPast) / sPast) * 100;
-            const bReturn = ((bLast - bPast) / bPast) * 100;
-            relativePerf3M = Number((sReturn - bReturn).toFixed(2));
-          }
-        }
+        const relativePerf3M = relativePerf(stockCandles, benchCandles, lookbackPeriods);
 
         sectorsData.push({
           id: sym,
@@ -299,18 +310,7 @@ export async function getLiveRRGDataset(
 
       // Hiệu suất tương đối 3 tháng (13 tuần / 63 phiên) so với VNINDEX
       const lookbackPeriods = timeframe === '1W' ? 13 : 63;
-      let relativePerf3M = 0;
-      if (sectorPrices.length > lookbackPeriods && benchCandles.length > lookbackPeriods) {
-        const sLast = sectorPrices[sectorPrices.length - 1].close;
-        const sPast = sectorPrices[sectorPrices.length - 1 - lookbackPeriods].close;
-        const bLast = benchCandles[benchCandles.length - 1].close;
-        const bPast = benchCandles[benchCandles.length - 1 - lookbackPeriods].close;
-        if (sPast > 0 && bPast > 0) {
-          const sReturn = ((sLast - sPast) / sPast) * 100;
-          const bReturn = ((bLast - bPast) / bPast) * 100;
-          relativePerf3M = Number((sReturn - bReturn).toFixed(2));
-        }
-      }
+      const relativePerf3M = relativePerf(sectorPrices, benchCandles, lookbackPeriods);
 
       sectorsData.push({
         id: config.id,

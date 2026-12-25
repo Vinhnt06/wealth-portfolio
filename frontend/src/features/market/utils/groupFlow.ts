@@ -14,6 +14,8 @@
  * Giao diện chỉ hiện kết luận; ngưỡng nằm ở đây.
  */
 
+import { projectDayVolume } from './sessionVolume';
+
 export type CapTier = 'LARGE' | 'MID' | 'SMALL';
 
 /** Vốn hóa, tỷ đồng */
@@ -27,8 +29,8 @@ export const capTierOf = (capT: number): CapTier => (capT >= CAP_LARGE_T ? 'LARG
 
 /** Nhóm ít hơn số mã này thì không đủ đại diện */
 const MIN_MEMBERS = 3;
-/** Phiên mới mở dưới mức này thì số liệu còn quá sớm để kết luận */
-const EARLY_PROGRESS = 0.2;
+/** Khối lượng cả phiên thường khớp chưa tới mức này (khoảng 9:50) thì còn quá sớm để kết luận */
+const EARLY_SHARE = 0.14;
 const SURGE_RVOL = 1.3;
 
 export type GroupStatus = 'STRONG_IN' | 'IN' | 'WEAK_UP' | 'MIXED' | 'WEAK_DOWN' | 'OUT' | 'STRONG_OUT' | 'WAIT';
@@ -131,15 +133,16 @@ function classify(g: { changePct: number; up: number; n: number; netFlowPct: num
 }
 
 /**
- * @param progress phần phiên đã qua, 0–1 (1 khi đã đóng cửa). Dùng để quy đổi GTGD cả phiên.
+ * @param share phần khối lượng cả phiên thường đã khớp tới lúc này, 0–1 (1 khi đã đóng cửa), xem sessionVolume.ts.
  * @param inSession đang trong giờ giao dịch
  */
-export function buildGroupFlow(stocks: GroupStockInput[], progress: number, inSession: boolean): { groups: GroupFlow[]; universe: number } {
-  const p = Math.max(0.05, Math.min(1, progress));
-  const early = inSession && p < EARLY_PROGRESS;
+export function buildGroupFlow(stocks: GroupStockInput[], share: number, inSession: boolean): { groups: GroupFlow[]; universe: number } {
+  const early = inSession && share < EARLY_SHARE;
+  // Mã không có lệnh nào trong khi thị trường đã khớp (tạm ngừng giao dịch, chờ chuyển sàn) thì không tính vào nhóm
+  const marketTraded = stocks.some((s) => s.liveVol > 0);
 
   const rows: Row[] = stocks
-    .filter((s) => s.price > 0 && s.mktCapT > 0)
+    .filter((s) => s.price > 0 && s.mktCapT > 0 && (!marketTraded || s.liveVol > 0))
     .map((s) => {
       const valueB = (s.liveVol * s.price) / 1e9;
       const normalB = s.avgVal20B > 0 ? s.avgVal20B : (s.avgVol20 * s.price) / 1e9;
@@ -148,7 +151,7 @@ export function buildGroupFlow(stocks: GroupStockInput[], progress: number, inSe
         sector: s.sector || 'Khác',
         changePct: s.changePct,
         valueB: r1(valueB),
-        rVol: normalB > 0 ? Math.round(((valueB / p) / normalB) * 100) / 100 : 0,
+        rVol: normalB > 0 ? Math.round((projectDayVolume(valueB, normalB, share) / normalB) * 100) / 100 : 0,
         capT: s.mktCapT,
         tier: capTierOf(s.mktCapT),
         normalB,
@@ -169,7 +172,7 @@ export function buildGroupFlow(stocks: GroupStockInput[], progress: number, inSe
     const up = list.filter((r) => r.changePct > 0).length;
     const down = list.filter((r) => r.changePct < 0).length;
     const netFlowPct = valueB > 0 ? (netFlowB / valueB) * 100 : 0;
-    const flowRatio = normalB > 0 ? valueB / p / normalB : 0;
+    const flowRatio = normalB > 0 ? projectDayVolume(valueB, normalB, share) / normalB : 0;
     const dir = netFlowB >= 0 ? 1 : -1;
     const leaders = list.filter((r) => Math.sign(r.changePct) === dir).sort((a, b) => b.valueB - a.valueB).slice(0, 3);
     const shareNow = totalNow > 0 ? valueB / totalNow : 0;
