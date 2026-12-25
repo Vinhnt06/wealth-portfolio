@@ -1559,23 +1559,10 @@
     "currentPrice": 62.4,
     "calculatedDate": "2026-12-25"
   },
-  "DXG": {
-    "symbol": "DXG",
-    "rsRating": 35,
-    "rank": 121,
-    "totalStocks": 185,
-    "rawScore": -0.218,
-    "q1Perf": -9.8,
-    "q2Perf": -26.1,
-    "q3Perf": -24.3,
-    "q4Perf": -39.2,
-    "currentPrice": 9.2,
-    "calculatedDate": "2026-12-25"
-  },
   "OIL": {
     "symbol": "OIL",
     "rsRating": 35,
-    "rank": 122,
+    "rank": 121,
     "totalStocks": 185,
     "rawScore": -0.218,
     "q1Perf": -25.7,
@@ -1583,6 +1570,19 @@
     "q3Perf": -32.4,
     "q4Perf": -3.9,
     "currentPrice": 10.1,
+    "calculatedDate": "2026-12-25"
+  },
+  "DXG": {
+    "symbol": "DXG",
+    "rsRating": 35,
+    "rank": 122,
+    "totalStocks": 185,
+    "rawScore": -0.218,
+    "q1Perf": -9.8,
+    "q2Perf": -26.1,
+    "q3Perf": -24.3,
+    "q4Perf": -39.2,
+    "currentPrice": 9.2,
     "calculatedDate": "2026-12-25"
   },
   "DPG": {
@@ -2092,23 +2092,10 @@
     "currentPrice": 12.8,
     "calculatedDate": "2026-12-25"
   },
-  "PDR": {
-    "symbol": "PDR",
-    "rsRating": 13,
-    "rank": 162,
-    "totalStocks": 185,
-    "rawScore": -0.318,
-    "q1Perf": -16.8,
-    "q2Perf": -36.1,
-    "q3Perf": -38.8,
-    "q4Perf": -50.7,
-    "currentPrice": 9.4,
-    "calculatedDate": "2026-12-25"
-  },
   "VFS": {
     "symbol": "VFS",
     "rsRating": 13,
-    "rank": 163,
+    "rank": 162,
     "totalStocks": 185,
     "rawScore": -0.318,
     "q1Perf": -24,
@@ -2116,6 +2103,19 @@
     "q3Perf": -39.9,
     "q4Perf": -45,
     "currentPrice": 7.6,
+    "calculatedDate": "2026-12-25"
+  },
+  "PDR": {
+    "symbol": "PDR",
+    "rsRating": 13,
+    "rank": 163,
+    "totalStocks": 185,
+    "rawScore": -0.318,
+    "q1Perf": -16.8,
+    "q2Perf": -36.1,
+    "q3Perf": -38.8,
+    "q4Perf": -50.7,
+    "currentPrice": 9.4,
     "calculatedDate": "2026-12-25"
   },
   "GEL": {
