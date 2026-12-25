@@ -65,6 +65,11 @@ export function isMarketIndex(symbol?: string | null): boolean {
   return s === 'VNINDEX' || s === 'VN30' || s === 'HNX' || s === 'HNX30' || s === 'UPCOM' || s === 'VNI';
 }
 
+/** Mã có sổ lệnh và khớp lệnh từng lệnh: cổ phiếu 3 ký tự, đúng luật của /api/market/orderbook và /trades. Chỉ số thì không có. */
+export function hasOrderBook(symbol?: string | null): boolean {
+  return !!symbol && /^[A-Z0-9]{3}$/.test(symbol) && !isMarketIndex(symbol);
+}
+
 export function getMarketIndexMeta(symbol?: string | null): MarketIndexMeta | undefined {
   if (!symbol) return undefined;
   const s = symbol.toUpperCase().replace(/[-_\s]/g, '');

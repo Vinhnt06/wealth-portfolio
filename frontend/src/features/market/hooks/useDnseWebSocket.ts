@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { useMarketStore } from '../store/marketStore';
 import { isDnseQuoteFresh, isDnseTradeFresh, registerDnseSymbols, setDnseFocus } from '../services/dnseStream';
 import { vnDateOf } from '../utils/tradeSession';
+import { hasOrderBook } from '../constants/marketIndexes';
 
 const DEFAULT_SYMBOLS = [
   // Ngân hàng & Tài chính
@@ -39,7 +40,7 @@ async function executeStreamCycle() {
   if (streamCycleRunning) return;
   const state = useMarketStore.getState();
   const symbol = state.selectedSymbol;
-  if (!symbol) return;
+  if (!hasOrderBook(symbol)) return;
 
   // Giảm tải khi người dùng đang chuyển sang tab khác
   if (typeof document !== 'undefined' && document.hidden) {
@@ -193,7 +194,7 @@ export function useDnseWebSocket(symbols: string[] = DEFAULT_SYMBOLS) {
 
   // Giá trực tiếp DNSE qua máy chủ (/api/market/stream), một luồng dùng chung cho cả trang
   useEffect(() => registerDnseSymbols(symbols), [symbols]);
-  useEffect(() => setDnseFocus(selectedSymbol || ''), [selectedSymbol]);
+  useEffect(() => setDnseFocus(hasOrderBook(selectedSymbol) ? selectedSymbol : ''), [selectedSymbol]);
 
   // Chu kỳ lấy định kỳ (sổ lệnh, khớp lệnh) làm nền và dự phòng; không nạp sẵn dữ liệu giả vào store
   useEffect(() => {
