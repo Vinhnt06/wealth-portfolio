@@ -3,23 +3,21 @@
  * Mỗi phần lỗi riêng thì các phần khác vẫn chạy; tin gửi hỏng được trả lại để lượt sau gửi tiếp.
  */
 import { loadJournal } from '../journal/data/journalRepo';
-import type { Candle } from '../journal/hooks/useMarketData';
 import { buildLedger } from '../journal/utils/ledger';
-import { buildPositions, type Position } from '../journal/utils/positions';
+import type { Position } from '../journal/utils/positions';
 import { isScanStale, loadLatestScan, refreshScan } from '../market/utils/marketScan';
-import { fetchLiveFromVietcap, loadBaselines, type RawLiveStock, type StockBaseline } from '../market/utils/liveBoard';
-import { fetchOhlc } from '../market/utils/ohlcSource';
+import { fetchLiveFromVietcap, loadBaselines, type RawLiveStock } from '../market/utils/liveBoard';
 import { vnClock } from '../market/utils/sessionVolume';
+import { boardMap, findSurges, liveToday, loadPositions } from './data';
+import { MENU_KEYBOARD, surgeLine } from './menu';
 import {
-  dayMonth, eventItems, freshNews, heldItems, isClosedScan, isMarketSurge, MINERVINI_KEY, minerviniLines, money, pct, price, surgeRatio, tradeItems, vnDate,
-  type AlertItem, type CompanyEvent, type Live, type NewsItem,
+  dayMonth, eventItems, freshNews, heldItems, isClosedScan, MINERVINI_KEY, minerviniLines, money, pct, price, tradeItems, vnDate,
+  type AlertItem, type CompanyEvent, type NewsItem,
 } from './rules';
 import { claimKeys, linkChat, openSession, releaseKeys } from './store';
-import { esc, findFirstStart, hasTelegram, sendMessage } from './telegram';
+import { botId, esc, findFirstStart, hasTelegram, sendMessage, setupMenu } from './telegram';
 
 const APP_URL = 'https://yourfin-vn.vercel.app';
-const CANDLE_DAYS = 800;
-const CANDLE_TTL_MS = 10 * 60_000;
 const RECAP_MINUTE = 15 * 60 + 5;
 const SESSION_END = 15 * 60 + 15;
 /** Sau mốc này mới quét lại nếu chưa có bản chốt phiên; mỗi nửa giờ một lần, tối đa 4 lần */
@@ -31,42 +29,6 @@ const MAX_NEWS_SHOWN = 5;
 export type RunResult =
   | { status: 'unauthorized' | 'busy' | 'no-token' | 'waiting-for-start' | 'linked' }
   | { status: 'ok'; sent: number; errors: string[] };
-
-type DailyBar = Candle & { volume: number };
-const candleCache = new Map<string, { at: number; bars: DailyBar[] }>();
-
-async function dailyBars(symbol: string, nowMs: number): Promise<DailyBar[]> {
-  const hit = candleCache.get(symbol);
-  if (hit && nowMs - hit.at < CANDLE_TTL_MS) return hit.bars;
-  const to = Math.floor(nowMs / 1000);
-  const d = await fetchOhlc({ kind: 'stock', symbol, from: to - CANDLE_DAYS * 86400, to, resolution: '1D' });
-  if (!d?.t.length) return hit?.bars ?? [];
-  const bars = d.t.map((t, i) => {
-    const date = vnDate(t * 1000);
-    return { date, time: date, open: d.o[i], high: d.h[i], low: d.l[i], close: d.c[i], volume: d.v[i] || 0 };
-  });
-  candleCache.set(symbol, { at: nowMs, bars });
-  return bars;
-}
-
-/** Chỉ nhận mã đã khớp lệnh trong chính phiên hôm nay: ngày nghỉ lễ và đầu phiên, bảng giá còn giữ số của phiên trước */
-function liveToday(s: RawLiveStock | undefined, today: string): Live | null {
-  if (!s || s.liveVol <= 0 || !s.eventAt || vnDate(s.eventAt) !== today) return null;
-  const k = (v?: number) => (v && v > 0 ? v : s.livePrice) / 1000;
-  return { price: s.livePrice / 1000, open: k(s.open), high: k(s.high), low: k(s.low), volume: s.liveVol, changePct: s.changePct };
-}
-
-function withLive(bars: DailyBar[], live: Live, today: string): DailyBar[] {
-  const past = bars.filter((b) => b.date < today);
-  return [...past, { date: today, time: today, open: live.open, high: Math.max(live.high, live.price), low: Math.min(live.low, live.price), close: live.price, volume: live.volume }];
-}
-
-const average20 = (bars: DailyBar[], today: string) => {
-  const v = bars.filter((b) => b.date < today).slice(-20).map((b) => b.volume);
-  return v.length === 20 ? v.reduce((a, b) => a + b, 0) / 20 : 0;
-};
-
-const boardMap = (list: RawLiveStock[] | null) => new Map((list ?? []).map((s) => [s.symbol, s]));
 
 async function vndirect<T>(path: string): Promise<T[]> {
   const res = await fetch(`https://api-finfo.vndirect.com.vn/v4/${path}`, {
@@ -144,9 +106,9 @@ export async function runAlerts(secret: string, nowMs = Date.now()): Promise<Run
     }
   };
   /** Gửi một tin; hỏng thì trả các khoá lại và vẫn gửi tiếp các tin sau, vì chúng cũng đã giữ chỗ */
-  const deliver = async (keys: string[], html: string, button?: { text: string; url: string }) => {
+  const deliver = async (keys: string[], html: string, button?: { text: string; url: string }, keyboard?: object) => {
     try {
-      await sendMessage(chatId, html, button);
+      await sendMessage(chatId, html, button, keyboard);
       sent++;
     } catch (e) {
       errors.push((e as Error).message);
@@ -158,6 +120,18 @@ export async function runAlerts(secret: string, nowMs = Date.now()): Promise<Run
     const fresh = new Set(await claimKeys(secret, items.flatMap((i) => i.keys)));
     return items.filter((i) => i.keys.some((k) => fresh.has(k)));
   };
+
+  await part('menu', async () => {
+    const key = `menu:1:${botId()}`;
+    if (!(await claimKeys(secret, [key])).length) return;
+    try {
+      await setupMenu(`${APP_URL}/api/telegram/webhook`, secret);
+    } catch (e) {
+      await releaseKeys(secret, [key]);
+      throw e;
+    }
+    await deliver([key], '📋 <b>Đã bật menu</b>\nBấm nút bên dưới hoặc gõ: <b>lọc</b>, <b>giữ</b>, <b>nổ vol</b>.', undefined, MENU_KEYBOARD);
+  });
 
   const { trades, plans, moves } = await loadJournal();
   const ledger = buildLedger(trades, today);
@@ -176,19 +150,7 @@ export async function runAlerts(secret: string, nowMs = Date.now()): Promise<Run
     if (board.size === 0) errors.push('bảng giá: không lấy được');
 
     const positionsFrom = async (from: Map<string, RawLiveStock>) => {
-      const lives = new Map<string, Live>();
-      const prices: Record<string, DailyBar[]> = {};
-      const averages = new Map<string, number>();
-      await Promise.all(
-        held.map(async (s) => {
-          const bars = await dailyBars(s, nowMs);
-          const live = liveToday(from.get(s), today);
-          if (live) lives.set(s, live);
-          averages.set(s, average20(bars, today));
-          prices[s] = live ? withLive(bars, live, today) : bars;
-        })
-      );
-      const positions = buildPositions(ledger.open, { prices, vni: [], meta: {}, market: null, loading: false }, plans, moves, 0);
+      const { positions, lives, averages } = await loadPositions(ledger.open, from, plans, moves, nowMs);
       const items = positions.flatMap((p) => {
         const live = lives.get(p.symbol);
         return live ? heldItems(p, live, averages.get(p.symbol) ?? 0, nowMs) : [];
@@ -227,22 +189,12 @@ export async function runAlerts(secret: string, nowMs = Date.now()): Promise<Run
     }
 
     await part('nổ vol thị trường', async () => {
-      const hits: { base: StockBaseline; live: Live; ratio: number; keys: string[] }[] = [];
-      for (const [symbol, base] of baselines) {
-        const live = held.includes(symbol) ? null : liveToday(board.get(symbol), today);
-        const ratio = live && surgeRatio(live.volume, base.avgVol20, nowMs);
-        if (!live || !ratio || !isMarketSurge(ratio, live.changePct, base.avgVol20)) continue;
-        const past = (await dailyBars(symbol, nowMs)).filter((b) => b.date < today).slice(-20);
-        if (past.length === 20 && live.price > Math.max(...past.map((b) => b.high))) hits.push({ base, live, ratio, keys: [`surge:${symbol}:${today}`] });
-      }
+      const hits = (await findSurges(baselines, board, held, nowMs)).map((h) => ({ ...h, keys: [`surge:${h.base.symbol}:${today}`] }));
       const fresh = new Set(await claimKeys(secret, hits.flatMap((h) => h.keys)));
-      const news = hits.filter((h) => fresh.has(h.keys[0])).sort((a, b) => b.ratio - a.ratio);
+      const news = hits.filter((h) => fresh.has(h.keys[0]));
       if (!news.length) return;
       const stage2 = new Set(loadLatestScan()?.data.filter((r) => r.isStage2).map((r) => r.symbol));
-      const lines = news.slice(0, MAX_SURGES_SHOWN).map(
-        ({ base, live, ratio }) =>
-          `<b>${esc(base.symbol)}</b> ${price(live.price)} (${pct(live.changePct)}) · vol gấp ${ratio.toLocaleString('vi-VN', { maximumFractionDigits: 1 })} lần · ${esc(base.sector)}${stage2.has(base.symbol) ? ' · ✅ Minervini 8/8' : ''}`
-      );
+      const lines = news.slice(0, MAX_SURGES_SHOWN).map((h) => surgeLine(h, stage2));
       if (news.length > MAX_SURGES_SHOWN) lines.push(`và ${news.length - MAX_SURGES_SHOWN} mã khác: ${esc(news.slice(MAX_SURGES_SHOWN).map((h) => h.base.symbol).join(', '))}`);
       await deliver(
         news.flatMap((h) => h.keys),

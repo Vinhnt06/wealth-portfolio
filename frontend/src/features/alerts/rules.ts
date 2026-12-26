@@ -213,3 +213,14 @@ export function minerviniLines(qualified: ScanRow[], added: Set<string>, held: s
   if (qualified.length > MAX_QUALIFIED_SHOWN) lines.push(`và ${qualified.length - MAX_QUALIFIED_SHOWN} mã khác`);
   return lines.length ? lines : ['Phiên này không có mã nào đạt đủ 8/8.'];
 }
+
+export type Command = 'scan' | 'held' | 'surge' | 'help';
+
+/** Nhận cả lệnh (/loc), nút bấm và chữ gõ tay có hoặc không dấu */
+export function parseCommand(text: string): Command {
+  const t = text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
+  if (/\b(vol|novol)\b/.test(t)) return 'surge';
+  if (/\b(loc|minervini)\b/.test(t)) return 'scan';
+  if (/\b(giu|cam|danh muc)\b/.test(t)) return 'held';
+  return 'help';
+}
