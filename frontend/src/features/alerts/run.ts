@@ -6,11 +6,12 @@ import { loadJournal } from '../journal/data/journalRepo';
 import type { Candle } from '../journal/hooks/useMarketData';
 import { buildLedger } from '../journal/utils/ledger';
 import { buildPositions, type Position } from '../journal/utils/positions';
+import { isScanStale, loadLatestScan, refreshScan } from '../market/utils/marketScan';
 import { fetchLiveFromVietcap, loadBaselines, type RawLiveStock, type StockBaseline } from '../market/utils/liveBoard';
 import { fetchOhlc } from '../market/utils/ohlcSource';
 import { vnClock } from '../market/utils/sessionVolume';
 import {
-  dayMonth, eventItems, freshNews, heldItems, isMarketSurge, money, pct, price, surgeRatio, tradeItems, vnDate,
+  dayMonth, eventItems, freshNews, heldItems, isClosedScan, isMarketSurge, MINERVINI_KEY, minerviniLines, money, pct, price, surgeRatio, tradeItems, vnDate,
   type AlertItem, type CompanyEvent, type Live, type NewsItem,
 } from './rules';
 import { claimKeys, linkChat, openSession, releaseKeys } from './store';
@@ -21,6 +22,9 @@ const CANDLE_DAYS = 800;
 const CANDLE_TTL_MS = 10 * 60_000;
 const RECAP_MINUTE = 15 * 60 + 5;
 const SESSION_END = 15 * 60 + 15;
+/** Sau mốc này mới quét lại nếu chưa có bản chốt phiên; mỗi nửa giờ một lần, tối đa 4 lần */
+const SCAN_MINUTE = 15 * 60 + 10;
+const SCAN_TRIES = 4;
 const MAX_SURGES_SHOWN = 6;
 const MAX_NEWS_SHOWN = 5;
 
@@ -122,6 +126,7 @@ export async function runAlerts(secret: string, nowMs = Date.now()): Promise<Run
         '• Bạn ghi lệnh mới vào nhật ký',
         '• Mã đang giữ chạm cắt lỗ, mục tiêu, nổ vol, chạy mạnh hoặc có sự kiện, tin mới',
         '• Có mã nổ vol và vượt đỉnh 20 phiên',
+        '• Sau phiên: danh sách mã đạt đủ 8/8 tiêu chí Minervini',
       ].join('\n')
     );
     return { status: 'linked' };
@@ -233,9 +238,10 @@ export async function runAlerts(secret: string, nowMs = Date.now()): Promise<Run
       const fresh = new Set(await claimKeys(secret, hits.flatMap((h) => h.keys)));
       const news = hits.filter((h) => fresh.has(h.keys[0])).sort((a, b) => b.ratio - a.ratio);
       if (!news.length) return;
+      const stage2 = new Set(loadLatestScan()?.data.filter((r) => r.isStage2).map((r) => r.symbol));
       const lines = news.slice(0, MAX_SURGES_SHOWN).map(
         ({ base, live, ratio }) =>
-          `<b>${esc(base.symbol)}</b> ${price(live.price)} (${pct(live.changePct)}) · vol gấp ${ratio.toLocaleString('vi-VN', { maximumFractionDigits: 1 })} lần · ${esc(base.sector)}`
+          `<b>${esc(base.symbol)}</b> ${price(live.price)} (${pct(live.changePct)}) · vol gấp ${ratio.toLocaleString('vi-VN', { maximumFractionDigits: 1 })} lần · ${esc(base.sector)}${stage2.has(base.symbol) ? ' · ✅ Minervini 8/8' : ''}`
       );
       if (news.length > MAX_SURGES_SHOWN) lines.push(`và ${news.length - MAX_SURGES_SHOWN} mã khác: ${esc(news.slice(MAX_SURGES_SHOWN).map((h) => h.base.symbol).join(', '))}`);
       await deliver(
@@ -263,6 +269,31 @@ export async function runAlerts(secret: string, nowMs = Date.now()): Promise<Run
         const lines = news.slice(0, MAX_NEWS_SHOWN).map((n) => (n.url.startsWith('https://') ? `• <a href="${esc(n.url)}">${esc(n.title)}</a>` : `• ${esc(n.title)}`));
         await deliver(keys, [`📰 <b>${esc(symbol)} có tin mới</b>`, ...lines].join('\n'));
       }
+    });
+  }
+
+  // Đặt cuối vì có thể phải quét lại cả thị trường (hàng chục giây)
+  if (minutes % 15 === 0 || minutes === SCAN_MINUTE) {
+    await part('Minervini', async () => {
+      let scan = loadLatestScan();
+      if (isWeekday && minutes >= SCAN_MINUTE && isScanStale(scan, nowMs)) {
+        const attempt = Math.floor((minutes - SCAN_MINUTE) / 30);
+        if (attempt < SCAN_TRIES && (await claimKeys(secret, [`mmscan:${today}:${attempt}`])).length) scan = (await refreshScan()) ?? scan;
+      }
+      if (!scan || !isClosedScan(scan.dataDate, scan.scannedAt)) return;
+      const dayKey = `mm:${scan.dataDate}`;
+      if (!(await claimKeys(secret, [dayKey])).length) return;
+      // Trả khoá của mã đã rời danh sách để lần vào lại vẫn được đánh dấu là mới
+      const qualified = scan.data.filter((r) => r.isStage2);
+      const out = scan.data.filter((r) => !r.isStage2).map((r) => MINERVINI_KEY(r.symbol));
+      if (out.length) await releaseKeys(secret, out);
+      const fresh = await claimKeys(secret, qualified.map((r) => MINERVINI_KEY(r.symbol)));
+      const added = new Set(qualified.filter((r) => fresh.includes(MINERVINI_KEY(r.symbol))).map((r) => r.symbol));
+      await deliver(
+        [dayKey, ...fresh],
+        [`✅ <b>Đạt chuẩn Minervini 8/8 · ${dayMonth(scan.dataDate)}</b> (${qualified.length} mã)`, ...minerviniLines(qualified, added, held)].join('\n'),
+        { text: 'Mở bộ lọc', url: `${APP_URL}/market?tab=screener` }
+      );
     });
   }
 

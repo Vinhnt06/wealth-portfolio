@@ -182,3 +182,34 @@ export function freshNews(news: NewsItem[], linkedAt: string, nowMs: number): (N
     .map((n) => ({ ...n, key: `news:${n.symbol}:${n.date}:${n.title.trim().slice(0, 160)}` }))
     .filter((n) => !seen.has(n.key) && seen.add(n.key));
 }
+
+export interface ScanRow {
+  symbol: string;
+  sector: string;
+  /** Đồng */
+  price: number;
+  changePct: number;
+  rsRating: number;
+  isStage2: boolean;
+}
+
+export const MINERVINI_KEY = (symbol: string) => `mm8:${symbol}`;
+const MAX_QUALIFIED_SHOWN = 30;
+
+/** Bản quét chỉ được nhắn khi đã chốt phiên: quét từ 15:00 của chính ngày dữ liệu trở đi */
+export const isClosedScan = (dataDate: string | undefined, scannedAt: number): dataDate is string =>
+  Boolean(dataDate) && scannedAt >= Date.parse(`${dataDate}T15:00:00+07:00`);
+
+/** Danh sách đạt đủ 8/8, xếp theo RS; `added` là mã lượt trước chưa có (không đánh dấu khi cả danh sách đều mới) */
+export function minerviniLines(qualified: ScanRow[], added: Set<string>, held: string[]): string[] {
+  const mark = added.size < qualified.length;
+  const lines = [...qualified]
+    .sort((a, b) => b.rsRating - a.rsRating)
+    .slice(0, MAX_QUALIFIED_SHOWN)
+    .map(
+      (r) =>
+        `${mark && added.has(r.symbol) ? '🆕 ' : ''}<b>${r.symbol}</b> ${price(r.price / 1000)} (${pct(r.changePct)}) · RS ${r.rsRating} · ${r.sector.replace(/&/g, '&amp;').replace(/</g, '&lt;')}${held.includes(r.symbol) ? ' · đang giữ' : ''}`
+    );
+  if (qualified.length > MAX_QUALIFIED_SHOWN) lines.push(`và ${qualified.length - MAX_QUALIFIED_SHOWN} mã khác`);
+  return lines.length ? lines : ['Phiên này không có mã nào đạt đủ 8/8.'];
+}
