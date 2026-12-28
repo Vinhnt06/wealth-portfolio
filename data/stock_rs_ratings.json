@@ -1286,23 +1286,10 @@
     "currentPrice": 10.7,
     "calculatedDate": "2026-12-28"
   },
-  "VCK": {
-    "symbol": "VCK",
-    "rsRating": 46,
-    "rank": 100,
-    "totalStocks": 183,
-    "rawScore": -0.199,
-    "q1Perf": -11,
-    "q2Perf": -25.1,
-    "q3Perf": -28.3,
-    "q4Perf": -24,
-    "currentPrice": 25,
-    "calculatedDate": "2026-12-28"
-  },
   "HPG": {
     "symbol": "HPG",
     "rsRating": 46,
-    "rank": 101,
+    "rank": 100,
     "totalStocks": 183,
     "rawScore": -0.199,
     "q1Perf": -12.3,
@@ -1310,6 +1297,19 @@
     "q3Perf": -24.7,
     "q4Perf": -25.3,
     "currentPrice": 17.8,
+    "calculatedDate": "2026-12-28"
+  },
+  "VCK": {
+    "symbol": "VCK",
+    "rsRating": 46,
+    "rank": 101,
+    "totalStocks": 183,
+    "rawScore": -0.199,
+    "q1Perf": -11,
+    "q2Perf": -25.1,
+    "q3Perf": -28.3,
+    "q4Perf": -24,
+    "currentPrice": 25,
     "calculatedDate": "2026-12-28"
   },
   "DSE": {
