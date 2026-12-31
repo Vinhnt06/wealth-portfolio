@@ -58,10 +58,10 @@ export interface TimeframeReading {
   momentum: MomentumLevel | null;
 }
 
-const MONTH_MA = 10;
+export const MONTH_MA = 10;
 /** SuperTrend cần vài chục nến để ổn định; dưới mức này thì không kết luận */
-const MIN_WEEKS = 40;
-const MIN_DAYS = 100;
+export const MIN_WEEKS = 40;
+export const MIN_DAYS = 100;
 /** Đủ dài để RSI(50) và KAMA hội tụ, không phải tính lại hàng chục năm nến */
 const DAILY_WINDOW = 1000;
 

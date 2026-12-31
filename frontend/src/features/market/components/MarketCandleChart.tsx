@@ -1,5 +1,6 @@
 'use client';
 
+import { confluenceTrendText } from '../utils/confluenceTrend';
 import { useEffect, useRef, useState, useCallback, useMemo } from 'react';
 import {
   createChart,
@@ -7299,15 +7300,9 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
                       <span className="text-zinc-300 font-bold">{g.dateStr}</span>
                       {conf && (
                         <span
-                          className={`px-1 rounded-sm text-[9px] font-bold ${
-                            conf.bullishCount >= 4
-                              ? 'bg-emerald-500/15 text-emerald-300'
-                              : conf.bullishCount <= 1
-                              ? 'bg-rose-500/15 text-rose-300'
-                              : 'bg-zinc-800 text-zinc-300'
-                          }`}
+                          className={`px-1 rounded-sm text-[9px] font-bold ${g.trend ? confluenceTrendText(g.trend, conf.bullishCount).cls : 'bg-zinc-800 text-zinc-300'}`}
                         >
-                          {conf.bullishCount}/{conf.totalCount} {conf.verdict}
+                          {conf.bullishCount}/{conf.totalCount}{g.trend ? ` ${confluenceTrendText(g.trend, conf.bullishCount).label.split(' · ')[0]}` : ''}
                         </span>
                       )}
                     </div>
@@ -7785,6 +7780,7 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
               mainChart={chartRef.current}
               onClose={() => setActiveSubIndicator('none')}
               selectedSymbol={selectedSymbol}
+              isDaily={resolution === '1D'}
               frameLabel={({ '1D': 'NGÀY', '1W': 'TUẦN', '1M': 'THÁNG', '3M': 'QUÝ', '6M': 'NỬA NĂM' } as Record<string, string>)[resolution] ?? resolution}
               initialView={
                 activeSubIndicator === 'vortex'

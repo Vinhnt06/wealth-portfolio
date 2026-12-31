@@ -20,6 +20,8 @@ import {
   GeneralEvaluationDataset,
 } from '../utils/generalEvaluationIndicators';
 
+import { confluenceTrendSeries, confluenceTrendText, type ConfluenceTrend } from '../utils/confluenceTrend';
+
 export type GeneralEvaluationViewMode = 'all' | 'vortex' | 'macd' | 'ao' | 'rsi';
 
 export interface SynchronizedCrosshairData {
@@ -37,6 +39,7 @@ export interface SynchronizedCrosshairData {
   aoRising?: boolean;
   rsiVal?: number;
   confluence?: GeneralEvaluationConfluence;
+  trend?: ConfluenceTrend | null;
 }
 
 interface GeneralEvaluationSubChartProps {
@@ -47,6 +50,8 @@ interface GeneralEvaluationSubChartProps {
   selectedSymbol: string;
   /** Khung nến đang xem (NGÀY, TUẦN…): 5 chỉ báo đọc theo khung này */
   frameLabel?: string;
+  /** Nến ngày thì ghép thêm ba khung tháng/tuần/ngày */
+  isDaily?: boolean;
   initialView?: GeneralEvaluationViewMode;
   onCrosshairChange?: (data: SynchronizedCrosshairData | null) => void;
 }
@@ -92,9 +97,11 @@ export const GeneralEvaluationSubChart: React.FC<GeneralEvaluationSubChartProps>
   onClose,
   selectedSymbol,
   frameLabel,
+  isDaily = false,
   initialView = 'all',
   onCrosshairChange,
 }) => {
+  // Gốc tọa độ của lớp chấm rê chuột: chỉ gồm các khung, không gồm thanh tiêu đề
   const containerWrapperRef = useRef<HTMLDivElement>(null);
 
   // Pane container refs
@@ -145,6 +152,10 @@ export const GeneralEvaluationSubChart: React.FC<GeneralEvaluationSubChartProps>
     confluence?: GeneralEvaluationConfluence;
   }>({});
 
+  const [trendSeries, setTrendSeries] = useState<(ConfluenceTrend | null)[]>([]);
+  /** undefined: không rê chuột, dùng nến cuối */
+  const [hoverTrend, setHoverTrend] = useState<ConfluenceTrend | null | undefined>(undefined);
+
   // Overlay state for Synchronized Crosshair Guide Line & Marker Dots
   const [crosshairPos, setCrosshairPos] = useState<{
     x: number;
@@ -157,6 +168,7 @@ export const GeneralEvaluationSubChart: React.FC<GeneralEvaluationSubChartProps>
     if (!stockCandles || stockCandles.length === 0) return;
     const ds = calculateGeneralEvaluationDataset(stockCandles, volumes);
     setDataset(ds);
+    setTrendSeries(confluenceTrendSeries(stockCandles, ds, isDaily));
     setHoverValues({
       close: ds.currentClose,
       kama: ds.currentKAMA,
@@ -170,7 +182,7 @@ export const GeneralEvaluationSubChart: React.FC<GeneralEvaluationSubChartProps>
       rsi: ds.currentRSI,
       confluence: ds.confluence,
     });
-  }, [stockCandles, stockCandles.length, lastCandleTimeKey, lastCandleClose, volumes, selectedSymbol]);
+  }, [stockCandles, stockCandles.length, lastCandleTimeKey, lastCandleClose, volumes, selectedSymbol, isDaily]);
 
   // O(1) Lookup Maps keyed by normalized timeKey
   const lookupMaps = useMemo(() => {
@@ -183,8 +195,12 @@ export const GeneralEvaluationSubChart: React.FC<GeneralEvaluationSubChartProps>
     const histMap = new Map<string, number>();
     const aoMap = new Map<string, { value: number; isRising: boolean }>();
     const rsiMap = new Map<string, number>();
+    const trendMap = new Map<string, ConfluenceTrend | null>();
 
-    stockCandles.forEach((c) => closeMap.set(getTimeKey(c.time), c.close));
+    stockCandles.forEach((c, i) => {
+      closeMap.set(getTimeKey(c.time), c.close);
+      trendMap.set(getTimeKey(c.time), trendSeries[i] ?? null);
+    });
     if (dataset) {
       dataset.kamaPoints.forEach((p) => kamaMap.set(getTimeKey(p.time), p.value));
       dataset.viPlusPoints.forEach((p) => viPlusMap.set(getTimeKey(p.time), p.value));
@@ -209,8 +225,9 @@ export const GeneralEvaluationSubChart: React.FC<GeneralEvaluationSubChartProps>
       histMap,
       aoMap,
       rsiMap,
+      trendMap,
     };
-  }, [dataset, stockCandles]);
+  }, [dataset, stockCandles, trendSeries]);
 
   // Sync activeView with initialView prop changes
   useEffect(() => {
@@ -569,6 +586,7 @@ export const GeneralEvaluationSubChart: React.FC<GeneralEvaluationSubChartProps>
     const handleCrosshairMove = (param: any) => {
       if (!param || !param.time || !containerWrapperRef.current) {
         setCrosshairPos(null);
+        setHoverTrend(undefined);
         setHoverValues({
           close: dataset.currentClose,
           kama: dataset.currentKAMA,
@@ -620,6 +638,8 @@ export const GeneralEvaluationSubChart: React.FC<GeneralEvaluationSubChartProps>
       const aoVal = aoEntry?.value;
       const aoRising = aoEntry?.isRising;
       const rsiVal = lookupMaps.rsiMap.get(tKey);
+      const trend = lookupMaps.trendMap.get(tKey) ?? null;
+      setHoverTrend(trend);
 
       const hoveredConfluence = evaluateConfluenceState({
         close: closeVal,
@@ -706,6 +726,7 @@ export const GeneralEvaluationSubChart: React.FC<GeneralEvaluationSubChartProps>
           aoRising,
           rsiVal,
           confluence: hoveredConfluence,
+          trend,
         });
       }
     };
@@ -800,18 +821,12 @@ export const GeneralEvaluationSubChart: React.FC<GeneralEvaluationSubChartProps>
   const aoBull = (hoverValues.ao ?? 0) >= 0;
   const rsiVal = hoverValues.rsi ?? 50;
 
-  const verdictBadgeClass =
-    activeConfluence?.verdict === 'TĂNG MẠNH' || activeConfluence?.verdict === 'NGHIÊNG TĂNG'
-      ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40'
-      : activeConfluence?.verdict === 'ÁP LỰC GIẢM'
-      ? 'bg-rose-500/15 text-rose-300 border-rose-500/40'
-      : activeConfluence?.verdict === 'NGHIÊNG GIẢM'
-      ? 'bg-amber-500/15 text-amber-300 border-amber-500/40'
-      : 'bg-zinc-800 text-zinc-300 border-zinc-700';
+  // Nhãn theo trạng thái đã lọc nhiễu; số k/5 là của riêng phiên đang xem
+  const activeTrend = hoverTrend !== undefined ? hoverTrend : trendSeries[trendSeries.length - 1] ?? null;
+  const badge = activeTrend ? confluenceTrendText(activeTrend, activeConfluence?.bullishCount) : null;
 
   return (
     <div
-      ref={containerWrapperRef}
       className="w-full border-t border-zinc-800 bg-[#09090b] flex flex-col relative shrink-0 select-none"
     >
       {/* ── Data-Terminal Unified Confluence Header Bar ───────────────────── */}
@@ -831,15 +846,23 @@ export const GeneralEvaluationSubChart: React.FC<GeneralEvaluationSubChartProps>
                 ? 'AWESOME OSC (5,34)'
                 : 'RSI (14)'}
             </span>
+            {crosshairPos?.dateStr && (
+              <span className="text-[10px] font-semibold text-amber-300 tabular-nums" title="Đang xem số liệu của nến này, không phải hiện tại">
+                {crosshairPos.dateStr}
+              </span>
+            )}
           </div>
 
           {activeConfluence && (
             <div className="flex flex-wrap items-center gap-1.5 min-w-0">
               <span
-                className={`px-2 py-0.5 rounded text-[10px] font-bold border tabular-nums ${verdictBadgeClass}`}
-                title={activeConfluence.summaryText}
+                className={`px-2 py-0.5 rounded text-[10px] font-bold border tabular-nums ${badge?.cls ?? 'bg-zinc-800 text-zinc-300 border-zinc-700'}`}
+                title={badge ? `${badge.note} Trạng thái lấy trung bình 3 nến nên không nhảy theo từng phiên.` : activeConfluence.summaryText}
               >
-                ĐỒNG THUẬN: {activeConfluence.bullishCount}/{activeConfluence.totalCount} CHỈ BÁO TĂNG • {activeConfluence.verdict}
+                {badge?.label ?? 'CHƯA ĐỦ DỮ LIỆU'}
+              </span>
+              <span className="text-[10px] text-zinc-400 tabular-nums" title="Số chỉ báo tăng của riêng nến này, có thể đổi mỗi ngày">
+                {activeConfluence.bullishCount}/{activeConfluence.totalCount} chỉ báo
               </span>
 
               {/* 5-Factor Signal Matrix Strip (Visible on Desktop) */}
@@ -941,7 +964,7 @@ export const GeneralEvaluationSubChart: React.FC<GeneralEvaluationSubChartProps>
 
       {/* ── Sub-Chart Panes Container ─────────────────────────────────── */}
       {!isCollapsed && (
-        <div className="flex flex-col relative w-full bg-[#09090b] overflow-hidden">
+        <div ref={containerWrapperRef} className="flex flex-col relative w-full bg-[#09090b] overflow-hidden">
           {/* ── PANE 1: VORTEX INDICATOR ──────────────────────────────── */}
           {(activeView === 'all' || activeView === 'vortex') && (
             <div className="w-full flex flex-col relative border-b border-zinc-800/80">
