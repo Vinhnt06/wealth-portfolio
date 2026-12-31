@@ -1295,7 +1295,9 @@ const ST_UP_COLOR = '#26c6a4';
 const ST_DOWN_COLOR = '#f0435a';
 const ST_KAMA_COLOR = '#c8e04a';
 const ST_LEVEL_EXTEND_BARS = 15;
-const CHART_TEMPLATE_KEY = 'tv_chart_template';
+// v2: đổi mặc định sang Hệ thống đánh giá kỹ thuật (31/12/2026), nên bỏ qua lựa chọn lưu theo khóa cũ
+const CHART_TEMPLATE_KEY = 'tv_chart_template_v2';
+type ChartTemplate = 'general' | 'st_kama' | 'custom';
 
 /**
  * Mốc chốt của tín hiệu BÁN là phép tính đối xứng (giá vào trừ 1,5R, 3R). Khi mức dừng quá xa (khung tuần, tháng)
@@ -1472,14 +1474,15 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
     setTimeout(() => redrawCanvasRef.current(), 10);
   };
 
-  // Template mặc định khi mở biểu đồ: SuperTrend Pro + KAMA + khối lượng, tắt các lớp phủ khác.
+  // Template mặc định khi mở biểu đồ: Hệ thống đánh giá kỹ thuật (5 chỉ báo) bên dưới,
+  // SuperTrend Pro + KAMA + khối lượng trên nến, tắt các lớp phủ khác.
   // Chọn template khác hoặc "Tắt tất cả" thì nhớ lựa chọn đó cho lần mở sau.
-  const [chartTemplate, setChartTemplate] = useState<'st_kama' | 'custom'>('st_kama');
-  const chooseTemplate = (t: 'st_kama' | 'custom') => {
+  const [chartTemplate, setChartTemplate] = useState<ChartTemplate>('general');
+  const chooseTemplate = (t: ChartTemplate) => {
     setChartTemplate(t);
     try { localStorage.setItem(CHART_TEMPLATE_KEY, t); } catch {}
   };
-  const applyStKamaTemplate = () => {
+  const applyBaseTemplate = (t: 'general' | 'st_kama') => {
     setShowMA8(false);
     setShowMA21(false);
     setShowMA144(false);
@@ -1489,16 +1492,17 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
     setShowVolumeProfile(false);
     setShowKAMA3060(false);
     setFiboSettings((prev) => ({ ...prev, enabled: false }));
-    setActiveSubIndicator('none');
+    setActiveSubIndicator(t === 'general' ? 'general_template' : 'none');
+    setIsSubChartCollapsed(false);
     setShowVolume(true);
     toggleSuperTrend(true);
-    chooseTemplate('st_kama');
+    setChartTemplate(t);
   };
   useEffect(() => {
     let saved: string | null = null;
     try { saved = localStorage.getItem(CHART_TEMPLATE_KEY); } catch {}
     if (saved === 'custom') setChartTemplate('custom');
-    else applyStKamaTemplate();
+    else applyBaseTemplate(saved === 'st_kama' ? 'st_kama' : 'general');
     // chỉ chạy một lần khi mở biểu đồ
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -6619,7 +6623,8 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
                     {/* Preset mặc định: SuperTrend Pro + KAMA */}
                     <button
                       onClick={() => {
-                        applyStKamaTemplate();
+                        applyBaseTemplate('st_kama');
+                        chooseTemplate('st_kama');
                         setShowTemplatesModal(false);
                       }}
                       className={`flex items-center justify-between px-2.5 py-2 rounded-lg text-left font-mono transition-all border ${
@@ -6633,7 +6638,7 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
                           <Sparkle size={13} className="text-emerald-400" weight="fill" />
                           SuperTrend Pro + KAMA
                         </span>
-                        <span className="text-[10px] text-zinc-400">Mặc định · MUA/BÁN khi ST đảo chiều · MUA ★ = đảo chiều sớm</span>
+                        <span className="text-[10px] text-zinc-400">MUA/BÁN khi ST đảo chiều · MUA ★ = đảo chiều sớm</span>
                       </div>
                       <span className={`text-[10px] px-2 py-0.5 rounded font-bold ml-2 shrink-0 ${
                         chartTemplate === 'st_kama' ? 'bg-emerald-500 text-zinc-950' : 'bg-zinc-800 text-zinc-500'
@@ -6644,11 +6649,10 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
                     {/* Preset 0: Hệ Thống Đánh Giá Kỹ Thuật */}
                     <button
                       onClick={() => {
-                        chooseTemplate('custom');
-                        const nextState = activeSubIndicator === 'general_template' ? 'none' : 'general_template';
-                        setActiveSubIndicator(nextState);
-                        setShowKAMA3060(nextState === 'general_template');
-                        setIsSubChartCollapsed(false);
+                        // Bấm lần nữa để tắt: còn lại SuperTrend + KAMA
+                        const next = activeSubIndicator === 'general_template' ? 'st_kama' : 'general';
+                        applyBaseTemplate(next);
+                        chooseTemplate(next);
                         setShowTemplatesModal(false);
                       }}
                       className={`flex items-center justify-between px-2.5 py-2 rounded-lg text-left font-mono transition-all border ${
@@ -6662,7 +6666,7 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
                           <Sparkle size={13} className="text-cyan-400" weight="fill" />
                           Hệ Thống Đánh Giá Kỹ Thuật
                         </span>
-                        <span className="text-[10px] text-zinc-400">Đồng thuận KAMA 30,60 + Vortex + MACD + AO + RSI</span>
+                        <span className="text-[10px] text-zinc-400">Mặc định · KAMA 30,60 + Vortex + MACD + AO + RSI</span>
                       </div>
                       <span className={`text-[10px] px-2 py-0.5 rounded font-bold ml-2 shrink-0 ${
                         activeSubIndicator === 'general_template' ? 'bg-cyan-500 text-zinc-950' : 'bg-zinc-800 text-zinc-500'
