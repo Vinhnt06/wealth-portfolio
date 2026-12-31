@@ -17,6 +17,8 @@ const META = (evidence as unknown as { meta: { periodStart: string; periodEnd: s
 export interface DecisionEvidence {
   current: EvidenceRow | null;
   holder: EvidenceRow | null;
+  /** Trung bình mọi mã-phiên trong cùng mẫu, để biết một nhóm hơn hay kém mặt bằng */
+  baseline: EvidenceRow | null;
   /** Đối chứng: chỉ dùng Stage 2 (8/8) hoặc chỉ dùng Wyckoff thô — để so với quyết định hợp nhất */
   controls: { stageOnly: EvidenceRow | null; wyckoffOnly: EvidenceRow | null; unifiedBuy: EvidenceRow | null };
   meta: typeof META;
@@ -25,6 +27,7 @@ export interface DecisionEvidence {
 export const lookupEvidence = (headline: string, holderAction: string): DecisionEvidence => ({
   current: G[`dec:${headline}`] ?? null,
   holder: G[`holder:${holderAction}`] ?? null,
+  baseline: G['ALL'] ?? null,
   controls: {
     stageOnly: G['ctrl:chỉ-Stage2-8/8'] ?? null,
     wyckoffOnly: G['ctrl:chỉ-Wyckoff-D/E-thô'] ?? null,

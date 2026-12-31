@@ -450,13 +450,13 @@ export const MCDXSubChart: React.FC<MCDXSubChartProps> = ({
               {/* Participant Breakdown Badges */}
               <div className="hidden sm:flex items-center gap-1.5 ml-2 pl-2 border-l border-zinc-800 text-[10px]">
                 <span className="px-1.5 py-0.2 rounded bg-rose-500/10 text-rose-400 border border-rose-500/20">
-                  Tạo lập: {activePoint.bankerPct}%
+                  Banker {activePoint.bankerPct}%
                 </span>
                 <span className="px-1.5 py-0.2 rounded bg-yellow-500/10 text-yellow-300 border border-yellow-500/20">
-                  Đầu cơ: {activePoint.hotMoneyPct}%
+                  Hot money {activePoint.hotMoneyPct}%
                 </span>
                 <span className="px-1.5 py-0.2 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                  Nhỏ lẻ: {activePoint.retailerPct}%
+                  Còn lại {activePoint.retailerPct}%
                 </span>
                 <span
                   className={`px-1.5 py-0.2 rounded font-bold ${
@@ -527,7 +527,7 @@ export const MCDXSubChart: React.FC<MCDXSubChartProps> = ({
           {/* Banker Inputs */}
           <div className="space-y-1.5">
             <div className="text-[10px] font-bold text-rose-400 uppercase tracking-wider">
-              1. Banker (Tạo lập / Tiền lớn)
+              1. Banker (đỏ)
             </div>
             <div className="grid grid-cols-3 gap-2">
               <div>
@@ -581,7 +581,7 @@ export const MCDXSubChart: React.FC<MCDXSubChartProps> = ({
           {/* Hot Money Inputs */}
           <div className="space-y-1.5 border-t border-zinc-800/60 pt-2">
             <div className="text-[10px] font-bold text-yellow-400 uppercase tracking-wider">
-              2. Hot Money (Đầu cơ lướt sóng)
+              2. Hot Money (vàng)
             </div>
             <div className="grid grid-cols-3 gap-2">
               <div>

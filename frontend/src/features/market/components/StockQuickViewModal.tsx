@@ -55,7 +55,7 @@ export const StockQuickViewModal: React.FC = () => {
 
   const isStarred = watchlistSymbols.includes(selectedSymbol);
 
-  const [realRsRating, setRealRsRating] = useState<number | null>(null);
+  const [realRs, setRealRs] = useState<{ symbol: string; value: number } | null>(null);
 
   // Auto-fetch fresh quote from dual-failover pipeline when modal opens
   useEffect(() => {
@@ -93,7 +93,7 @@ export const StockQuickViewModal: React.FC = () => {
       .then((res) => res.json())
       .then((resData) => {
         if (resData.success && resData.data?.rsRating) {
-          setRealRsRating(resData.data.rsRating);
+          setRealRs({ symbol: selectedSymbol, value: resData.data.rsRating });
         }
       })
       .catch(() => {});
@@ -136,10 +136,8 @@ export const StockQuickViewModal: React.FC = () => {
   const colorClass = priceColor.colorClass;
   const badgeBgClass = priceColor.badgeBgClass;
 
-  const rsRating = realRsRating ?? Math.min(
-    99,
-    Math.max(35, Math.round(50 + (changePercent || 0) * 4))
-  );
+  // Chỉ dùng RS tính thật; chưa có thì để trống, không suy từ % tăng trong ngày
+  const rsRating = realRs && realRs.symbol === selectedSymbol ? realRs.value : null;
 
   return (
     <AnimatePresence>
@@ -232,10 +230,10 @@ export const StockQuickViewModal: React.FC = () => {
                   <div className="flex items-baseline gap-1">
                     <span className="text-[10px] font-mono font-bold uppercase text-amber-300">RS:</span>
                     <span className="text-base font-mono font-black text-amber-300 leading-none">
-                      {rsRating}
+                      {rsRating ?? '--'}
                     </span>
                     <span className="text-[10px] text-amber-400/70 font-semibold font-mono">/99</span>
-                    {rsRating >= 80 && (
+                    {rsRating !== null && rsRating >= 80 && (
                       <span className="ml-1 px-1.5 py-0.2 rounded text-[9px] font-black uppercase tracking-wider bg-amber-400 text-zinc-950">
                         LEADER
                       </span>

@@ -3,7 +3,8 @@ import { CandlestickData, LineData, HistogramData, Time } from 'lightweight-char
 export interface GeneralEvaluationConfluence {
   bullishCount: number;
   totalCount: number;
-  verdict: 'MUA MẠNH' | 'TÍCH CỰC' | 'TRUNG LẬP' | 'THẬN TRỌNG' | 'ÁP LỰC BÁN';
+  /** Mô tả động lượng của khung đang xem, KHÔNG phải lệnh mua bán (xem utils/timeframes.ts) */
+  verdict: 'TĂNG MẠNH' | 'NGHIÊNG TĂNG' | 'TRUNG LẬP' | 'NGHIÊNG GIẢM' | 'ÁP LỰC GIẢM';
   summaryText: string;
   factors: {
     kamaBull: boolean;
@@ -59,7 +60,8 @@ export function evaluateConfluenceState(params: {
     params.macd !== undefined && params.signal !== undefined ? params.macd > params.signal : false;
   // Chỉ xét AO trên/dưới 0: ngưỡng tuyệt đối theo giá sẽ luôn đúng với cổ phiếu vài nghìn đồng
   const aoBull = params.ao !== undefined ? params.ao > 0 : false;
-  const rsiBull = params.rsi !== undefined ? params.rsi >= 50 && params.rsi < 78 : false;
+  // Không loại RSI cao: kiểm chứng 187 mã, 2016–2026, RSI ≥ 78 là nhóm mạnh nhất (+3,7 điểm % so với mặt bằng sau 60 phiên)
+  const rsiBull = params.rsi !== undefined ? params.rsi >= 50 : false;
 
   const factors = { kamaBull, vortexBull, macdBull, aoBull, rsiBull };
   const bullishCount = [kamaBull, vortexBull, macdBull, aoBull, rsiBull].filter(Boolean).length;
@@ -69,19 +71,19 @@ export function evaluateConfluenceState(params: {
   let summaryText = 'Tín hiệu phân hóa, ưu tiên quan sát';
 
   if (bullishCount === 5) {
-    verdict = 'MUA MẠNH';
+    verdict = 'TĂNG MẠNH';
     summaryText = 'Đồng thuận tăng 5/5 chỉ báo';
   } else if (bullishCount === 4) {
-    verdict = 'TÍCH CỰC';
+    verdict = 'NGHIÊNG TĂNG';
     summaryText = 'Xu hướng & động lượng ủng hộ chiều tăng (4/5)';
   } else if (bullishCount === 3) {
     verdict = 'TRUNG LẬP';
     summaryText = 'Nghiêng tích cực (3/5), chờ xác nhận đồng thuận';
   } else if (bullishCount === 2) {
-    verdict = 'THẬN TRỌNG';
+    verdict = 'NGHIÊNG GIẢM';
     summaryText = 'Động lượng suy yếu (2/5), hạn chế mua đuổi';
   } else {
-    verdict = 'ÁP LỰC BÁN';
+    verdict = 'ÁP LỰC GIẢM';
     summaryText = `Áp lực giảm chiếm ưu thế (${bullishCount}/5 tăng)`;
   }
 

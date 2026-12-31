@@ -45,6 +45,8 @@ interface GeneralEvaluationSubChartProps {
   mainChart: IChartApi | null;
   onClose: () => void;
   selectedSymbol: string;
+  /** Khung nến đang xem (NGÀY, TUẦN…): 5 chỉ báo đọc theo khung này */
+  frameLabel?: string;
   initialView?: GeneralEvaluationViewMode;
   onCrosshairChange?: (data: SynchronizedCrosshairData | null) => void;
 }
@@ -89,6 +91,7 @@ export const GeneralEvaluationSubChart: React.FC<GeneralEvaluationSubChartProps>
   mainChart,
   onClose,
   selectedSymbol,
+  frameLabel,
   initialView = 'all',
   onCrosshairChange,
 }) => {
@@ -798,11 +801,11 @@ export const GeneralEvaluationSubChart: React.FC<GeneralEvaluationSubChartProps>
   const rsiVal = hoverValues.rsi ?? 50;
 
   const verdictBadgeClass =
-    activeConfluence?.verdict === 'MUA MẠNH' || activeConfluence?.verdict === 'TÍCH CỰC'
+    activeConfluence?.verdict === 'TĂNG MẠNH' || activeConfluence?.verdict === 'NGHIÊNG TĂNG'
       ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40'
-      : activeConfluence?.verdict === 'ÁP LỰC BÁN'
+      : activeConfluence?.verdict === 'ÁP LỰC GIẢM'
       ? 'bg-rose-500/15 text-rose-300 border-rose-500/40'
-      : activeConfluence?.verdict === 'THẬN TRỌNG'
+      : activeConfluence?.verdict === 'NGHIÊNG GIẢM'
       ? 'bg-amber-500/15 text-amber-300 border-amber-500/40'
       : 'bg-zinc-800 text-zinc-300 border-zinc-700';
 
@@ -812,14 +815,14 @@ export const GeneralEvaluationSubChart: React.FC<GeneralEvaluationSubChartProps>
       className="w-full border-t border-zinc-800 bg-[#09090b] flex flex-col relative shrink-0 select-none"
     >
       {/* ── Data-Terminal Unified Confluence Header Bar ───────────────────── */}
-      <div className="flex items-center justify-between gap-2 px-3 py-1 bg-[#111113] border-b border-zinc-800/90 text-[11px] font-mono">
+      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 px-3 py-1 bg-[#111113] border-b border-zinc-800/90 text-[11px] font-mono">
         {/* Left: Title + 5-Factor Confluence Verdict + Quick Factor Matrix */}
         <div className="flex items-center gap-2 flex-wrap min-w-0">
           <div className="flex items-center gap-1.5 shrink-0">
             <span className="w-1.5 h-3.5 bg-cyan-400 inline-block" />
             <span className="font-bold text-zinc-100 tracking-tight text-[11px]">
               {activeView === 'all'
-                ? 'HỆ THỐNG ĐÁNH GIÁ KỸ THUẬT'
+                ? `HỆ THỐNG ĐÁNH GIÁ KỸ THUẬT${frameLabel ? ` · ${frameLabel}` : ''}`
                 : activeView === 'vortex'
                 ? 'VORTEX (14)'
                 : activeView === 'macd'
@@ -831,7 +834,7 @@ export const GeneralEvaluationSubChart: React.FC<GeneralEvaluationSubChartProps>
           </div>
 
           {activeConfluence && (
-            <div className="flex items-center gap-1.5 shrink-0">
+            <div className="flex flex-wrap items-center gap-1.5 min-w-0">
               <span
                 className={`px-2 py-0.5 rounded text-[10px] font-bold border tabular-nums ${verdictBadgeClass}`}
                 title={activeConfluence.summaryText}
@@ -887,7 +890,7 @@ export const GeneralEvaluationSubChart: React.FC<GeneralEvaluationSubChartProps>
         </div>
 
         {/* Right: Segmented View Switcher + Collapse + Close */}
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="ml-auto flex items-center gap-1.5 shrink-0">
           <div className="flex items-center bg-zinc-950 p-0.5 rounded-sm border border-zinc-800">
             {(
               [
@@ -1017,7 +1020,7 @@ export const GeneralEvaluationSubChart: React.FC<GeneralEvaluationSubChartProps>
                       : 'text-rose-400 bg-rose-500/10'
                   }`}
                 >
-                  {hoverValues.aoRising ? 'ĐỘNG LƯỢNG TĂNG ▲' : 'ĐỘNG LƯỢNG GIẢM ▼'}
+                  {hoverValues.aoRising ? 'CỘT TĂNG ▲' : 'CỘT GIẢM ▼'}
                 </span>
               </div>
               <div

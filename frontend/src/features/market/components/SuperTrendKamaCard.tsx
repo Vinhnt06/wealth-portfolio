@@ -1,22 +1,13 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { CaretDown } from '@phosphor-icons/react';
 import { calculateSuperTrend, DEFAULT_SUPERTREND_SETTINGS } from '../utils/superTrend';
 import { buildStPlan, BUY_ZONE_BARS, type StPlan } from '../utils/superTrendPlan';
 import { isBarStillOpen } from '../utils/liveCandle';
-import { isMarketTradingSession } from '../utils/marketHours';
+import { isLastWeekOpen, weeklySuperTrend, type DayBar } from '../utils/timeframes';
 import { useMarketStore } from '../store/marketStore';
 
-interface Candle {
-  time: string;
-  open: number;
-  high: number;
-  low: number;
-  close: number;
-}
-
-const REFRESH_MS = 60_000;
 const vn = (v: number) => v.toFixed(2).replace('.', ',');
 const pct = (v: number) => `${v > 0 ? '+' : ''}${v.toFixed(1).replace('.', ',')}%`;
 const dmy = (d: string) => d.split('-').reverse().slice(0, 2).join('/');
@@ -30,14 +21,18 @@ const BADGE: Record<StPlan['state'], { text: (p: StPlan) => string; cls: string 
   OUT: { text: () => 'Đứng ngoài', cls: 'bg-rose-500/10 text-rose-300 border-rose-500/30' },
 };
 
+const WEEK_WAIT_BADGE = { text: 'MUA · chờ tuần', cls: 'bg-amber-500/15 text-amber-300 border-amber-500/40' };
+
 /** Một câu kết luận cho người chưa có vị thế và một câu cho người đang giữ */
-function verdict(p: StPlan): { entry: string; holder: string } {
+function verdict(p: StPlan, weekUp: boolean | null): { entry: string; holder: string } {
   const s = p.signal;
   const exitRule = 'giữ đến khi chạm Dừng, đạt Chốt 3R hoặc ST đảo xuống';
   switch (p.state) {
     case 'BUY_ZONE':
       return {
-        entry: p.star
+        entry: weekUp === false
+          ? 'Chưa nên mua: ngày đã báo MUA nhưng khung tuần còn giảm, lãi trung bình thấp hơn hẳn'
+          : p.star
           ? `Mua được: phiên ${p.barsSince + 1}/${BUY_ZONE_BARS + 1} sau tín hiệu, giá còn sát giá vào`
           : `Mua thường (xác suất thấp hơn ★): phiên ${p.barsSince + 1}/${BUY_ZONE_BARS + 1}, giá còn sát giá vào`,
         holder: `Đang giữ: ${exitRule}`,
@@ -70,50 +65,20 @@ function verdict(p: StPlan): { entry: string; holder: string } {
 }
 
 /** SuperTrend + KAMA trong bảng Chiến lược: điểm mua bán hiện tại của cổ phiếu (nến ngày) */
-export function SuperTrendKamaCard({ symbol }: { symbol: string }) {
-  const [bars, setBars] = useState<{ symbol: string; candles: Candle[] } | null>(null);
+export function SuperTrendKamaCard({ symbol, bars }: { symbol: string; bars: DayBar[] | null }) {
   const [showPoints, setShowPoints] = useState(false);
   const livePrice = useMarketStore((s) => s.ticks[symbol]?.price ?? 0);
 
-  useEffect(() => {
-    let stop = false;
-    const load = async () => {
-      try {
-        const res = await fetch(`/api/market/history?symbol=${encodeURIComponent(symbol)}&resolution=1D&days=0`);
-        const json = await res.json();
-        if (stop || !json.success || !Array.isArray(json.data)) return;
-        const candles: Candle[] = json.data.map((c: { time: number; open: number; high: number; low: number; close: number }) => ({
-          time: new Date((c.time + 7 * 3600) * 1000).toISOString().slice(0, 10),
-          open: c.open,
-          high: c.high,
-          low: c.low,
-          close: c.close,
-        }));
-        setBars({ symbol, candles });
-      } catch {
-        // giữ bản đang có
-      }
-    };
-    load();
-    const timer = setInterval(() => {
-      if (!document.hidden && isMarketTradingSession()) load();
-    }, REFRESH_MS);
-    return () => {
-      stop = true;
-      clearInterval(timer);
-    };
-  }, [symbol]);
-
   const result = useMemo(
-    () => (bars && bars.symbol === symbol && bars.candles.length >= 60 ? calculateSuperTrend(bars.candles as never, DEFAULT_SUPERTREND_SETTINGS) : null),
-    [bars, symbol]
+    () => (bars && bars.length >= 60 ? calculateSuperTrend(bars as never, DEFAULT_SUPERTREND_SETTINGS) : null),
+    [bars]
   );
+  const weekUp = useMemo(() => (bars ? weeklySuperTrend(bars, isLastWeekOpen(bars))?.up ?? null : null), [bars]);
 
-  if (!bars || bars.symbol !== symbol || !result) return null;
-  const candles = bars.candles;
-  const plan = buildStPlan(result, candles, livePrice > 0 ? livePrice / 1000 : null, isBarStillOpen(candles[candles.length - 1].time, '1D'));
-  const badge = BADGE[plan.state];
-  const v = verdict(plan);
+  if (!bars || !result) return null;
+  const plan = buildStPlan(result, bars, livePrice > 0 ? livePrice / 1000 : null, isBarStillOpen(bars[bars.length - 1].time, '1D'));
+  const badge = plan.state === 'BUY_ZONE' && weekUp === false ? WEEK_WAIT_BADGE : { text: BADGE[plan.state].text(plan), cls: BADGE[plan.state].cls };
+  const v = verdict(plan, weekUp);
   const s = plan.signal;
   const showLevels = s?.type === 'BUY' && plan.state !== 'STOPPED';
   const stopPct = s ? ((s.stopLossPrice - s.entryPrice) / s.entryPrice) * 100 : 0;
@@ -126,9 +91,9 @@ export function SuperTrendKamaCard({ symbol }: { symbol: string }) {
         </span>
         <span
           className={`px-2 py-0.5 rounded-md border text-[11px] font-bold ${badge.cls}`}
-          title="Kiểm chứng 185 mã, 7 năm, đã trừ phí: MUA ★ thắng 45%, +0,35R mỗi lệnh; MUA thường thắng 37%, +0,18R. Điểm mua còn hiệu lực trong 3 phiên khi giá chưa vượt giá vào quá 0,25R."
+          title="Kiểm chứng 187 mã, 2016–2026, đã trừ phí. MUA ★: tuần tăng +0,44R mỗi lệnh, tuần giảm +0,14R. MUA thường: tuần tăng +0,27R, tuần giảm +0,16R. Điểm mua còn hiệu lực trong 3 phiên khi giá chưa vượt giá vào quá 0,25R."
         >
-          {badge.text(plan)}
+          {badge.text}
         </span>
       </div>
 
@@ -158,11 +123,11 @@ export function SuperTrendKamaCard({ symbol }: { symbol: string }) {
         </div>
       )}
 
-      <div className="flex items-center justify-between text-[10px] text-zinc-500">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 text-[10px] text-zinc-500">
         <span>
-          Xu hướng dài:{' '}
-          <span className={plan.trendOk ? 'text-emerald-400' : 'text-zinc-400'}>
-            {plan.trendOk === null ? 'chưa đủ dữ liệu' : plan.trendOk ? 'tốt (trên MA200)' : 'chưa tốt (dưới MA200)'}
+          Khung tuần:{' '}
+          <span className={weekUp ? 'text-emerald-400' : weekUp === false ? 'text-rose-400' : 'text-zinc-400'}>
+            {weekUp === null ? 'chưa đủ dữ liệu' : weekUp ? 'đang tăng' : 'đang giảm'}
           </span>
         </span>
         <span title="Lệnh MUA đã đóng trên mã này theo luật thật: số lệnh thắng / số lệnh">

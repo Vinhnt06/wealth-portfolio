@@ -94,6 +94,9 @@ function calculateWilderRSI(closes: number[], period: number): number[] {
  * Calculate MCDX (Multi-Color Dragon Extended / Dòng tiền tạo lập)
  * Mathematical model based on 24HMoney & TradingView PineScript implementations:
  *
+ * Đầu vào chỉ có giá đóng cửa (RSI 50 và RSI 40 đổi thang), không có khối lượng hay lệnh của nhà đầu tư nào.
+ * Vì vậy nhãn chỉ nói mức mạnh yếu của giá, không khẳng định tạo lập đang gom hay xả.
+ *
  * 1. Banker (Red):
  *    raw = bankerSens * (RSI_50 - bankerBase)
  *    banker = clamp(raw, 0, 20)
@@ -168,20 +171,20 @@ export function calculateMCDX(
     const retailerPct = Number(((retailerPortion / 20) * 100).toFixed(1));
 
     let phase: MCDXPoint['phase'] = 'retail';
-    let phaseLabel = 'Nhỏ Lẻ Chi Phối';
+    let phaseLabel = 'Yếu';
 
     if (banker >= 15) {
       phase = 'dominance';
-      phaseLabel = 'Tạo Lập Kiểm Soát (>75%)';
+      phaseLabel = 'Rất mạnh';
     } else if (banker >= 10) {
       phase = 'markup';
-      phaseLabel = 'Tạo Lập Đẩy Giá (>50%)';
+      phaseLabel = 'Mạnh';
     } else if (banker >= 5) {
       phase = 'accumulation';
-      phaseLabel = 'Tạo Lập Gom Hàng (>25%)';
+      phaseLabel = 'Trung bình';
     } else if (hotMoney >= 10) {
       phase = 'speculative';
-      phaseLabel = 'Đầu Cơ Dẫn Dắt';
+      phaseLabel = 'Yếu, có sóng ngắn';
     }
 
     points[i] = {

@@ -26,6 +26,8 @@ import {
 import { EXIT_RULE_TEXT, exitStopPrice, roundVnTickK } from '../utils/exitPlan';
 import { MARKET_STATE_TEXT } from '../utils/marketState';
 import { SuperTrendKamaCard } from './SuperTrendKamaCard';
+import { TimeframeCard } from './TimeframeCard';
+import { useDailyBars } from '../hooks/useDailyBars';
 import { isMarketIndex } from '../constants/marketIndexes';
 import {
   TREND_LABEL_EN,
@@ -462,6 +464,10 @@ const SummaryCard: React.FC<{ data: MinerviniAnalysisResult }> = ({ data }) => {
   if (!d) return null;
   const lang = language;
   const need = d.triggersUp.filter((t) => t.code !== 'MARKET_RECOVERS' && t.code !== 'TT_CRITERIA_MISSING' || d.triggersUp.length <= 2).slice(0, 3);
+  // So với trung bình mọi mã cùng giai đoạn: con số tuyệt đối dương dễ bị hiểu nhầm là nên mua
+  const cur = d.evidence?.current;
+  const base = d.evidence?.baseline;
+  const vsAverage = cur && base && cur.n >= 50 ? cur.f60.mean - base.f60.mean : null;
   const reasons = [...d.newBuyer.reasons, ...d.holder.reasons, ...d.sizeNotes].filter((v, i, a) => a.indexOf(v) === i);
 
   return (
@@ -489,11 +495,11 @@ const SummaryCard: React.FC<{ data: MinerviniAnalysisResult }> = ({ data }) => {
 
         <p className="mt-3 text-[12px] font-medium leading-snug text-zinc-100">{SHORT_HEADLINE[d.headline]?.[lang] ?? d.headline}</p>
 
-        {d.evidence?.current && d.evidence.current.n >= 50 && (
+        {vsAverage !== null && d.evidence.current && (
           <p className="mt-1.5 text-[10.5px] leading-snug text-zinc-500 tabular-nums">
             {tr(
-              `Kiểm chứng lịch sử TTCK VN (${d.evidence.current.n.toLocaleString('vi-VN')} mẫu): TB +20p ${d.evidence.current.f20.mean > 0 ? '+' : ''}${d.evidence.current.f20.mean}% · +60p ${d.evidence.current.f60.mean > 0 ? '+' : ''}${d.evidence.current.f60.mean}% · sụt trung vị ${d.evidence.current.dd20.median}%`,
-              `VN historical check (${d.evidence.current.n.toLocaleString('en-US')} samples): avg +20d ${d.evidence.current.f20.mean > 0 ? '+' : ''}${d.evidence.current.f20.mean}% · +60d ${d.evidence.current.f60.mean > 0 ? '+' : ''}${d.evidence.current.f60.mean}% · median dd ${d.evidence.current.dd20.median}%`
+              `Trong quá khứ, nhóm này ${vsAverage >= 0 ? 'hơn' : 'kém'} mặt bằng chung ${Math.abs(vsAverage).toFixed(1).replace('.', ',')} điểm % sau 60 phiên (${d.evidence.current.n.toLocaleString('vi-VN')} mẫu)`,
+              `Historically this group ${vsAverage >= 0 ? 'beat' : 'lagged'} the average by ${Math.abs(vsAverage).toFixed(1)} pts after 60 sessions (${d.evidence.current.n.toLocaleString('en-US')} samples)`
             )}
           </p>
         )}
@@ -551,8 +557,13 @@ const SummaryCard: React.FC<{ data: MinerviniAnalysisResult }> = ({ data }) => {
                   {MARKET_STATE_TEXT[data.marketState.state][language === 'en' ? 'en' : 'vi']}
                 </span>
                 <span className="ml-1.5 text-zinc-500 tabular-nums">
-                  {tr('tỷ trọng mua', 'buy size')} {Math.round(data.marketState.buySize * 100)}%
-                  {data.marketState.provisional ? tr(' · tạm tính', ' · provisional') : ''}
+                  {/* Tỷ trọng mua chỉ có nghĩa khi mã đang được phép mua */}
+                  {[
+                    d.newBuyer.action === 'BUY' ? `${tr('tỷ trọng mua', 'buy size')} ${Math.round(data.marketState.buySize * 100)}%` : '',
+                    data.marketState.provisional ? tr('tạm tính', 'provisional') : '',
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
                 </span>
               </span>
             </div>
@@ -600,7 +611,7 @@ const SummaryCard: React.FC<{ data: MinerviniAnalysisResult }> = ({ data }) => {
             </div>
           )}
           <p className="text-zinc-500">
-            {tr('Mua cần cả hai khung đồng ý; bán chỉ cần một khung báo xấu.', 'Buying needs both frameworks to agree; selling needs only one to turn bad.')}
+            {tr('Mua cần cả Minervini và Wyckoff đồng ý; bán chỉ cần một bên báo xấu.', 'Buying needs both Minervini and Wyckoff to agree; selling needs only one to turn bad.')}
           </p>
           <p className="text-zinc-500">
             {tr(
@@ -648,10 +659,16 @@ export const MinerviniStrategyTab: React.FC<{ data: MinerviniAnalysisResult | nu
       </div>
     );
   }
+  return <StrategyCards data={data} />;
+};
+
+const StrategyCards: React.FC<{ data: MinerviniAnalysisResult }> = ({ data }) => {
+  const bars = useDailyBars(data.symbol);
   return (
     <div className="space-y-3">
+      <TimeframeCard bars={bars} />
       <SummaryCard data={data} />
-      {!isMarketIndex(data.symbol) && <SuperTrendKamaCard symbol={data.symbol} />}
+      {!isMarketIndex(data.symbol) && <SuperTrendKamaCard symbol={data.symbol} bars={bars} />}
       <MinerviniCard data={data} />
       <WyckoffShortCard data={data} />
     </div>

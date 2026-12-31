@@ -6459,7 +6459,7 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
                       }}
                       className="flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-mono text-zinc-200 hover:bg-zinc-800/70 transition-all border border-transparent hover:border-zinc-800"
                     >
-                      <span className="font-semibold text-zinc-200">MCDX (Dòng Tiền Tạo Lập)</span>
+                      <span className="font-semibold text-zinc-200">MCDX (Độ Mạnh Giá)</span>
                       <span className={`text-[10px] px-2 py-0.5 rounded font-bold transition-colors ${activeSubIndicator === 'mcdx' ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' : 'bg-zinc-800/60 text-zinc-500'}`}>
                         {activeSubIndicator === 'mcdx' ? 'BẬT' : 'TẮT'}
                       </span>
@@ -6750,7 +6750,7 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
                       }}
                       className="flex items-center justify-between px-2.5 py-2 rounded-lg text-left font-mono transition-all border bg-zinc-950/60 border-zinc-800 hover:bg-zinc-800/80 hover:border-cyan-500/30 text-zinc-200"
                     >
-                      <span className="font-semibold text-xs text-zinc-100">Dòng tiền cá mập</span>
+                      <span className="font-semibold text-xs text-zinc-100">MFI + Volume Profile</span>
                       <span className="text-[10px] px-2 py-0.5 rounded font-bold text-cyan-400 bg-cyan-500/10 border border-cyan-500/20 ml-2 shrink-0">
                         Áp dụng
                       </span>
@@ -7397,26 +7397,27 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
                             : 'bg-zinc-800 text-zinc-400'
                         }`}
                       >
-                        {bankerDominant ? 'CÁ MẬP KIỂM SOÁT' : 'DÒNG TIỀN PHÂN HÓA'}
+                        {(m.banker ?? 0) >= 15 ? 'RẤT MẠNH' : bankerDominant ? 'MẠNH' : (m.banker ?? 0) >= 5 ? 'TRUNG BÌNH' : 'YẾU'}
                       </span>
                     </div>
                     <div className="space-y-0.5 text-[9.5px]">
                       <div className="flex items-center justify-between">
-                        <span className="text-rose-400">Banker (Cá mập):</span>
+                        <span className="text-rose-400">Banker (RSI 50):</span>
                         <span className="font-bold text-rose-400">
                           {m.banker !== undefined ? `${((m.banker / 20) * 100).toFixed(0)}%` : '--'}
                         </span>
                       </div>
                       <div className="flex items-center justify-between">
-                        <span className="text-yellow-400">Hot Money (Đầu cơ):</span>
+                        <span className="text-yellow-400">Hot Money (RSI 40):</span>
                         <span className="font-bold text-yellow-400">
-                          {m.hotMoney !== undefined ? `${((m.hotMoney / 20) * 100).toFixed(0)}%` : '--'}
+                          {m.hotMoney !== undefined ? `${((Math.max(0, m.hotMoney - (m.banker ?? 0)) / 20) * 100).toFixed(0)}%` : '--'}
                         </span>
                       </div>
                       <div className="flex items-center justify-between">
-                        <span className="text-emerald-400">Retailer (Nhỏ lẻ):</span>
+                        <span className="text-emerald-400">Phần còn lại:</span>
                         <span className="font-bold text-emerald-400">
-                          {m.retailer !== undefined ? `${((m.retailer / 20) * 100).toFixed(0)}%` : '--'}
+                          {/* m.retailer là mốc trần 20 để vẽ; phần nhỏ lẻ là phần còn lại */}
+                          {m.retailer !== undefined ? `${((Math.max(0, 20 - Math.max(m.banker ?? 0, m.hotMoney ?? 0)) / 20) * 100).toFixed(0)}%` : '--'}
                         </span>
                       </div>
                       <div className="flex items-center justify-between border-t border-zinc-800/60 pt-0.5">
@@ -7780,6 +7781,7 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
               mainChart={chartRef.current}
               onClose={() => setActiveSubIndicator('none')}
               selectedSymbol={selectedSymbol}
+              frameLabel={({ '1D': 'NGÀY', '1W': 'TUẦN', '1M': 'THÁNG', '3M': 'QUÝ', '6M': 'NỬA NĂM' } as Record<string, string>)[resolution] ?? resolution}
               initialView={
                 activeSubIndicator === 'vortex'
                   ? 'vortex'

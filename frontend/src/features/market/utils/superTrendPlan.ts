@@ -8,6 +8,8 @@
  *  - Vào trễ: với MUA ★, vào trong 3 phiên sau tín hiệu khi giá chưa vượt giá vào quá 0,25R vẫn +0,36R;
  *    giá đã chạy 0,25–0,5R còn +0,19R, quá 0,5R còn +0,11R. Vì vậy điểm mua chỉ còn hiệu lực trong vùng đó.
  *  - ★ kèm xu hướng dài tốt (giá và MA50 trên MA200): 511 lệnh, thắng 47,0%, +0,44R (đúng ở cả hai giai đoạn).
+ *  - Khung tuần (SuperTrend tuần đã đóng, kiểm chứng 31/12/2026, 187 mã, 2016–2026): ★ khi tuần tăng 771 lệnh, +0,44R;
+ *    khi tuần giảm 1.118 lệnh, +0,14R. Lọc này tách rõ hơn MA200 (+0,35R / +0,17R) và đúng ở cả ba giai đoạn.
  *  - Lọc theo VN-Index trên MA200 không ổn định (giai đoạn này tốt, giai đoạn kia xấu) nên không dùng.
  * Rổ là các mã thanh khoản hiện nay, nên kết quả có thể đẹp hơn thực tế (mã đã huỷ niêm yết không có trong rổ).
  */

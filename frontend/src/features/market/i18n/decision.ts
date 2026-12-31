@@ -12,11 +12,11 @@ const pick = (t: T, lang: Lang) => t[lang];
 
 export const ALIGNMENT_TEXT: Record<Alignment, { title: T; desc: T }> = {
   ALIGNED_BULLISH: {
-    title: { vi: 'Hai khung đồng thuận: tích cực', en: 'Both frameworks agree: bullish' },
+    title: { vi: 'Minervini và Wyckoff cùng tích cực', en: 'Both frameworks agree: bullish' },
     desc: { vi: 'Stage 2 đủ 8/8 và Wyckoff đang ở điểm vào (Phase D/E).', en: 'Stage 2 with 8/8 and Wyckoff at an entry point (Phase D/E).' },
   },
   ALIGNED_BEARISH: {
-    title: { vi: 'Hai khung đồng thuận: tiêu cực', en: 'Both frameworks agree: bearish' },
+    title: { vi: 'Minervini và Wyckoff cùng tiêu cực', en: 'Both frameworks agree: bearish' },
     desc: { vi: 'Cả Stage lẫn Wyckoff đều không ủng hộ vị thế mua.', en: 'Neither Stage nor Wyckoff supports a long position.' },
   },
   TIMING_PENDING: {
@@ -29,7 +29,7 @@ export const ALIGNMENT_TEXT: Record<Alignment, { title: T; desc: T }> = {
   WYCKOFF_LEADS: {
     title: { vi: 'Wyckoff báo sớm, Stage chưa xác nhận', en: 'Wyckoff leads, Stage not confirmed yet' },
     desc: {
-      vi: 'Cấu trúc giá đang cải thiện trước khi các đường MA kịp xác nhận. Hai khung không nói ngược nhau, chỉ lệch thời điểm: chờ Stage xác nhận rồi mới mua.',
+      vi: 'Cấu trúc giá đang cải thiện trước khi các đường MA kịp xác nhận. Hai phương pháp không nói ngược nhau, chỉ lệch thời điểm: chờ Stage xác nhận rồi mới mua.',
       en: 'Price structure is improving before the moving averages confirm. The frameworks do not contradict each other — they differ in timing: wait for Stage to confirm before buying.',
     },
   },
@@ -41,7 +41,7 @@ export const ALIGNMENT_TEXT: Record<Alignment, { title: T; desc: T }> = {
     },
   },
   NEUTRAL_WAIT: {
-    title: { vi: 'Cả hai khung chưa rõ', en: 'Neither framework is clear' },
+    title: { vi: 'Minervini và Wyckoff đều chưa rõ', en: 'Neither framework is clear' },
     desc: { vi: 'Chưa có xác nhận từ Stage lẫn Wyckoff.', en: 'No confirmation from either Stage or Wyckoff yet.' },
   },
 };
@@ -52,7 +52,7 @@ export const HEADLINE_TEXT: Record<string, T> = {
   WAIT_NO_CHASE: { vi: 'Đã chạy xa, không mua đuổi: chờ nhịp chỉnh', en: 'Extended — do not chase: wait for a pullback' },
   WAIT_MARKET: { vi: 'Cổ phiếu đạt chuẩn nhưng thị trường Bất lợi: chưa mở vị thế mới', en: 'Stock qualifies but the market is Unfavorable: no new positions yet' },
   WAIT_STAGE_CONFIRM: { vi: 'Chờ Stage xác nhận: Wyckoff đã sẵn sàng sớm', en: 'Wait for Stage to confirm: Wyckoff is ready early' },
-  WAIT_BASE_FORMING: { vi: 'Chờ nền hình thành: chưa có xác nhận từ cả hai khung', en: 'Wait for the base to form: neither framework confirms yet' },
+  WAIT_BASE_FORMING: { vi: 'Chờ nền hình thành: chưa có xác nhận từ Minervini lẫn Wyckoff', en: 'Wait for the base to form: neither framework confirms yet' },
   AVOID_WYCKOFF_WARNS: { vi: 'Không mua: Wyckoff cảnh báo phân phối', en: 'Do not buy: Wyckoff warns of distribution' },
   AVOID_DISTRIBUTION: { vi: 'Không mua: Stage 3 — vùng đỉnh / phân phối', en: 'Do not buy: Stage 3 — topping / distribution' },
   AVOID_MARKDOWN: { vi: 'Không mua: Stage 4 — đang giảm giá', en: 'Do not buy: Stage 4 — declining' },
@@ -181,8 +181,8 @@ export const SHORT_HEADLINE: Record<string, T> = {
 };
 
 export const SHORT_ALIGN: Record<Alignment, T> = {
-  ALIGNED_BULLISH: { vi: 'Hai khung đồng thuận', en: 'Both agree' },
-  ALIGNED_BEARISH: { vi: 'Hai khung đồng thuận (xấu)', en: 'Both agree (bearish)' },
+  ALIGNED_BULLISH: { vi: 'Minervini & Wyckoff cùng tốt', en: 'Minervini & Wyckoff agree' },
+  ALIGNED_BEARISH: { vi: 'Minervini & Wyckoff cùng xấu', en: 'Minervini & Wyckoff both bearish' },
   TIMING_PENDING: { vi: 'Xu hướng tốt, chưa tới điểm vào', en: 'Trend good, entry not yet' },
   WYCKOFF_LEADS: { vi: 'Lệch: Wyckoff báo sớm hơn', en: 'Mismatch: Wyckoff is early' },
   WYCKOFF_WARNS: { vi: 'Lệch: Wyckoff cảnh báo trước', en: 'Mismatch: Wyckoff warns first' },

@@ -392,7 +392,8 @@ export const MarketSearch: React.FC = () => {
       exchange: item.exchange,
     });
 
-    const rsRating = screenerItem?.rsRating ?? (liveTick ? Math.min(99, Math.max(30, Math.round(50 + (liveTick.changePercent || 0) * 4))) : null);
+    // Chỉ hiện RS đã tính thật từ bộ lọc; mã ngoài rổ để trống, không suy từ % tăng trong ngày
+    const rsRating = screenerItem?.rsRating ?? null;
 
     const priceDisplayK = price ? (price / 1000).toFixed(2) : '--';
     const pctDisplay = changePercent !== undefined && price ? (changePercent > 0 ? `+${changePercent.toFixed(2)}%` : `${changePercent.toFixed(2)}%`) : '--';
