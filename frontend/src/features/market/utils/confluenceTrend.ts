@@ -99,11 +99,19 @@ function stateOf(on: boolean, framesUp: number | null): ConfluenceTrendState {
   return on ? 'REBOUND' : 'WEAK';
 }
 
-/** Trạng thái của từng nến, cùng thứ tự với `candles` */
-export function confluenceTrendSeries(candles: CandlestickData<Time>[], ds: GeneralEvaluationDataset, isDaily: boolean): (ConfluenceTrend | null)[] {
+/**
+ * Trạng thái của từng nến, cùng thứ tự với `candles`.
+ * `lastWeekOpen` bỏ trống thì xét theo giờ hiện tại; chế độ tua lại phải truyền vì nến cuối nằm trong quá khứ.
+ */
+export function confluenceTrendSeries(
+  candles: CandlestickData<Time>[],
+  ds: GeneralEvaluationDataset,
+  isDaily: boolean,
+  lastWeekOpen?: boolean
+): (ConfluenceTrend | null)[] {
   const on = smoothOnOff(bullishCounts(candles, ds));
   const hasDays = isDaily && candles.every((c) => typeof c.time === 'string');
-  const frames = hasDays ? framesUpSeries(candles as unknown as DayBar[]) : null;
+  const frames = hasDays ? framesUpSeries(candles as unknown as DayBar[], lastWeekOpen) : null;
   return on.map((v, i) => {
     if (v === null) return null;
     const framesUp = frames?.[i] ?? null;

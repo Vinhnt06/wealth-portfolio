@@ -52,6 +52,8 @@ interface GeneralEvaluationSubChartProps {
   frameLabel?: string;
   /** Nến ngày thì ghép thêm ba khung tháng/tuần/ngày */
   isDaily?: boolean;
+  /** Tuần của nến cuối còn chạy hay đã đóng; bỏ trống thì xét theo giờ hiện tại */
+  lastWeekOpen?: boolean;
   initialView?: GeneralEvaluationViewMode;
   onCrosshairChange?: (data: SynchronizedCrosshairData | null) => void;
 }
@@ -98,6 +100,7 @@ export const GeneralEvaluationSubChart: React.FC<GeneralEvaluationSubChartProps>
   selectedSymbol,
   frameLabel,
   isDaily = false,
+  lastWeekOpen,
   initialView = 'all',
   onCrosshairChange,
 }) => {
@@ -124,18 +127,17 @@ export const GeneralEvaluationSubChart: React.FC<GeneralEvaluationSubChartProps>
   const seriesAoRef = useRef<any>(null);
   const seriesRsiRef = useRef<any>(null);
 
-  const [dataset, setDataset] = useState<GeneralEvaluationDataset | null>(null);
+  // Tính ngay lúc dựng, không qua state: nếu không, mỗi lần đổi nến bốn khung bị dựng lại hai lần
+  const dataset = useMemo<GeneralEvaluationDataset | null>(
+    () => (stockCandles && stockCandles.length > 0 ? calculateGeneralEvaluationDataset(stockCandles, volumes) : null),
+    [stockCandles, volumes]
+  );
+  const trendSeries = useMemo<(ConfluenceTrend | null)[]>(
+    () => (dataset ? confluenceTrendSeries(stockCandles, dataset, isDaily, lastWeekOpen) : []),
+    [dataset, stockCandles, isDaily, lastWeekOpen]
+  );
   const [activeView, setActiveView] = useState<GeneralEvaluationViewMode>(initialView);
   const [isCollapsed, setIsCollapsed] = useState(false);
-
-  const lastCandleTimeKey =
-    stockCandles && stockCandles.length > 0
-      ? getTimeKey(stockCandles[stockCandles.length - 1].time)
-      : '';
-  const lastCandleClose =
-    stockCandles && stockCandles.length > 0
-      ? stockCandles[stockCandles.length - 1].close
-      : 0;
 
   // Live Hover Telemetry Values
   const [hoverValues, setHoverValues] = useState<{
@@ -152,7 +154,6 @@ export const GeneralEvaluationSubChart: React.FC<GeneralEvaluationSubChartProps>
     confluence?: GeneralEvaluationConfluence;
   }>({});
 
-  const [trendSeries, setTrendSeries] = useState<(ConfluenceTrend | null)[]>([]);
   /** undefined: không rê chuột, dùng nến cuối */
   const [hoverTrend, setHoverTrend] = useState<ConfluenceTrend | null | undefined>(undefined);
 
@@ -163,12 +164,12 @@ export const GeneralEvaluationSubChart: React.FC<GeneralEvaluationSubChartProps>
     dots: { id: string; y: number; color: string }[];
   } | null>(null);
 
-  // 1. Calculate General Evaluation Dataset whenever candles or symbol change
+  // 1. Nến hoặc mã đổi thì các ô số trở về nến cuối
   useEffect(() => {
-    if (!stockCandles || stockCandles.length === 0) return;
-    const ds = calculateGeneralEvaluationDataset(stockCandles, volumes);
-    setDataset(ds);
-    setTrendSeries(confluenceTrendSeries(stockCandles, ds, isDaily));
+    if (!dataset) return;
+    const ds = dataset;
+    setHoverTrend(undefined);
+    setCrosshairPos(null);
     setHoverValues({
       close: ds.currentClose,
       kama: ds.currentKAMA,
@@ -182,7 +183,7 @@ export const GeneralEvaluationSubChart: React.FC<GeneralEvaluationSubChartProps>
       rsi: ds.currentRSI,
       confluence: ds.confluence,
     });
-  }, [stockCandles, stockCandles.length, lastCandleTimeKey, lastCandleClose, volumes, selectedSymbol, isDaily]);
+  }, [dataset, selectedSymbol]);
 
   // O(1) Lookup Maps keyed by normalized timeKey
   const lookupMaps = useMemo(() => {

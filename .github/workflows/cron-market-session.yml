@@ -83,7 +83,7 @@ jobs:
         run: |
           git config --local user.email "github-actions[bot]@users.noreply.github.com"
           git config --local user.name "github-actions[bot]"
-          git add frontend/src/features/market/data/stockDatabase.json frontend/src/features/market/data/sectorFullMapping.json frontend/src/features/market/data/sector_flow_history.json frontend/src/features/market/data/lastMinerviniScan.json frontend/src/features/market/data/fundamentalsUniverse.json data/stock_rs_ratings.json data/forward_test
+          git add frontend/src/features/market/data/stockDatabase.json frontend/src/features/market/data/sectorFullMapping.json frontend/src/features/market/data/sector_flow_history.json frontend/src/features/market/data/lastMinerviniScan.json frontend/src/features/market/data/rsHistory.json frontend/src/features/market/data/fundamentalsUniverse.json data/stock_rs_ratings.json data/forward_test
           if git diff --staged --quiet; then
             echo "✅ Dữ liệu đã là mới nhất, không có thay đổi cần commit."
           else

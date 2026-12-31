@@ -542,6 +542,15 @@ async function runMinerviniScan() {
   }
   fs.writeFileSync(path.resolve(rsDataDir, 'stock_rs_ratings.json'), JSON.stringify(rsRatingsMapObj, null, 2), 'utf8');
 
+  // Thêm dòng RS của phiên này cho chế độ tua lại trên biểu đồ. Lỗi ở đây không được làm hỏng bản quét.
+  try {
+    const { upsertDay } = await import('./lib/rsHistory.mjs');
+    const rsFile = path.resolve(__dirname, '../frontend/src/features/market/data/rsHistory.json');
+    if (outputPayload.dataDate && upsertDay(rsFile, outputPayload.dataDate, refScores)) console.log(`   - Lịch sử RS: đã ghi ngày ${outputPayload.dataDate}`);
+  } catch (err) {
+    console.warn('⚠️  Không ghi được lịch sử RS:', err.message);
+  }
+
   const elapsedSec = ((Date.now() - t0) / 1000).toFixed(2);
   console.log(`✅ [MINERVINI CRON] Hoàn tất quét ${results.length} mã trong ${elapsedSec}s!`);
   console.log(`   - Đạt chuẩn Trend Template Stage 2 (8/8): ${stage2Count} mã`);

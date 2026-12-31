@@ -66,6 +66,7 @@ import {
   CaretUp,
   CaretDown,
   MagnifyingGlass,
+  Rewind,
 } from '@phosphor-icons/react';
 import {
   calculateFibonacciPivots,
@@ -98,6 +99,8 @@ import { getStockPriceColor } from '../utils/priceColors';
 import { applyLiveQuote, isBarStillOpen, isPeriodResolution, type LiveBarState } from '../utils/liveCandle';
 import { VN_MARKET_INDEXES, isMarketIndex, getMarketIndexMeta } from '../constants/marketIndexes';
 import { EXIT_STOP_PCT } from '../utils/exitPlan';
+import { buildReplayTracks, canMeasure, replayWeekOpen, rulesFor, type RsHistory } from '../utils/replay';
+import { REPLAY_MIN_BARS, ReplayBar, ReplayPicker, ReplayPickOverlay } from './ReplayBar';
 
 /** Thay đổi của nến cuối so với giá đóng cửa nến liền trước; `loaded` có thể chưa có nến đang chạy */
 function lastBarChangeText(last: { time: Time; open: number; close: number }, loaded: CandlestickData<Time>[]): string {
@@ -1264,6 +1267,23 @@ export function calculateVolumeMA(
   return result;
 }
 
+/** Dải Bollinger 20 nến, 2 độ lệch chuẩn */
+function calculateBB(candles: CandlestickData<Time>[]): { upper: LineData<Time>[]; lower: LineData<Time>[] } {
+  const upper: LineData<Time>[] = [];
+  const lower: LineData<Time>[] = [];
+  for (let i = 19; i < candles.length; i++) {
+    const slice20 = candles.slice(i - 19, i + 1);
+    const mean20 = slice20.reduce((acc, x) => acc + x.close, 0) / 20;
+    const std = Math.sqrt(slice20.reduce((acc, x) => acc + Math.pow(x.close - mean20, 2), 0) / 20);
+    upper.push({ time: candles[i].time, value: Math.round((mean20 + 2 * std) * 100) / 100 });
+    lower.push({ time: candles[i].time, value: Math.round((mean20 - 2 * std) * 100) / 100 });
+  }
+  return { upper, lower };
+}
+
+/** Nét vẽ có mốc nằm sau ngày đang tua thì ẩn đi, vì nó lộ diễn biến về sau */
+const drawnBy = (d: DrawingItem, last: Time) => [d.p1, d.p2, d.p3].every((p) => !p?.time || p.time <= last);
+
 // ── Native Stream MarketCandleChart Component ────────────────────────
 /** Giờ hiện tại (chỉ gọi trong effect) */
 const nowMs = () => Date.now();
@@ -1605,7 +1625,46 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
   }>({});
 
   const [globalTick, setGlobalTick] = useState<{ symbol: string; tick: (typeof ticks)[string] } | null>(null);
-  const currentTick = global ? (globalTick?.symbol === selectedSymbol ? globalTick.tick : undefined) : ticks[selectedSymbol];
+
+  // ── Chế độ tua lại: biểu đồ chỉ được nạp `shown` nến đầu, nên mọi chỉ báo tự tính theo ngày đó ──
+  const [replay, setReplay] = useState<{
+    candles: CandlestickData<Time>[];
+    volumes: HistogramData<Time>[];
+    /** Số nến hiện lúc bắt đầu */
+    start: number;
+    shown: number;
+  } | null>(null);
+  const [replayPicking, setReplayPicking] = useState(false);
+  const [replayDay, setReplayDay] = useState<string | null>(null);
+  const [rsHistory, setRsHistory] = useState<RsHistory | null>(null);
+  /** Bản đầy đủ và trạng thái nến trực tiếp lúc vào chế độ tua; khác null là đang tua, giá trực tiếp không được ghi vào biểu đồ */
+  const replayRef = useRef<{
+    candles: CandlestickData<Time>[];
+    volumes: HistogramData<Time>[];
+    live: LiveBarState | null;
+    last: { time: Time; open: number; high: number; low: number; close: number } | null;
+    shown: number;
+  } | null>(null);
+  const isVnStock = !global && !isIdx;
+  const replayTracks = useMemo(
+    () =>
+      replay && canMeasure(resolution)
+        ? buildReplayTracks({ candles: replay.candles, volumes: replay.volumes, resolution, isVnStock, superTrend: superTrendSettings, rsHistory })
+        : null,
+    // Chỉ tính lại khi đổi dữ liệu, không tính lại theo từng nến tiến
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [replay?.candles, replay?.volumes, resolution, isVnStock, superTrendSettings, rsHistory]
+  );
+  const replayTick = useMemo(
+    () => (replay ? buildGlobalTick(selectedSymbol, replay.candles.slice(replay.shown - 2, replay.shown), replay.volumes.slice(replay.shown - 1, replay.shown)) : null),
+    [replay, selectedSymbol]
+  );
+
+  const liveTick = global ? (globalTick?.symbol === selectedSymbol ? globalTick.tick : undefined) : ticks[selectedSymbol];
+  const currentTick = (replayTick as (typeof ticks)[string] | null) ?? liveTick;
+  // Đang tua thì điểm Minervini là của ngày đang xem; khung không chấm được thì ẩn, không để lộ điểm hôm nay
+  const replayMinervini = replay ? replayTracks?.minervini?.[replay.shown - 1] : null;
+  const minerviniBadge = replay ? (replayMinervini ? { rsRating: replayMinervini.rs ?? undefined, passedCount: replayMinervini.score } : null) : chartMinervini;
 
   // Clock timer (Vietnam UTC+7)
   useEffect(() => {
@@ -1755,7 +1814,8 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
             width: chartContainerRef.current.clientWidth,
             height: chartContainerRef.current.clientHeight,
           });
-          chartRef.current.timeScale().fitContent();
+          // Đang tua thì giữ nguyên chỗ đang xem
+          if (!replayRef.current) chartRef.current.timeScale().fitContent();
           updateCanvasSize();
         }
       }, 100);
@@ -1817,7 +1877,8 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
               width: chartContainerRef.current.clientWidth,
               height: chartContainerRef.current.clientHeight,
             });
-            chartRef.current.timeScale().fitContent();
+            // Đang tua thì giữ nguyên chỗ đang xem
+            if (!replayRef.current) chartRef.current.timeScale().fitContent();
             updateCanvasSize();
           }
         }, 80);
@@ -1907,6 +1968,7 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
       const chart = chartRef.current;
       const series = candleSeriesRef.current;
       if (!chart || !series || drawings.length === 0) return null;
+      const replayLast = replayRef.current ? loadedCandlesRef.current[loadedCandlesRef.current.length - 1]?.time : null;
 
       const toCoord = (p?: { time: Time; price: number; logical?: number }) => {
         return resolvePointCoordinate(chart, series, p, loadedCandlesRef.current);
@@ -1914,6 +1976,7 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
 
       for (let i = drawings.length - 1; i >= 0; i--) {
         const item = drawings[i];
+        if (replayLast && !drawnBy(item, replayLast)) continue;
         const c1 = toCoord(item.p1);
         const c2 = item.p2 ? toCoord(item.p2) : null;
         const c3 = item.p3 ? toCoord(item.p3) : null;
@@ -2221,7 +2284,8 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
 
     // ── Render User Drawings (Respect Hide Drawings Toggle) ──
     if (!hideDrawings) {
-      const allItems: DrawingItem[] = [...drawings];
+      const replayLast = replayRef.current ? loadedCandlesRef.current[loadedCandlesRef.current.length - 1]?.time : null;
+      const allItems: DrawingItem[] = replayLast ? drawings.filter((d) => drawnBy(d, replayLast)) : [...drawings];
       if (draftDrawing && draftDrawing.p2) {
         allItems.push(draftDrawing);
       }
@@ -4462,6 +4526,13 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
 
     if (!chart || !candlestickSeries || !volumeSeries) return;
 
+    // Đổi mã hoặc khung thì thoát chế độ tua
+    if (replayRef.current) {
+      replayRef.current = null;
+      setReplay(null);
+    }
+    setReplayPicking(false);
+
     const isDaily = resolution === '1D' || resolution === '1W' || resolution === '1M' || resolution === '3M' || resolution === '6M';
     chart.applyOptions({
       timeScale: {
@@ -4540,6 +4611,8 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
       requestAnimationFrame(() => redrawCanvasRef.current());
       // Return early only if cache is fresh (< 30 seconds)
       if (cached.timestamp && nowMs() - cached.timestamp < 30000) {
+        // Lượt tải của mã trước vừa bị huỷ nên không ai tắt lớp chờ
+        setIsLoading(false);
         return;
       }
     }
@@ -4614,20 +4687,7 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
         const realMa144 = calculateMA(uniqueCandles, 144, maType);
         const realMa233 = calculateMA(uniqueCandles, 233, maType);
         const realVolMa20 = calculateVolumeMA(uniqueVolumes, 20);
-        const bbUpperData: LineData<Time>[] = [];
-        const bbLowerData: LineData<Time>[] = [];
-
-        for (let i = 0; i < uniqueCandles.length; i++) {
-          if (i >= 19) {
-            const slice20 = uniqueCandles.slice(i - 19, i + 1);
-            const sum20 = slice20.reduce((acc, x) => acc + x.close, 0);
-            const mean20 = sum20 / 20;
-            const variance = slice20.reduce((acc, x) => acc + Math.pow(x.close - mean20, 2), 0) / 20;
-            const std = Math.sqrt(variance);
-            bbUpperData.push({ time: uniqueCandles[i].time, value: Math.round((mean20 + 2 * std) * 100) / 100 });
-            bbLowerData.push({ time: uniqueCandles[i].time, value: Math.round((mean20 - 2 * std) * 100) / 100 });
-          }
-        }
+        const { upper: bbUpperData, lower: bbLowerData } = calculateBB(uniqueCandles);
 
         const realKama3060 = calculateKAMA(uniqueCandles, 30, 2, 60);
 
@@ -4853,6 +4913,7 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
   useEffect(() => {
     try {
       if (global) return; // không có tick realtime cho tài sản quốc tế
+      if (replayRef.current) return; // đang tua: giá hôm nay không được lọt vào biểu đồ
       if (!currentTick?.price || !candleSeriesRef.current || !volumeSeriesRef.current || !lastCandleRef.current) return;
       const livePriceK = Math.round((currentTick.price / 1000) * 100) / 100;
 
@@ -5452,6 +5513,104 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
     };
   }, [activeSubIndicator, dataVersion, selectedSymbol, resolution]);
 
+  // ── Chế độ tua lại ────────────────────────────────────────────────────────
+  /** Vẽ lại toàn bộ biểu đồ từ đúng số nến được đưa vào; các lớp còn lại tự tính theo dataVersion */
+  const drawBars = (candles: CandlestickData<Time>[], volumes: HistogramData<Time>[]) => {
+    const line = (ref: React.RefObject<ISeriesApi<'Line'> | null>, data: LineData<Time>[]) => {
+      ref.current?.setData(data);
+      return data[data.length - 1]?.value;
+    };
+    // Xoá các lớp vẽ ở effect riêng trước, nếu không trục thời gian còn giữ mốc của các nến đã che
+    [stUpSeriesRef, stDownSeriesRef, kamaSeriesRef].forEach((r) => r.current?.setData([]));
+    stMarkersPluginRef.current?.setMarkers([]);
+    candleSeriesRef.current?.setData(candles);
+    volumeSeriesRef.current?.setData(volumes);
+    const bb = calculateBB(candles);
+    line(bbUpperSeriesRef, bb.upper);
+    line(bbLowerSeriesRef, bb.lower);
+    setLatestMA({
+      ma8: line(ma8SeriesRef, calculateMA(candles, 8, maType)),
+      ma21: line(ma21SeriesRef, calculateMA(candles, 21, maType)),
+      ma144: line(ma144SeriesRef, calculateMA(candles, 144, maType)),
+      ma233: line(ma233SeriesRef, calculateMA(candles, 233, maType)),
+      volMa20: line(volumeMaSeriesRef, calculateVolumeMA(volumes, 20)),
+    });
+    setActiveKAMA3060(line(generalKamaSeriesRef, calculateKAMA(candles, 30, 2, 60)));
+    setTrendlineProData(calculateTrendlinePro(candles));
+    loadedCandlesRef.current = candles;
+    loadedVolumesRef.current = volumes;
+    const { time, open, high, low, close } = candles[candles.length - 1];
+    lastCandleRef.current = { time, open, high, low, close };
+    liveBarRef.current = createLiveBar(`${selectedSymbol}_${resolution}`, candles[candles.length - 1], volumes[volumes.length - 1]?.value ?? 0);
+    setHoveredData(null);
+    setGeneralCrosshairData(null);
+    setRsCrosshairData(null);
+    setMcdxCrosshairData(null);
+    setDataVersion((v) => v + 1);
+    requestAnimationFrame(() => redrawCanvasRef.current());
+  };
+
+  const openReplayPicker = () => {
+    setReplayPicking(true);
+    if (!rsHistory && isVnStock) {
+      import('../data/rsHistory.json').then((m) => setRsHistory(m.default as unknown as RsHistory)).catch(() => {});
+    }
+  };
+
+  const startReplay = (at: number) => {
+    const full = replayRef.current ?? {
+      candles: loadedCandlesRef.current,
+      volumes: loadedVolumesRef.current,
+      live: liveBarRef.current,
+      last: lastCandleRef.current,
+      shown: 0,
+    };
+    const shown = Math.max(REPLAY_MIN_BARS, Math.min(full.candles.length - 1, at));
+    replayRef.current = { ...full, shown };
+    setReplayPicking(false);
+    setReplay({ candles: full.candles, volumes: full.volumes, start: shown, shown });
+    const day = full.candles[shown - 1].time;
+    if (typeof day === 'string') setReplayDay(day);
+    drawBars(full.candles.slice(0, shown), full.volumes.slice(0, shown));
+    chartRef.current?.timeScale().setVisibleLogicalRange({ from: shown - 110, to: shown + 12 });
+  };
+
+  const seekReplay = useCallback((n: number) => {
+    const full = replayRef.current;
+    if (!full) return;
+    const shown = Math.max(REPLAY_MIN_BARS, Math.min(full.candles.length, n));
+    if (shown === full.shown) return;
+    const scale = chartRef.current?.timeScale();
+    const range = scale?.getVisibleLogicalRange();
+    const delta = shown - full.shown;
+    full.shown = shown;
+    setReplay((r) => (r ? { ...r, shown, start: Math.min(r.start, shown) } : r));
+    drawBarsRef.current(full.candles.slice(0, shown), full.volumes.slice(0, shown));
+    // Khung nhìn trượt theo nến mới, giữ nguyên mức phóng
+    if (scale && range) scale.setVisibleLogicalRange({ from: range.from + delta, to: range.to + delta });
+  }, []);
+  const drawBarsRef = useRef(drawBars);
+  useEffect(() => {
+    drawBarsRef.current = drawBars;
+  });
+
+  const exitReplay = () => {
+    const full = replayRef.current;
+    if (!full) return;
+    replayRef.current = null;
+    setReplay(null);
+    setReplayPicking(false);
+    drawBars(full.candles, full.volumes);
+    // Trả lại nến đang chạy; giá trực tiếp kế tiếp sẽ ghép tiếp vào đây
+    liveBarRef.current = full.live;
+    if (full.last) {
+      lastCandleRef.current = full.last;
+      candleSeriesRef.current?.update(full.last);
+    }
+    const n = full.candles.length;
+    chartRef.current?.timeScale().setVisibleLogicalRange({ from: n - 140, to: n + 5 });
+  };
+
   // Switch Quick Date Ranges instantaneously
   const handleRangeSelect = (rangeId: string, bars: number) => {
     setActiveRange(rangeId);
@@ -5509,7 +5668,8 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
         const h = chartContainerRef.current.clientHeight;
         if (w > 0 && h > 0) {
           chartRef.current.applyOptions({ width: w, height: h });
-          chartRef.current.timeScale().fitContent();
+          // Đang tua thì giữ nguyên chỗ đang xem
+          if (!replayRef.current) chartRef.current.timeScale().fitContent();
           updateCanvasSize();
         }
       }
@@ -5915,10 +6075,19 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
     ? 'bg-zinc-950 w-full h-[680px] lg:h-[720px] rounded-2xl shadow-xl overflow-hidden'
     : 'bg-zinc-950 w-full h-[560px] lg:h-[600px] rounded-2xl shadow-xl overflow-hidden';
 
+  // Bảng tua nằm trong khung nên nới khung ra, để vùng nến không bị ép nhỏ
+  const replayHeightClass = !replayTracks || isExpanded
+    ? ''
+    : isFullSuiteActive
+    ? '!h-[1150px] sm:!h-[1030px] lg:!h-[1090px]'
+    : isSingleSubActive
+    ? '!h-[1010px] sm:!h-[890px] lg:!h-[930px]'
+    : '!h-[890px] sm:!h-[770px] lg:!h-[810px]';
+
   return (
     <div
       ref={fullWrapperRef}
-      className={`border border-zinc-800/80 flex flex-col relative select-none transition-all duration-200 ${containerHeightClass}`}
+      className={`border border-zinc-800/80 flex flex-col relative select-none transition-all duration-200 ${containerHeightClass} ${replayHeightClass}`}
     >
       {/* ── TradingView-Style Single-Row Controls Bar (Zero Scroll / Always 1-Screen) ────────── */}
       <div className="flex items-center justify-between px-2 py-1 border-b border-zinc-800/80 bg-[#131722] text-zinc-300 text-xs gap-1.5 z-30 overflow-visible relative whitespace-nowrap select-none">
@@ -6051,6 +6220,22 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
               </>
             )}
           </div>
+
+          <button
+            type="button"
+            onClick={() => (replay ? exitReplay() : replayPicking ? setReplayPicking(false) : openReplayPicker())}
+            disabled={isLoading || (!replay && loadedCandlesRef.current.length <= REPLAY_MIN_BARS + 1)}
+            aria-pressed={!!replay || replayPicking}
+            title={replay ? 'Thoát chế độ tua lại' : 'Tua lại: xem biểu đồ ở một ngày trong quá khứ rồi tiến từng nến'}
+            className={`px-2 py-1 rounded-lg shrink-0 transition-all flex items-center gap-1 border disabled:opacity-40 ${
+              replay || replayPicking
+                ? 'bg-sky-500 text-zinc-950 font-bold border-sky-400'
+                : 'text-zinc-300 hover:text-white hover:bg-zinc-800 border-zinc-800/80'
+            }`}
+          >
+            <Rewind size={14} weight="fill" />
+            <span className="hidden sm:inline">Tua lại</span>
+          </button>
 
           <div className="w-px h-3.5 bg-zinc-800/80 shrink-0 mx-0.5" />
 
@@ -6788,31 +6973,31 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
 
         {/* Right: Minervini RS Rating & Stage 2 Criteria, Fit & Fullscreen */}
         <div className="flex items-center gap-1.5 shrink-0 ml-auto">
-          {chartMinervini && (
+          {minerviniBadge && (
             <div className="flex items-center gap-1.5 shrink-0">
               {/* Highlighted RS Rating */}
               <div
-                title={`Chỉ số Sức Mạnh Tương Đối (Minervini RS Rating): ${chartMinervini.rsRating ?? '--'}/99`}
+                title={`Chỉ số Sức Mạnh Tương Đối (Minervini RS Rating): ${minerviniBadge.rsRating ?? '--'}/99`}
                 className="font-mono font-black text-xs px-2 py-0.5 rounded-lg bg-gradient-to-r from-amber-500/25 to-amber-500/10 text-amber-300 border border-amber-400/60 shadow-[0_0_12px_rgba(245,158,11,0.25)] flex items-center gap-1.5 shrink-0 cursor-default"
               >
                 <Sparkle weight="fill" className="w-3.5 h-3.5 text-amber-400 animate-pulse shrink-0" />
                 <span className="text-[10px] text-amber-200 uppercase font-bold tracking-wider">RS</span>
-                <span className="text-xs font-black text-amber-300">{chartMinervini.rsRating ?? '--'}</span>
+                <span className="text-xs font-black text-amber-300">{minerviniBadge.rsRating ?? '--'}</span>
               </div>
 
               {/* Highlighted Minervini Criteria Count */}
               <div
-                title={`Mark Minervini Trend Template: Đạt ${chartMinervini.passedCount ?? 0}/8 tiêu chí mẫu hình tăng trưởng Stage 2`}
+                title={`Mark Minervini Trend Template: Đạt ${minerviniBadge.passedCount ?? 0}/8 tiêu chí mẫu hình tăng trưởng Stage 2`}
                 className={`font-mono text-xs px-2 py-0.5 rounded-lg border font-bold flex items-center gap-1.5 shrink-0 shadow-sm cursor-default ${
-                  (chartMinervini.passedCount ?? 0) >= 6
+                  (minerviniBadge.passedCount ?? 0) >= 6
                     ? 'bg-emerald-500/20 text-emerald-300 border-emerald-400/50 shadow-[0_0_12px_rgba(16,185,129,0.25)]'
                     : 'bg-zinc-800/90 text-zinc-300 border-zinc-700/70'
                 }`}
               >
-                <Target size={13} className={(chartMinervini.passedCount ?? 0) >= 6 ? 'text-emerald-400 shrink-0' : 'text-zinc-400 shrink-0'} />
-                <span className="text-[10px] text-zinc-400 uppercase font-bold hidden sm:inline">GIAI ĐOẠN 2:</span>
+                <Target size={13} className={(minerviniBadge.passedCount ?? 0) >= 6 ? 'text-emerald-400 shrink-0' : 'text-zinc-400 shrink-0'} />
+                <span className="text-[10px] text-zinc-400 uppercase font-bold hidden 2xl:inline">GIAI ĐOẠN 2:</span>
                 <span className="font-mono font-black text-white">
-                  {chartMinervini.passedCount ?? 0}/8 Tiêu chí
+                  {minerviniBadge.passedCount ?? 0}/8<span className="hidden 2xl:inline"> Tiêu chí</span>
                 </span>
               </div>
             </div>
@@ -6834,6 +7019,28 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
           </button>
         </div>
       </div>
+
+      {replayPicking && (
+        <ReplayPicker
+          candles={replay?.candles ?? loadedCandlesRef.current}
+          lastDay={replayDay}
+          onStart={startReplay}
+          onCancel={() => setReplayPicking(false)}
+        />
+      )}
+      {replay && !replayPicking && (
+        <ReplayBar
+          candles={replay.candles}
+          start={replay.start}
+          shown={replay.shown}
+          tracks={replayTracks}
+          costPct={rulesFor(resolution, isVnStock).costPct}
+          showOutsideNote={!global && !isExpanded}
+          onSeek={seekReplay}
+          onRepick={openReplayPicker}
+          onExit={exitReplay}
+        />
+      )}
 
       {/* ── Main Chart Body with Left Drawing Toolbar ─────────────── */}
       <div className={`w-full flex-1 flex relative bg-zinc-950 overflow-hidden ${
@@ -7207,6 +7414,10 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
                   : 'pointer-events-auto cursor-crosshair'
               }`}
             />
+
+            {replayPicking && (
+              <ReplayPickOverlay chart={chartRef.current} candles={loadedCandlesRef.current} onStart={startReplay} />
+            )}
 
             {/* ── Synchronized Vertical Crosshair Guideline across Main Candle Chart ── */}
             {(() => {
@@ -7781,6 +7992,7 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
               onClose={() => setActiveSubIndicator('none')}
               selectedSymbol={selectedSymbol}
               isDaily={resolution === '1D'}
+              lastWeekOpen={replay ? replayWeekOpen(replay.candles, replay.shown) : undefined}
               frameLabel={({ '1D': 'NGÀY', '1W': 'TUẦN', '1M': 'THÁNG', '3M': 'QUÝ', '6M': 'NỬA NĂM' } as Record<string, string>)[resolution] ?? resolution}
               initialView={
                 activeSubIndicator === 'vortex'
