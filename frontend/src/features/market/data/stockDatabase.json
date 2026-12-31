@@ -765,7 +765,7 @@
     "symbol": "F88",
     "name": "CTCP Đầu tư F88",
     "exchange": "UPCOM",
-    "sector": "Thương mại & Dịch vụ"
+    "sector": "Dịch vụ tài chính"
   },
   {
     "symbol": "NCS",
@@ -825,7 +825,7 @@
     "symbol": "TRV",
     "name": "CTCP Vận tải Đường sắt",
     "exchange": "UPCOM",
-    "sector": "Thương mại & Dịch vụ"
+    "sector": "Vận tải"
   },
   {
     "symbol": "HVX",
@@ -2067,7 +2067,7 @@
     "symbol": "PSD",
     "name": "CTCP Dịch vụ Phân phối Tổng hợp Dầu khí",
     "exchange": "HOSE",
-    "sector": "Thương mại & Dịch vụ"
+    "sector": "Phân phối, bán lẻ"
   },
   {
     "symbol": "TAB",
@@ -2457,7 +2457,7 @@
     "symbol": "ULG",
     "name": "CTCP Logistics U&I",
     "exchange": "UPCOM",
-    "sector": "Thương mại & Dịch vụ"
+    "sector": "Vận tải"
   },
   {
     "symbol": "TSG",
@@ -4071,7 +4071,7 @@
     "symbol": "DDB",
     "name": "CTCP Thương mại và Xây dựng Đông Dương",
     "exchange": "UPCOM",
-    "sector": "Thương mại & Dịch vụ"
+    "sector": "Hàng hóa công nghiệp"
   },
   {
     "symbol": "GTA",
@@ -4377,7 +4377,7 @@
     "symbol": "RGG",
     "name": "CTCP Regal Group",
     "exchange": "UPCOM",
-    "sector": "Thương mại & Dịch vụ"
+    "sector": "Bất động sản"
   },
   {
     "symbol": "BCF",
@@ -5115,7 +5115,7 @@
     "symbol": "NHD",
     "name": "CTCP Dược phẩm Nam Hà",
     "exchange": "UPCOM",
-    "sector": "Thương mại & Dịch vụ"
+    "sector": "Dược phẩm"
   },
   {
     "symbol": "BLN",
@@ -5385,7 +5385,7 @@
     "symbol": "HHB",
     "name": "CTCP Bia Hà Nội - Hồng Hà",
     "exchange": "UPCOM",
-    "sector": "Thương mại & Dịch vụ"
+    "sector": "Thực phẩm, đồ uống"
   },
   {
     "symbol": "USD",
@@ -7443,7 +7443,7 @@
     "symbol": "V68",
     "name": "CTCP Đầu tư Sản xuất và Thương mại Tuấn Anh",
     "exchange": "UPCOM",
-    "sector": "Thương mại & Dịch vụ"
+    "sector": "Hàng tiêu dùng"
   },
   {
     "symbol": "PTG",
@@ -8355,7 +8355,7 @@
     "symbol": "SAM",
     "name": "CTCP SAM Holdings",
     "exchange": "HOSE",
-    "sector": "Thương mại & Dịch vụ"
+    "sector": "Hàng hóa công nghiệp"
   },
   {
     "symbol": "RYG",
@@ -8511,7 +8511,7 @@
     "symbol": "TAH",
     "name": "CTCP Thương mại Dịch vụ Giấy Thuận An",
     "exchange": "UPCOM",
-    "sector": "Thương mại & Dịch vụ"
+    "sector": "Hàng tiêu dùng"
   },
   {
     "symbol": "SSH",
@@ -9172,5 +9172,11 @@
     "name": "CTCP Công nghiệp Á Mỹ",
     "exchange": "HOSE",
     "sector": "Nguyên vật liệu"
+  },
+  {
+    "symbol": "HDX",
+    "name": "Công ty cổ phần Chứng khoán HD",
+    "exchange": "HOSE",
+    "sector": "Dịch vụ tài chính"
   }
 ]
