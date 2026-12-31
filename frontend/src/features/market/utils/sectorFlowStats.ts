@@ -5,6 +5,21 @@
 export const FLOW_SECTORS = ['bds', 'nh', 'ck', 'thep', 'thuc_pham', 'cong_nghiep', 'ban_le', 'dau_khi', 'cntt', 'hoa_chat', 'vin'] as const;
 export type FlowSectorKey = (typeof FLOW_SECTORS)[number];
 
+/** Mã trụ dùng để đo thanh khoản của từng ngành */
+export const FLOW_SECTOR_SYMBOLS = {
+  bds: new Set(['VHM', 'NVL', 'PDR', 'DIG', 'DXG', 'CEO', 'KDH', 'NLG', 'TCH', 'KBC', 'IDC', 'SZC', 'BCM', 'HDG', 'NTL']),
+  nh: new Set(['VCB', 'BID', 'CTG', 'TCB', 'MBB', 'ACB', 'VPB', 'HDB', 'STB', 'LPB', 'SHB', 'TPB', 'VIB', 'MSB', 'OCB', 'SSB', 'EIB', 'NAB', 'ABB', 'BAB', 'BVB']),
+  ck: new Set(['SSI', 'VND', 'VCI', 'HCM', 'SHS', 'MBS', 'FTS', 'BSI', 'CTS', 'VIX', 'AGR', 'ORS', 'TVS', 'PHS']),
+  thep: new Set(['HPG', 'HSG', 'NKG', 'VGS', 'TLH', 'SMC', 'TVN']),
+  thuc_pham: new Set(['VNM', 'MSN', 'SAB', 'DBC', 'HAG', 'BAF', 'VHC', 'ANV', 'PAN']),
+  cong_nghiep: new Set(['VCG', 'HHV', 'CII', 'CTD', 'FCN', 'LCG', 'GEX', 'GMD', 'HAH']),
+  ban_le: new Set(['MWG', 'FRT', 'DGW', 'PET', 'PNJ']),
+  dau_khi: new Set(['GAS', 'PLX', 'BSR', 'PVD', 'PVS', 'PVT']),
+  cntt: new Set(['FPT', 'CMG', 'ELC', 'CTR']),
+  hoa_chat: new Set(['DGC', 'DCM', 'DPM', 'GVR', 'CSV', 'LAS', 'BFC']),
+  vin: new Set(['VIC', 'VHM', 'VRE']),
+} satisfies Record<FlowSectorKey, Set<string>>;
+
 export const CLIMAX_PERCENTILE = 90;
 export const TROUGH_PERCENTILE = 10;
 /** Cần đủ số phiên thì phân vị mới có nghĩa */

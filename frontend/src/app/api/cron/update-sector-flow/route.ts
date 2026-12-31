@@ -1,23 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import fs from 'fs';
 import path from 'path';
+import { FLOW_SECTOR_SYMBOLS } from '@/features/market/utils/sectorFlowStats';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
-
-const SECTORS_LIST = {
-  bds: new Set(['VHM', 'NVL', 'PDR', 'DIG', 'DXG', 'CEO', 'KDH', 'NLG', 'TCH', 'KBC', 'IDC', 'SZC', 'BCM', 'HDG', 'NTL']),
-  nh: new Set(['VCB', 'BID', 'CTG', 'TCB', 'MBB', 'ACB', 'VPB', 'HDB', 'STB', 'LPB', 'SHB', 'TPB', 'VIB', 'MSB', 'OCB', 'SSB', 'EIB', 'NAB', 'ABB', 'BAB', 'BVB']),
-  ck: new Set(['SSI', 'VND', 'VCI', 'HCM', 'SHS', 'MBS', 'FTS', 'BSI', 'CTS', 'VIX', 'AGR', 'ORS', 'TVS', 'PHS']),
-  thep: new Set(['HPG', 'HSG', 'NKG', 'VGS', 'TLH', 'SMC', 'TVN']),
-  thuc_pham: new Set(['VNM', 'MSN', 'SAB', 'DBC', 'HAG', 'BAF', 'VHC', 'ANV', 'PAN']),
-  cong_nghiep: new Set(['VCG', 'HHV', 'CII', 'CTD', 'FCN', 'LCG', 'GEX', 'GMD', 'HAH']),
-  ban_le: new Set(['MWG', 'FRT', 'DGW', 'PET', 'PNJ']),
-  dau_khi: new Set(['GAS', 'PLX', 'BSR', 'PVD', 'PVS', 'PVT']),
-  cntt: new Set(['FPT', 'CMG', 'ELC', 'CTR']),
-  hoa_chat: new Set(['DGC', 'DCM', 'DPM', 'GVR', 'CSV', 'LAS', 'BFC']),
-  vin: new Set(['VIC', 'VHM', 'VRE']),
-};
 
 function getHistoryFilePath() {
   const possiblePaths = [
@@ -75,7 +62,7 @@ export async function GET(request: NextRequest) {
     let totalMarketVal = 0;
     let pillarVal = 0;
     const stats: Record<string, { total: number; buy: number; sell: number }> = {};
-    for (const k of Object.keys(SECTORS_LIST)) {
+    for (const k of Object.keys(FLOW_SECTOR_SYMBOLS)) {
       stats[k] = { total: 0, buy: 0, sell: 0 };
     }
 
@@ -94,7 +81,7 @@ export async function GET(request: NextRequest) {
 
       const sym = s.stockSymbol;
       let counted = false;
-      for (const [secKey, set] of Object.entries(SECTORS_LIST)) {
+      for (const [secKey, set] of Object.entries(FLOW_SECTOR_SYMBOLS)) {
         if (set.has(sym)) {
           stats[secKey].total += val;
           if (secKey !== 'vin') counted = true;

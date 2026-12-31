@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import fs from 'fs';
 import path from 'path';
 import sectorFlowHistory from '@/features/market/data/sector_flow_history.json';
-import { applyFlowFlags } from '@/features/market/utils/sectorFlowStats';
+import { applyFlowFlags, FLOW_SECTOR_SYMBOLS } from '@/features/market/utils/sectorFlowStats';
 
 function loadSectorFlowHistory(): SessionSectorFlow[] {
   try {
@@ -55,20 +55,6 @@ export interface SessionSectorFlow {
   isLive?: boolean;
 }
 
-const SECTORS_LIST = {
-  bds: new Set(['VHM', 'NVL', 'PDR', 'DIG', 'DXG', 'CEO', 'KDH', 'NLG', 'TCH', 'KBC', 'IDC', 'SZC', 'BCM', 'HDG', 'NTL']),
-  nh: new Set(['VCB', 'BID', 'CTG', 'TCB', 'MBB', 'ACB', 'VPB', 'HDB', 'STB', 'LPB', 'SHB', 'TPB', 'VIB', 'MSB', 'OCB', 'SSB', 'EIB', 'NAB', 'ABB', 'BAB', 'BVB']),
-  ck: new Set(['SSI', 'VND', 'VCI', 'HCM', 'SHS', 'MBS', 'FTS', 'BSI', 'CTS', 'VIX', 'AGR', 'ORS', 'TVS', 'PHS']),
-  thep: new Set(['HPG', 'HSG', 'NKG', 'VGS', 'TLH', 'SMC', 'TVN']),
-  thuc_pham: new Set(['VNM', 'MSN', 'SAB', 'DBC', 'HAG', 'BAF', 'VHC', 'ANV', 'PAN']),
-  cong_nghiep: new Set(['VCG', 'HHV', 'CII', 'CTD', 'FCN', 'LCG', 'GEX', 'GMD', 'HAH']),
-  ban_le: new Set(['MWG', 'FRT', 'DGW', 'PET', 'PNJ']),
-  dau_khi: new Set(['GAS', 'PLX', 'BSR', 'PVD', 'PVS', 'PVT']),
-  cntt: new Set(['FPT', 'CMG', 'ELC', 'CTR']),
-  hoa_chat: new Set(['DGC', 'DCM', 'DPM', 'GVR', 'CSV', 'LAS', 'BFC']),
-  vin: new Set(['VIC', 'VHM', 'VRE']),
-};
-
 /**
  * Giá trị khớp lệnh phiên gần nhất của một sàn (đồng) kèm ngày của phiên đó, từ biểu đồ Vietcap
  * (accumulatedValue tính bằng triệu đồng).
@@ -97,7 +83,7 @@ async function fetchIndexValue(vciSymbol: string): Promise<{ date: string; vnd: 
 
 async function fetchLiveFromVietcap(): Promise<SessionSectorFlow | null> {
   try {
-    const symbols = Array.from(new Set(Object.values(SECTORS_LIST).flatMap((s) => Array.from(s))));
+    const symbols = Array.from(new Set(Object.values(FLOW_SECTOR_SYMBOLS).flatMap((s) => Array.from(s))));
 
     const [res, hose, hnx] = await Promise.all([
       fetch('https://trading.vietcap.com.vn/api/price/symbols/getList', {
@@ -126,7 +112,7 @@ async function fetchLiveFromVietcap(): Promise<SessionSectorFlow | null> {
 
     let pillarVal = 0;
     const stats: Record<string, number> = {};
-    for (const k of Object.keys(SECTORS_LIST)) stats[k] = 0;
+    for (const k of Object.keys(FLOW_SECTOR_SYMBOLS)) stats[k] = 0;
 
     for (const item of list) {
       const sym = item.listingInfo?.symbol;
@@ -134,7 +120,7 @@ async function fetchLiveFromVietcap(): Promise<SessionSectorFlow | null> {
       const valVND = Number(item.matchPrice?.accumulatedValue || 0) * 1_000_000;
       const symUpper = String(sym).toUpperCase();
       let counted = false;
-      for (const [secKey, set] of Object.entries(SECTORS_LIST)) {
+      for (const [secKey, set] of Object.entries(FLOW_SECTOR_SYMBOLS)) {
         if (set.has(symUpper)) {
           stats[secKey] += valVND;
           // Vin là tập con của BĐS nên không cộng hai lần vào tổng các mã trụ
@@ -216,7 +202,7 @@ async function fetchLiveFromSsi(): Promise<SessionSectorFlow | null> {
     let totalMarketVal = 0;
     let pillarVal = 0;
     const stats: Record<string, { total: number; buy: number; sell: number }> = {};
-    for (const k of Object.keys(SECTORS_LIST)) {
+    for (const k of Object.keys(FLOW_SECTOR_SYMBOLS)) {
       stats[k] = { total: 0, buy: 0, sell: 0 };
     }
 
@@ -236,7 +222,7 @@ async function fetchLiveFromSsi(): Promise<SessionSectorFlow | null> {
 
       const sym = s.stockSymbol;
       let counted = false;
-      for (const [secKey, set] of Object.entries(SECTORS_LIST)) {
+      for (const [secKey, set] of Object.entries(FLOW_SECTOR_SYMBOLS)) {
         if (set.has(sym)) {
           stats[secKey].total += val;
           if (secKey !== 'vin') counted = true;

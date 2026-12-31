@@ -27,6 +27,7 @@ import { EXIT_RULE_TEXT, exitStopPrice, roundVnTickK } from '../utils/exitPlan';
 import { MARKET_STATE_TEXT } from '../utils/marketState';
 import { SuperTrendKamaCard } from './SuperTrendKamaCard';
 import { TimeframeCard } from './TimeframeCard';
+import { BuyStepsCard } from './BuyStepsCard';
 import { useDailyBars } from '../hooks/useDailyBars';
 import { isMarketIndex } from '../constants/marketIndexes';
 import {
@@ -463,6 +464,8 @@ const SummaryCard: React.FC<{ data: MinerviniAnalysisResult }> = ({ data }) => {
   const d = data.decision;
   if (!d) return null;
   const lang = language;
+  // Cổ phiếu đã có thị trường và ngành ở thẻ các bước mua, không lặp lại ở đây
+  const isIndex = isMarketIndex(data.symbol);
   const need = d.triggersUp.filter((t) => t.code !== 'MARKET_RECOVERS' && t.code !== 'TT_CRITERIA_MISSING' || d.triggersUp.length <= 2).slice(0, 3);
   // So với trung bình mọi mã cùng giai đoạn: con số tuyệt đối dương dễ bị hiểu nhầm là nên mua
   const cur = d.evidence?.current;
@@ -522,7 +525,7 @@ const SummaryCard: React.FC<{ data: MinerviniAnalysisResult }> = ({ data }) => {
           )}
         </p>
       </div>
-      {(data.fundamentals || data.sectorInfo || data.marketState) && (
+      {(data.fundamentals || (isIndex && (data.sectorInfo || data.marketState)) || !!data.qualityFlags?.length) && (
         <div className="space-y-1.5 border-t border-white/[0.05] px-4 py-3 text-[11.5px]">
           {data.fundamentals && (
             <div className="flex items-baseline justify-between gap-3">
@@ -544,7 +547,7 @@ const SummaryCard: React.FC<{ data: MinerviniAnalysisResult }> = ({ data }) => {
               </span>
             </div>
           )}
-          {data.marketState && (
+          {isIndex && data.marketState && (
             <div className="flex items-baseline justify-between gap-3">
               <span className="text-zinc-500">{tr('Thị trường', 'Market')}</span>
               <span className="text-right text-zinc-200">
@@ -568,7 +571,7 @@ const SummaryCard: React.FC<{ data: MinerviniAnalysisResult }> = ({ data }) => {
               </span>
             </div>
           )}
-          {data.sectorInfo && (
+          {isIndex && data.sectorInfo && (
             <div className="flex items-baseline justify-between gap-3">
               <span className="text-zinc-500">{tr('Ngành', 'Sector')}</span>
               <span className="text-right text-zinc-200">
@@ -666,6 +669,7 @@ const StrategyCards: React.FC<{ data: MinerviniAnalysisResult }> = ({ data }) =>
   const bars = useDailyBars(data.symbol);
   return (
     <div className="space-y-3">
+      {!isMarketIndex(data.symbol) && <BuyStepsCard data={data} bars={bars} />}
       <TimeframeCard bars={bars} />
       <SummaryCard data={data} />
       {!isMarketIndex(data.symbol) && <SuperTrendKamaCard symbol={data.symbol} bars={bars} />}

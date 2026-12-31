@@ -1,12 +1,10 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import { CaretDown } from '@phosphor-icons/react';
-import { calculateSuperTrend, DEFAULT_SUPERTREND_SETTINGS } from '../utils/superTrend';
-import { buildStPlan, BUY_ZONE_BARS, type StPlan } from '../utils/superTrendPlan';
-import { isBarStillOpen } from '../utils/liveCandle';
-import { isLastWeekOpen, weeklySuperTrend, type DayBar } from '../utils/timeframes';
-import { useMarketStore } from '../store/marketStore';
+import { BUY_ZONE_BARS, type StPlan } from '../utils/superTrendPlan';
+import type { DayBar } from '../utils/timeframes';
+import { useStPlan } from '../hooks/useStPlan';
 
 const vn = (v: number) => v.toFixed(2).replace('.', ',');
 const pct = (v: number) => `${v > 0 ? '+' : ''}${v.toFixed(1).replace('.', ',')}%`;
@@ -67,16 +65,9 @@ function verdict(p: StPlan, weekUp: boolean | null): { entry: string; holder: st
 /** SuperTrend + KAMA trong bảng Chiến lược: điểm mua bán hiện tại của cổ phiếu (nến ngày) */
 export function SuperTrendKamaCard({ symbol, bars }: { symbol: string; bars: DayBar[] | null }) {
   const [showPoints, setShowPoints] = useState(false);
-  const livePrice = useMarketStore((s) => s.ticks[symbol]?.price ?? 0);
-
-  const result = useMemo(
-    () => (bars && bars.length >= 60 ? calculateSuperTrend(bars as never, DEFAULT_SUPERTREND_SETTINGS) : null),
-    [bars]
-  );
-  const weekUp = useMemo(() => (bars ? weeklySuperTrend(bars, isLastWeekOpen(bars))?.up ?? null : null), [bars]);
-
-  if (!bars || !result) return null;
-  const plan = buildStPlan(result, bars, livePrice > 0 ? livePrice / 1000 : null, isBarStillOpen(bars[bars.length - 1].time, '1D'));
+  const st = useStPlan(symbol, bars);
+  if (!st) return null;
+  const { plan, weekUp } = st;
   const badge = plan.state === 'BUY_ZONE' && weekUp === false ? WEEK_WAIT_BADGE : { text: BADGE[plan.state].text(plan), cls: BADGE[plan.state].cls };
   const v = verdict(plan, weekUp);
   const s = plan.signal;
