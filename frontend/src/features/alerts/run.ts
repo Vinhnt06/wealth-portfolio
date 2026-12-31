@@ -8,10 +8,13 @@ import type { Position } from '../journal/utils/positions';
 import { isScanStale, loadLatestScan, refreshScan } from '../market/utils/marketScan';
 import { fetchLiveFromVietcap, loadBaselines, type RawLiveStock } from '../market/utils/liveBoard';
 import { vnClock } from '../market/utils/sessionVolume';
-import { boardMap, findSurges, liveToday, loadPositions } from './data';
+import type { PlanData } from '../market/utils/deployPlan';
+import type { RateEvent } from '../market/utils/depositChanges';
+import { boardMap, findStarBuys, findSurges, liveToday, loadPositions } from './data';
 import { MENU_KEYBOARD, surgeLine } from './menu';
 import {
-  dayMonth, eventItems, freshNews, heldItems, isClosedScan, MINERVINI_KEY, minerviniLines, money, pct, price, tradeItems, vnDate,
+  dayMonth, eventItems, freshNews, heldItems, isClosedScan, isPlanKnown, MINERVINI_KEY, minerviniLines, money, pct, PLAN_LEVELS, planMessage, price, rateItems,
+  rateMessage, starBuyMessage, tradeItems, vnDate,
   type AlertItem, type CompanyEvent, type NewsItem,
 } from './rules';
 import { claimKeys, linkChat, openSession, releaseKeys } from './store';
@@ -23,6 +26,8 @@ const SESSION_END = 15 * 60 + 15;
 /** Sau mốc này mới quét lại nếu chưa có bản chốt phiên; mỗi nửa giờ một lần, tối đa 4 lần */
 const SCAN_MINUTE = 15 * 60 + 10;
 const SCAN_TRIES = 4;
+/** Kế hoạch giải ngân xét một lần mỗi phiên, sau khi có giá đóng cửa */
+const PLAN_MINUTE = 16 * 60;
 const MAX_SURGES_SHOWN = 6;
 const MAX_NEWS_SHOWN = 5;
 
@@ -38,6 +43,12 @@ async function vndirect<T>(path: string): Promise<T[]> {
   });
   if (!res.ok) throw new Error(`VNDIRECT ${path.split('?')[0]} HTTP ${res.status}`);
   return ((await res.json()) as { data?: T[] }).data ?? [];
+}
+
+async function ownApi<T>(path: string, timeoutMs: number): Promise<T> {
+  const res = await fetch(`${APP_URL}${path}`, { cache: 'no-store', signal: AbortSignal.timeout(timeoutMs) });
+  if (!res.ok) throw new Error(`${path} HTTP ${res.status}`);
+  return (await res.json()) as T;
 }
 
 const fetchEvents = (symbols: string[], today: string) =>
@@ -88,7 +99,8 @@ export async function runAlerts(secret: string, nowMs = Date.now()): Promise<Run
         '• Bạn ghi lệnh mới vào nhật ký',
         '• Mã đang giữ chạm cắt lỗ, mục tiêu, nổ vol, chạy mạnh hoặc có sự kiện, tin mới',
         '• Có mã nổ vol và vượt đỉnh 20 phiên',
-        '• Sau phiên: danh sách mã đạt đủ 8/8 tiêu chí Minervini',
+        '• Sau phiên: danh sách mã đạt đủ 8/8 tiêu chí Minervini, và mã nào trong đó vừa có MUA ★',
+        '• Kế hoạch giải ngân đổi mức, hoặc ngân hàng đổi lãi suất huy động',
       ].join('\n')
     );
     return { status: 'linked' };
@@ -224,6 +236,43 @@ export async function runAlerts(secret: string, nowMs = Date.now()): Promise<Run
     });
   }
 
+  // Phút 30 để không trùng lượt với kế hoạch giải ngân, cả hai đều có thể chờ lâu
+  if (minutes % 60 === 30) {
+    await part('lãi suất huy động', async () => {
+      const { events } = await ownApi<{ events: RateEvent[] }>('/api/macro/deposit-changes', 25_000);
+      const items = rateItems(events ?? [], nowMs);
+      const fresh = new Set(await claimKeys(secret, items.flatMap((i) => i.keys)));
+      // Có một khoá đã giữ từ trước nghĩa là thay đổi này báo rồi
+      const news = items.filter((i) => i.keys.every((k) => fresh.has(k)));
+      if (news.length) await deliver(news.flatMap((i) => i.keys), rateMessage(news.map((i) => i.change)), { text: 'Mở trang vĩ mô', url: `${APP_URL}/dashboard` });
+    });
+  }
+
+  if (isWeekday && minutes >= PLAN_MINUTE && minutes % 15 === 0) {
+    await part('kế hoạch giải ngân', async () => {
+      const checked = `plancheck:${today}`;
+      if (!(await claimKeys(secret, [checked])).length) return;
+      let plan: PlanData['plan'];
+      try {
+        plan = (await ownApi<{ data: PlanData }>('/api/macro/plan', 40_000)).data.plan;
+        if (!isPlanKnown(plan)) throw new Error('thiếu số liệu');
+      } catch (e) {
+        await releaseKeys(secret, [checked]);
+        throw e;
+      }
+      // Chỉ khoá của mức hiện tại được giữ: giữ được khoá mới nghĩa là mức đã đổi, và khoá nào còn bị giữ là mức cũ
+      const key = (level: number) => `plan:${level}`;
+      const others = PLAN_LEVELS.filter((l) => l !== plan.openPct);
+      if (!(await claimKeys(secret, [key(plan.openPct)])).length) return;
+      const free = await claimKeys(secret, others.map(key));
+      const prev = others.find((l) => !free.includes(key(l))) ?? null;
+      await releaseKeys(secret, others.map(key));
+      const before = errors.length;
+      await deliver([key(plan.openPct), checked], planMessage(plan, prev), { text: 'Mở kế hoạch', url: `${APP_URL}/dashboard` });
+      if (errors.length > before && prev !== null) await claimKeys(secret, [key(prev)]);
+    });
+  }
+
   // Đặt cuối vì có thể phải quét lại cả thị trường (hàng chục giây)
   if (minutes % 15 === 0 || minutes === SCAN_MINUTE) {
     await part('Minervini', async () => {
@@ -246,6 +295,25 @@ export async function runAlerts(secret: string, nowMs = Date.now()): Promise<Run
         [`✅ <b>Đạt chuẩn Minervini 8/8 · ${dayMonth(scan.dataDate)}</b> (${qualified.length} mã)`, ...minerviniLines(qualified, added, held)].join('\n'),
         { text: 'Mở bộ lọc', url: `${APP_URL}/market?tab=screener` }
       );
+    });
+  }
+
+  if (minutes % 15 === 0 || minutes === SCAN_MINUTE) {
+    await part('điểm mua ★', async () => {
+      const scan = loadLatestScan();
+      if (!scan || !isClosedScan(scan.dataDate, scan.scannedAt) || scan.dataDate < vnDate(nowMs - 4 * 86400_000)) return;
+      const day = scan.dataDate;
+      const key = `star:${day}`;
+      if (!(await claimKeys(secret, [key])).length) return;
+      let buys;
+      try {
+        buys = await findStarBuys(scan.data.filter((r) => r.isStage2), day, nowMs);
+      } catch (e) {
+        await releaseKeys(secret, [key]);
+        throw e;
+      }
+      if (!buys.length) return;
+      await deliver([key], starBuyMessage(buys, day, held), buys.length === 1 ? chartButton(buys[0].row.symbol) : { text: 'Mở bộ lọc', url: `${APP_URL}/market?tab=screener` });
     });
   }
 

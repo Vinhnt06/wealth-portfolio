@@ -5,7 +5,8 @@ import { buildPositions } from '../journal/utils/positions';
 import type { StopMove, SymbolPlan } from '../journal/types';
 import type { RawLiveStock, StockBaseline } from '../market/utils/liveBoard';
 import { fetchOhlc } from '../market/utils/ohlcSource';
-import { isMarketSurge, surgeRatio, vnDate, type Live } from './rules';
+import { calculateSuperTrend, DEFAULT_SUPERTREND_SETTINGS } from '../market/utils/superTrend';
+import { isMarketSurge, surgeRatio, vnDate, type Live, type ScanRow, type StarBuy } from './rules';
 
 const CANDLE_DAYS = 800;
 const CANDLE_TTL_MS = 10 * 60_000;
@@ -83,4 +84,31 @@ export async function findSurges(baselines: Map<string, StockBaseline>, board: M
     if (past.length === 20 && live.price > Math.max(...past.map((b) => b.high))) hits.push({ base, live, ratio });
   }
   return hits.sort((a, b) => b.ratio - a.ratio);
+}
+
+/**
+ * Mã đạt 8/8 có MUA ★ đúng ở nến ngày `day` (đã đóng).
+ * Kiểm chứng 31/12/2026, 187 mã, 2016–2026: MUA ★ khi mã đạt 8/8 có 187 lệnh, thắng 48%, +0,51R mỗi lệnh (dương ở cả ba
+ * giai đoạn, từ 2024 là +0,33R), trung bình 3 tuần một tín hiệu. MUA thường khi 8/8: 434 lệnh, +0,14R, từ 2024 là −0,08R nên không báo.
+ * Danh sách mã là các mã thanh khoản hiện nay, kết quả thật có thể kém hơn.
+ */
+export async function findStarBuys(rows: ScanRow[], day: string, nowMs: number): Promise<StarBuy[]> {
+  const out: StarBuy[] = [];
+  let missing = 0;
+  for (let i = 0; i < rows.length; i += 10) {
+    await Promise.all(
+      rows.slice(i, i + 10).map(async (row) => {
+        const bars = (await dailyBars(row.symbol, nowMs)).filter((b) => b.date <= day);
+        if (bars[bars.length - 1]?.date !== day) {
+          missing++;
+          return;
+        }
+        const signal = calculateSuperTrend(bars as never, DEFAULT_SUPERTREND_SETTINGS)?.activeSignal;
+        if (signal?.type === 'BUY' && signal.confirmed && signal.candleIndex === bars.length - 1) out.push({ row, signal });
+      })
+    );
+  }
+  // Nguồn chưa có nến của phiên này: để lượt sau thử lại, không kết luận là không có tín hiệu
+  if (missing > rows.length * 0.1) throw new Error(`thiếu nến ${day} của ${missing}/${rows.length} mã`);
+  return out;
 }

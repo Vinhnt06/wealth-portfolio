@@ -10,6 +10,9 @@
  */
 import type { Position } from '../journal/utils/positions';
 import type { Trade } from '../journal/types';
+import type { Plan } from '../market/utils/deployPlan';
+import { changeKey, summarizeChanges, type RateChange, type RateEvent } from '../market/utils/depositChanges';
+import type { SuperTrendSignal } from '../market/utils/superTrend';
 import { expectedVolumeShare, projectDayVolume, vnClock } from '../market/utils/sessionVolume';
 
 export const SURGE = { rVol: 2, changePct: 2, minAvgVol: 300_000, minTradedShare: 0.5, fromMinute: 9 * 60 + 30 };
@@ -212,6 +215,63 @@ export function minerviniLines(qualified: ScanRow[], added: Set<string>, held: s
     );
   if (qualified.length > MAX_QUALIFIED_SHOWN) lines.push(`và ${qualified.length - MAX_QUALIFIED_SHOWN} mã khác`);
   return lines.length ? lines : ['Phiên này không có mã nào đạt đủ 8/8.'];
+}
+
+/** Mã 8/8 vừa có MUA ★ ở nến đã đóng — xem findStarBuys trong data.ts */
+export interface StarBuy {
+  row: ScanRow;
+  signal: SuperTrendSignal;
+}
+
+export function starBuyMessage(buys: StarBuy[], day: string, held: string[]): string {
+  const lines = [...buys]
+    .sort((a, b) => b.row.rsRating - a.row.rsRating)
+    .map(({ row, signal: s }) =>
+      [
+        `<b>${row.symbol}</b> ${price(row.price / 1000)} (${pct(row.changePct)}) · RS ${row.rsRating}${held.includes(row.symbol) ? ' · đang giữ' : ''}`,
+        `Giá tín hiệu ${price(s.entryPrice)} · mốc dừng ${price(s.stopLossPrice)} (${pct((s.stopLossPrice / s.entryPrice - 1) * 100)})`,
+      ].join('\n')
+    );
+  return [`⭐ <b>Minervini 8/8 vừa có MUA ★ · ${dayMonth(day)}</b>`, ...lines, '', 'Loại tín hiệu này trước đây thắng khoảng 48%, nên luôn cần mốc dừng.'].join('\n');
+}
+
+/** Các mức vốn được giải ngân có thể có */
+export const PLAN_LEVELS = [0, 30, 60, 100];
+
+/** Bước đầu tiên chưa mở mà chỉ do thiếu số thì chưa kết luận được, không được coi là kế hoạch đã đổi */
+export const isPlanKnown = (plan: Plan) => plan.steps.find((s) => s.status !== 'OPEN')?.status !== 'UNKNOWN';
+
+/** `prev` = null khi báo lần đầu */
+export function planMessage(plan: Plan, prev: number | null): string {
+  const up = prev !== null && plan.openPct > prev;
+  const head = prev === null ? '🧭 <b>Kế hoạch giải ngân hiện tại</b>' : `${up ? '🟢' : '🔴'} <b>Kế hoạch giải ngân đổi: ${prev}% → ${plan.openPct}%</b>`;
+  return [head, `<b>${plan.title}</b>${prev === null ? ` · được giải ngân ${plan.openPct}%` : ''}`, plan.reason].join('\n');
+}
+
+const RATE_WINDOW_MS = 3 * 86400_000;
+const MAX_BANKS_SHOWN = 12;
+
+/**
+ * Thay đổi lãi suất trong 3 ngày gần đây. Cùng một thay đổi được API trả hai lần với hai thời điểm khác nhau (lúc vừa
+ * thấy và lúc cron ghi lại), có thể rơi vào hai tháng, nên mỗi thay đổi giữ khoá của cả tháng này lẫn tháng của 3 ngày trước.
+ */
+export function rateItems(events: RateEvent[], nowMs: number): { keys: string[]; change: RateChange }[] {
+  return events
+    .filter((e) => Date.parse(e.at) > nowMs - RATE_WINDOW_MS)
+    .flatMap((e) => {
+      const before = new Date(Date.parse(e.at) - RATE_WINDOW_MS).toISOString();
+      return e.changes.map((c) => ({ keys: [...new Set([e.at, before].map((at) => `rate:${changeKey(c, at)}`))], change: c }));
+    });
+}
+
+export function rateMessage(changes: RateChange[]): string {
+  const banks = [...new Set(changes.map((c) => c.bank))];
+  const lines = banks.slice(0, MAX_BANKS_SHOWN).map((b) => {
+    const terms = changes.filter((c) => c.bank === b).map((c) => `${parseInt(c.term, 10)} tháng ${num(c.from)}% → ${num(c.to)}% ${c.to > c.from ? '▲' : '▼'}`);
+    return `<b>${b}</b> ${terms.join(' · ')}`;
+  });
+  if (banks.length > MAX_BANKS_SHOWN) lines.push(`và ${banks.length - MAX_BANKS_SHOWN} ngân hàng khác`);
+  return [`🏦 <b>${summarizeChanges(changes)}</b>`, ...lines].join('\n');
 }
 
 export type Command = 'scan' | 'held' | 'surge' | 'help';
