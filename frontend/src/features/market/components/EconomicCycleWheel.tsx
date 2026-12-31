@@ -20,12 +20,9 @@ import {
   CaretUp,
 } from '@phosphor-icons/react';
 import { MinerviniScreenerItem } from '../types/minervini.types';
-import { CapitalContextPanel } from './CapitalContextPanel';
-import { RotationCyclePanel } from './RotationCyclePanel';
+import { MarketPlanPanel } from './MarketPlanPanel';
 import { omoChange } from '../utils/omo';
-import { PLAYBOOK_SECTORS, RS_TOP_N, type PlaybookChip, type RegimeFactor, type RotationResult } from '../utils/rotationCycle';
-import { BuyTimingPanel } from './BuyTimingPanel';
-import { SixFactorsPanel } from './SixFactorsPanel';
+import { PLAYBOOK_SECTORS, RS_TOP_N, type PlaybookChip, type RotationResult } from '../utils/rotationCycle';
 import { CycleShiftPanel } from './CycleShiftPanel';
 import { scorePhases, type CycleInputs, type CyclePhaseKey, type ShiftContext } from '../utils/cyclePhase';
 import macroDatabase from '../data/macroDatabase.json';
@@ -469,14 +466,14 @@ export const EconomicCycleWheel: React.FC<EconomicCycleWheelProps> = ({ onSelect
 
 
   // Dòng tiền xoay tua: pha theo nhóm dẫn dắt + RS 6 tháng của từng nhóm cẩm nang (utils/rotationCycle.ts)
-  const [rotation, setRotation] = useState<{ rotation: RotationResult; factors: RegimeFactor[] } | null>(null);
+  const [rotation, setRotation] = useState<{ rotation: RotationResult } | null>(null);
   const [rotationFailed, setRotationFailed] = useState(false);
   useEffect(() => {
     let alive = true;
     // v=2: số OMO tính lại; tránh dùng bản cũ còn trong bộ nhớ đệm của trình duyệt
-    fetch('/api/macro/rotation?v=2')
+    fetch('/api/macro/rotation?v=3')
       .then((r) => r.json())
-      .then((j) => alive && (j.success && j.rotation?.sectors ? setRotation({ rotation: j.rotation, factors: j.factors ?? [] }) : setRotationFailed(true)))
+      .then((j) => alive && (j.success && j.rotation?.sectors ? setRotation({ rotation: j.rotation }) : setRotationFailed(true)))
       .catch(() => alive && setRotationFailed(true));
     return () => {
       alive = false;
@@ -940,17 +937,10 @@ export const EconomicCycleWheel: React.FC<EconomicCycleWheelProps> = ({ onSelect
 
   return (
     <div className="space-y-4">
-      {/* ── 0. Quyết định chính (thu gọn 1 thanh) + Tỷ trọng Lợi nhuận × Vốn ── */}
-      <div className="space-y-2">
-        <BuyTimingPanel />
-        <SixFactorsPanel />
-        <CapitalContextPanel />
-      </div>
-
-      {/* ── Chu kỳ theo dòng tiền xoay tua giữa các nhóm ngành (cẩm nang 2020–2026) ── */}
-      <RotationCyclePanel
-        data={rotation}
-        failed={rotationFailed}
+      {/* ── 0. Kế hoạch giải ngân + nhóm dẫn sóng (một kết luận) ── */}
+      <MarketPlanPanel
+        rotation={rotation?.rotation ?? null}
+        rotationFailed={rotationFailed}
         wheelPhase={detectedActivePhaseKey}
         wheelPhaseName={CYCLE_PHASES[detectedActivePhaseKey].title.toLowerCase()}
       />

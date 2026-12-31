@@ -17,6 +17,8 @@
  *    Pha 3 dẫn: +6,8% (8/9 năm) — không xấu như cẩm nang gợi ý. Cùng chiều với lookback 42 và 126 phiên.
  *  - Pha 4 (theo quy tắc giá): +9,9% (4/5 năm) — khi đủ điều kiện thì thường đã gần đáy, nên KHÔNG dùng làm lệnh bán;
  *    cẩm nang nói "thoát 100%" là cho lúc khóa van tiền tệ, quy tắc giá không bắt được lúc đó sớm.
+ *  - Xét theo từng đợt (31/12/2026, cùng quy tắc, 2017–2026): 7 đợt Pha 4 đã đủ 6 tháng, 5 đợt tăng sau 6 tháng, nhưng 2 đợt
+ *    rơi thêm hơn 10% trong 3 tháng đầu (12/2019: −31%, 01/2025: −11%). Vì vậy KHÔNG hiển thị là "gần đáy".
  * Hạn chế: chỉ khoảng 2 chu kỳ đầy đủ; rổ mã chọn theo cẩm nang (có nhìn lại). Không phải tín hiệu mua bán.
  *
  * Đối chiếu các mốc ngày của cẩm nang với giá Entrade (30/11/2026): đỉnh/đáy lớn đúng hoặc lệch 1–4 ngày
@@ -28,30 +30,27 @@
 export type RotationPhase = 'P1' | 'P2' | 'P3' | 'P4' | 'NONE';
 export type GroupKey = 'P1' | 'P2' | 'P3';
 
-export const ROTATION_GROUPS: Record<GroupKey, { label: string; hint: string; symbols: string[] }> = {
+export const ROTATION_GROUPS: Record<GroupKey, { label: string; symbols: string[] }> = {
   P1: {
     label: 'Chứng khoán, Ngân hàng, Thép, Đầu tư công',
-    hint: 'Pha 1: tiền rẻ, phục hồi',
     symbols: 'SSI VND VCI HCM TCB VPB MBB CTG STB ACB HPG HSG NKG VCG LCG HHV'.split(' '),
   },
   P2: {
     label: 'Bất động sản, hạ tầng',
-    hint: 'Pha 2: bùng nổ tài sản',
     symbols: 'DIG CEO NLG KDH DXG PDR NVL CII'.split(' '),
   },
   P3: {
     label: 'Phân bón, Hóa chất, Dầu khí, Cảng biển',
-    hint: 'Pha 3: lạm phát, hàng hóa',
     symbols: 'DPM DCM DGC CSV PVD PVS BSR GAS HAH GMD VSC PVT'.split(' '),
   },
 };
 
 export const PHASE_LABEL: Record<RotationPhase, string> = {
-  P1: 'Pha 1 · Tiền rẻ & phục hồi',
-  P2: 'Pha 2 · Bùng nổ tài sản',
-  P3: 'Pha 3 · Lạm phát & hàng hóa',
-  P4: 'Pha 4 · Thị trường suy yếu',
-  NONE: 'Chưa rõ nhóm dẫn dắt',
+  P1: 'Tài chính, thép dẫn sóng',
+  P2: 'Bất động sản dẫn sóng',
+  P3: 'Hàng hóa, cảng dẫn sóng',
+  P4: 'Thị trường suy yếu',
+  NONE: 'Chưa nhóm nào dẫn sóng',
 };
 
 export const LOOKBACK = 63;
@@ -186,13 +185,6 @@ export function computeRotation(stocks: Record<string, CloseSeries>, vni: CloseS
     vni: { close: vc[k], ma200: m200, ma200Rising: m200 >= sma(vc, 200, k - 20), ret: ret(vc, k, LOOKBACK) * 100 },
     timeline,
   };
-}
-
-/** Yếu tố vĩ mô theo Module 1 của cẩm nang: +1 thuận, −1 nghịch, 0 trung tính, null chưa có số */
-export interface RegimeFactor {
-  key: 'liquidity' | 'rates' | 'fx' | 'credit';
-  score: 1 | 0 | -1 | null;
-  value: string;
 }
 
 /** Nhóm ngành theo cẩm nang cho từng pha của vòng tròn vĩ mô. `sector` là ngành ICB để lọc bộ lọc khi bấm. */
