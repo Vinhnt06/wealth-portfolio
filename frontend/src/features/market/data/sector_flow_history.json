@@ -1,5 +1,99 @@
 [
   {
+    "date": "2026-12-31",
+    "displayDate": "26-12-31",
+    "totalMarket": 11600.7,
+    "pillarTotal": 7155.91,
+    "bds": {
+      "total": 856.75,
+      "buy": 0,
+      "sell": 0,
+      "ratioPct": 11.97,
+      "isClimax": false,
+      "isTrough": false
+    },
+    "nh": {
+      "total": 3124.59,
+      "buy": 0,
+      "sell": 0,
+      "ratioPct": 43.66,
+      "isClimax": false,
+      "isTrough": false
+    },
+    "ck": {
+      "total": 1105.18,
+      "buy": 0,
+      "sell": 0,
+      "ratioPct": 15.44,
+      "isClimax": false,
+      "isTrough": false
+    },
+    "thep": {
+      "total": 252.57,
+      "buy": 0,
+      "sell": 0,
+      "ratioPct": 3.53,
+      "isClimax": false,
+      "isTrough": false
+    },
+    "thuc_pham": {
+      "total": 294.34,
+      "buy": 0,
+      "sell": 0,
+      "ratioPct": 4.11,
+      "isClimax": false,
+      "isTrough": false
+    },
+    "cong_nghiep": {
+      "total": 548.06,
+      "buy": 0,
+      "sell": 0,
+      "ratioPct": 7.66,
+      "isClimax": false,
+      "isTrough": false
+    },
+    "ban_le": {
+      "total": 225.07,
+      "buy": 0,
+      "sell": 0,
+      "ratioPct": 3.15,
+      "isClimax": false,
+      "isTrough": false
+    },
+    "dau_khi": {
+      "total": 340.99,
+      "buy": 0,
+      "sell": 0,
+      "ratioPct": 4.77,
+      "isClimax": false,
+      "isTrough": false
+    },
+    "cntt": {
+      "total": 293.76,
+      "buy": 0,
+      "sell": 0,
+      "ratioPct": 4.11,
+      "isClimax": false,
+      "isTrough": false
+    },
+    "hoa_chat": {
+      "total": 114.6,
+      "buy": 0,
+      "sell": 0,
+      "ratioPct": 1.6,
+      "isClimax": false,
+      "isTrough": false
+    },
+    "vin": {
+      "total": 743.01,
+      "buy": 0,
+      "sell": 0,
+      "ratioPct": 10.38,
+      "isClimax": false,
+      "isTrough": false
+    }
+  },
+  {
     "date": "2026-12-30",
     "displayDate": "26-12-30",
     "totalMarket": 10436.84,
@@ -46525,100 +46619,6 @@
       "buy": 0,
       "sell": 0,
       "ratioPct": 3.72,
-      "isClimax": false,
-      "isTrough": false
-    }
-  },
-  {
-    "date": "2024-12-31",
-    "displayDate": "24-12-31",
-    "totalMarket": 10146.78,
-    "pillarTotal": 6226.84,
-    "bds": {
-      "total": 749.71,
-      "buy": 0,
-      "sell": 0,
-      "ratioPct": 12.04,
-      "isClimax": false,
-      "isTrough": false
-    },
-    "nh": {
-      "total": 1947.46,
-      "buy": 0,
-      "sell": 0,
-      "ratioPct": 31.28,
-      "isClimax": false,
-      "isTrough": false
-    },
-    "ck": {
-      "total": 688.34,
-      "buy": 0,
-      "sell": 0,
-      "ratioPct": 11.05,
-      "isClimax": false,
-      "isTrough": false
-    },
-    "thep": {
-      "total": 296.39,
-      "buy": 0,
-      "sell": 0,
-      "ratioPct": 4.76,
-      "isClimax": false,
-      "isTrough": false
-    },
-    "thuc_pham": {
-      "total": 688.12,
-      "buy": 0,
-      "sell": 0,
-      "ratioPct": 11.05,
-      "isClimax": false,
-      "isTrough": false
-    },
-    "cong_nghiep": {
-      "total": 207.69,
-      "buy": 0,
-      "sell": 0,
-      "ratioPct": 3.34,
-      "isClimax": false,
-      "isTrough": false
-    },
-    "ban_le": {
-      "total": 433.93,
-      "buy": 0,
-      "sell": 0,
-      "ratioPct": 6.97,
-      "isClimax": false,
-      "isTrough": false
-    },
-    "dau_khi": {
-      "total": 243.11,
-      "buy": 0,
-      "sell": 0,
-      "ratioPct": 3.9,
-      "isClimax": false,
-      "isTrough": false
-    },
-    "cntt": {
-      "total": 515.79,
-      "buy": 0,
-      "sell": 0,
-      "ratioPct": 8.28,
-      "isClimax": false,
-      "isTrough": false
-    },
-    "hoa_chat": {
-      "total": 456.28,
-      "buy": 0,
-      "sell": 0,
-      "ratioPct": 7.33,
-      "isClimax": false,
-      "isTrough": false
-    },
-    "vin": {
-      "total": 193.85,
-      "buy": 0,
-      "sell": 0,
-      "ratioPct": 3.11,
       "isClimax": false,
       "isTrough": false
     }
