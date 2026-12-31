@@ -1,7 +1,8 @@
 'use client';
 
 import { confluenceTrendText } from '../utils/confluenceTrend';
-import { useEffect, useRef, useState, useCallback, useMemo } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, useCallback, useMemo } from 'react';
+import { flushSync } from 'react-dom';
 import {
   createChart,
   ColorType,
@@ -4824,7 +4825,8 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
   }, [showVolumeProfile, volumeProfileSettings, dataVersion, resolution, selectedSymbol]);
 
   // ── Calculate SuperTrend Pro & Trading Strategy ───────────────────────────
-  useEffect(() => {
+  // useLayoutEffect: dải mây có kết quả mới ngay trong khung hình của nến mới, không trễ một nhịp
+  useLayoutEffect(() => {
     const candlestickSeries = candleSeriesRef.current;
     if (!candlestickSeries || loadedCandlesRef.current.length === 0) {
       setSuperTrendResult(null);
@@ -4906,7 +4908,8 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
     } catch (err) {
       console.warn('SuperTrend PriceLines creation safe error:', err);
     }
-    setTimeout(() => redrawCanvasRef.current(), 10);
+    // Đợi biểu đồ chỉnh xong trục giá rồi mới vẽ dải mây, nếu không dải mây lệch khỏi các đường
+    requestAnimationFrame(() => redrawCanvasRef.current());
   }, [showSuperTrend, superTrendSettings, dataVersion, resolution, selectedSymbol, stStatsValid]);
 
   // ── 4. 60fps Real-Time WebSocket Tick Update (Smooth & No Re-fetch) ────────
@@ -5520,9 +5523,13 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
       ref.current?.setData(data);
       return data[data.length - 1]?.value;
     };
-    // Xoá các lớp vẽ ở effect riêng trước, nếu không trục thời gian còn giữ mốc của các nến đã che
-    [stUpSeriesRef, stDownSeriesRef, kamaSeriesRef].forEach((r) => r.current?.setData([]));
-    stMarkersPluginRef.current?.setMarkers([]);
+    // Lùi lại thì cắt phần đuôi của SuperTrend, KAMA trước, nếu không trục thời gian còn giữ mốc của các nến đã che.
+    // Không xoá sạch: trục giá sẽ co giãn hai lần cho mỗi nến.
+    const end = candles[candles.length - 1].time;
+    if (candles.length < loadedCandlesRef.current.length) {
+      [stUpSeriesRef, stDownSeriesRef, kamaSeriesRef].forEach((r) => r.current?.setData(r.current.data().filter((d) => d.time <= end) as LineData<Time>[]));
+      stMarkersPluginRef.current?.setMarkers(stMarkersPluginRef.current.markers().filter((m: { time: Time }) => m.time <= end));
+    }
     candleSeriesRef.current?.setData(candles);
     volumeSeriesRef.current?.setData(volumes);
     const bb = calculateBB(candles);
@@ -5584,8 +5591,11 @@ export function MarketCandleChart({ global = null }: { global?: GlobalChartAsset
     const range = scale?.getVisibleLogicalRange();
     const delta = shown - full.shown;
     full.shown = shown;
-    setReplay((r) => (r ? { ...r, shown, start: Math.min(r.start, shown) } : r));
-    drawBarsRef.current(full.candles.slice(0, shown), full.volumes.slice(0, shown));
+    // Cập nhật nến, chỉ báo và các bảng trong cùng một khung hình; tách ra nhiều khung hình thì biểu đồ bị giật
+    flushSync(() => {
+      setReplay((r) => (r ? { ...r, shown, start: Math.min(r.start, shown) } : r));
+      drawBarsRef.current(full.candles.slice(0, shown), full.volumes.slice(0, shown));
+    });
     // Khung nhìn trượt theo nến mới, giữ nguyên mức phóng
     if (scale && range) scale.setVisibleLogicalRange({ from: range.from + delta, to: range.to + delta });
   }, []);

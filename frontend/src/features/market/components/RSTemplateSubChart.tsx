@@ -15,6 +15,7 @@ import {
 } from 'lightweight-charts';
 import { X, Sparkle, CaretDown, Minus } from '@phosphor-icons/react';
 import { calculateRSTemplate, RSTemplateDataset } from '../utils/rsIndicators';
+import { useSubChartFeed } from '../hooks/useSubChartFeed';
 
 export type RSTemplateViewMode = 'all' | 'rs_line' | 'mansfield' | 'oneil';
 
@@ -152,8 +153,16 @@ export const RSTemplateSubChart: React.FC<RSTemplateSubChartProps> = ({
   const seriesMansfieldRef = useRef<any>(null);
   const seriesOneilRef = useRef<any>(null);
 
-  const [isLoading, setIsLoading] = useState(true);
-  const [dataset, setDataset] = useState<RSTemplateDataset | null>(null);
+  const benchKey = `${benchSymbol ?? ''}|${resolution}|${isVnBench}`;
+  const [bench, setBench] = useState<{ key: string; candles: CandlestickData<Time>[] } | null>(null);
+  // Chỉ báo đang tải khi đổi chỉ số so sánh hoặc đổi khung, không phải sau mỗi nến
+  const isLoading = bench?.key !== benchKey;
+  const benchCandles = isLoading ? null : bench.candles;
+  // Không có chỉ số để so thì để trống, đừng giữ số của mã trước
+  const dataset = useMemo<RSTemplateDataset | null>(
+    () => (benchCandles?.length && stockCandles.length ? calculateRSTemplate(stockCandles, benchCandles, resolution) : null),
+    [benchCandles, stockCandles, resolution],
+  );
   const [activeView, setActiveView] = useState<RSTemplateViewMode>(initialView);
   const [isCollapsed, setIsCollapsed] = useState(false);
 
@@ -203,39 +212,43 @@ export const RSTemplateSubChart: React.FC<RSTemplateSubChartProps> = ({
     return { rsMap, ma50Map, mansfieldMap, oneilMap };
   }, [dataset]);
 
-  // 1. Fetch VNINDEX & Calculate Dataset
+  // 1. Fetch VNINDEX
   useEffect(() => {
     let isCancelled = false;
-    setIsLoading(true);
-
-    (benchSymbol ? fetchBenchCandles(benchSymbol, resolution, isVnBench) : Promise.resolve([] as CandlestickData<Time>[])).then((vniCandles) => {
-      if (isCancelled) return;
-      setIsLoading(false);
-
-      if (vniCandles.length > 0 && stockCandles.length > 0) {
-        const ds = calculateRSTemplate(stockCandles, vniCandles, resolution);
-        setDataset(ds);
-        setHoverValues({
-          rs: ds.currentRS,
-          ma50: ds.currentMA50,
-          mansfield: ds.currentMansfield,
-          oneil: ds.currentOneilScore,
-        });
-      } else {
-        // Không có chỉ số để so thì để trống, đừng giữ số của mã trước
-        setDataset(null);
-        setHoverValues({});
-      }
+    (benchSymbol ? fetchBenchCandles(benchSymbol, resolution, isVnBench) : Promise.resolve([] as CandlestickData<Time>[])).then((candles) => {
+      if (!isCancelled) setBench((b) => (b?.key === benchKey && b.candles === candles ? b : { key: benchKey, candles }));
     });
-
     return () => {
       isCancelled = true;
     };
-  }, [stockCandles, selectedSymbol, benchSymbol, isVnBench, resolution]);
+  }, [stockCandles, selectedSymbol, benchSymbol, isVnBench, resolution, benchKey]);
+
+  // Nến hoặc mã đổi thì các ô số trở về nến cuối
+  useEffect(() => {
+    setCrosshairPos(null);
+    setHoverValues(
+      dataset
+        ? { rs: dataset.currentRS, ma50: dataset.currentMA50, mansfield: dataset.currentMansfield, oneil: dataset.currentOneilScore }
+        : {},
+    );
+  }, [dataset]);
+
+  const { latestRef, feedsRef, chartsRef, feedingRef } = useSubChartFeed(
+    mainChart,
+    { dataset: dataset as RSTemplateDataset, lookupMaps, onCrosshairChange },
+    dataset,
+  );
+  const hasData = !!dataset;
 
   // 2. Initialize and Synchronize Sub-Chart Panes
   useEffect(() => {
-    if (!dataset || isLoading || isCollapsed) return;
+    if (!hasData || isCollapsed) return;
+    const feeds: Array<() => void> = [];
+    /** Nạp ngay và nạp lại mỗi khi có dữ liệu mới */
+    const feed = (fn: () => void) => {
+      fn();
+      feeds.push(fn);
+    };
 
     // Cleanup previous chart instances if any
     [chartPane1Ref, chartPane2Ref, chartPane3Ref].forEach((ref) => {
@@ -269,6 +282,8 @@ export const RSTemplateSubChart: React.FC<RSTemplateSubChartProps> = ({
       timeScale: {
         visible: false,
         borderColor: 'rgba(255, 255, 255, 0.08)',
+        // Khung nhìn theo biểu đồ chính, không tự trượt khi có nến mới
+        shiftVisibleRangeOnNewBar: false,
       },
       rightPriceScale: {
         borderColor: 'rgba(255, 255, 255, 0.08)',
@@ -325,18 +340,21 @@ export const RSTemplateSubChart: React.FC<RSTemplateSubChartProps> = ({
           title: 'RS',
         });
 
-        const rsLineData: LineData<Time>[] = dataset.rsPoints
-          .filter((p) => p.rs !== undefined)
-          .map((p) => ({ time: p.time, value: p.rs as number }));
-        const ma50LineData: LineData<Time>[] = dataset.rsPoints
-          .filter((p) => p.ma50 !== undefined)
-          .map((p) => ({ time: p.time, value: p.ma50 as number }));
+        feed(() => {
+          const { dataset } = latestRef.current;
+          const rsLineData: LineData<Time>[] = dataset.rsPoints
+            .filter((p) => p.rs !== undefined)
+            .map((p) => ({ time: p.time, value: p.rs as number }));
+          const ma50LineData: LineData<Time>[] = dataset.rsPoints
+            .filter((p) => p.ma50 !== undefined)
+            .map((p) => ({ time: p.time, value: p.ma50 as number }));
 
-        // Đường mốc phủ mọi nến để khung này thẳng hàng với biểu đồ chính (đồng bộ theo số thứ tự nến)
-        const refBaselineData: LineData<Time>[] = dataset.rsPoints.map((p) => ({ time: p.time, value: 100 }));
-        refLineSeries.setData(refBaselineData);
-        ma50Series.setData(ma50LineData);
-        rsSeries.setData(rsLineData);
+          // Đường mốc phủ mọi nến để khung này thẳng hàng với biểu đồ chính (đồng bộ theo số thứ tự nến)
+          const refBaselineData: LineData<Time>[] = dataset.rsPoints.map((p) => ({ time: p.time, value: 100 }));
+          refLineSeries.setData(refBaselineData);
+          ma50Series.setData(ma50LineData);
+          rsSeries.setData(rsLineData);
+        });
 
         rsSeriesInstance = rsSeries;
         ma50SeriesInstance = ma50Series;
@@ -374,13 +392,16 @@ export const RSTemplateSubChart: React.FC<RSTemplateSubChartProps> = ({
           title: 'Mansfield',
         });
 
-        const mansfieldData: HistogramData<Time>[] = dataset.mansfieldPoints
-          .filter((p) => p.value !== undefined)
-          .map((p) => ({ time: p.time, value: p.value as number, color: p.color }));
+        feed(() => {
+          const { dataset } = latestRef.current;
+          const mansfieldData: HistogramData<Time>[] = dataset.mansfieldPoints
+            .filter((p) => p.value !== undefined)
+            .map((p) => ({ time: p.time, value: p.value as number, color: p.color }));
 
-        const zeroLineData: LineData<Time>[] = dataset.mansfieldPoints.map((p) => ({ time: p.time, value: 0 }));
-        zeroRefSeries.setData(zeroLineData);
-        mansfieldSeries.setData(mansfieldData);
+          const zeroLineData: LineData<Time>[] = dataset.mansfieldPoints.map((p) => ({ time: p.time, value: 0 }));
+          zeroRefSeries.setData(zeroLineData);
+          mansfieldSeries.setData(mansfieldData);
+        });
 
         mansfieldSeriesInstance = mansfieldSeries;
         seriesMansfieldRef.current = mansfieldSeries;
@@ -397,8 +418,8 @@ export const RSTemplateSubChart: React.FC<RSTemplateSubChartProps> = ({
           width,
           height: paneHeight,
           timeScale: {
+            ...commonOptions.timeScale,
             visible: true,
-            borderColor: 'rgba(255, 255, 255, 0.08)',
           },
         });
         chartPane3Ref.current = chart3;
@@ -438,13 +459,16 @@ export const RSTemplateSubChart: React.FC<RSTemplateSubChartProps> = ({
           title: 'RS Score',
         });
 
-        const oneilLineData: LineData<Time>[] = dataset.oneilPoints
-          .filter((p) => p.score !== undefined)
-          .map((p) => ({ time: p.time, value: p.score as number }));
-        line80.setData(dataset.oneilPoints.map((p) => ({ time: p.time, value: 80 })));
-        line70.setData(dataset.oneilPoints.map((p) => ({ time: p.time, value: 70 })));
-        line50.setData(dataset.oneilPoints.map((p) => ({ time: p.time, value: 50 })));
-        oneilSeries.setData(oneilLineData);
+        feed(() => {
+          const { dataset } = latestRef.current;
+          const oneilLineData: LineData<Time>[] = dataset.oneilPoints
+            .filter((p) => p.score !== undefined)
+            .map((p) => ({ time: p.time, value: p.score as number }));
+          line80.setData(dataset.oneilPoints.map((p) => ({ time: p.time, value: 80 })));
+          line70.setData(dataset.oneilPoints.map((p) => ({ time: p.time, value: 70 })));
+          line50.setData(dataset.oneilPoints.map((p) => ({ time: p.time, value: 50 })));
+          oneilSeries.setData(oneilLineData);
+        });
 
         oneilSeriesInstance = oneilSeries;
         seriesOneilRef.current = oneilSeries;
@@ -452,6 +476,8 @@ export const RSTemplateSubChart: React.FC<RSTemplateSubChartProps> = ({
     }
 
     if (subCharts.length === 0) return;
+    feedsRef.current = feeds;
+    chartsRef.current = subCharts;
 
     let isDisposed = false;
     let rafId: number | null = null;
@@ -462,6 +488,7 @@ export const RSTemplateSubChart: React.FC<RSTemplateSubChartProps> = ({
     const syncTimeScale = (sourceChart: IChartApi, targets: (IChartApi | null)[]) => {
       const handler = (range: any) => {
         if (isDisposed || isSyncing || !range) return;
+        if (feedingRef.current && sourceChart !== mainChart) return;
         isSyncing = true;
         targets.forEach((target) => {
           if (target && target !== sourceChart && !isDisposed) {
@@ -505,6 +532,7 @@ export const RSTemplateSubChart: React.FC<RSTemplateSubChartProps> = ({
 
     // ── Synchronization: Crosshair Hover & Marker Dots ───────────────
     const handleCrosshairMove = (param: any) => {
+      const { dataset, lookupMaps, onCrosshairChange } = latestRef.current;
       if (isDisposed || !containerWrapperRef.current) return;
       if (!param || !param.time) {
         setCrosshairPos(null);
@@ -667,6 +695,8 @@ export const RSTemplateSubChart: React.FC<RSTemplateSubChartProps> = ({
 
     return () => {
       isDisposed = true;
+      feedsRef.current = [];
+      chartsRef.current = [];
       if (rafId !== null) cancelAnimationFrame(rafId);
       if (resizeObserver) resizeObserver.disconnect();
       cleanups.forEach((cleanup) => cleanup());
@@ -679,7 +709,7 @@ export const RSTemplateSubChart: React.FC<RSTemplateSubChartProps> = ({
       chartPane2Ref.current = null;
       chartPane3Ref.current = null;
     };
-  }, [dataset, isLoading, mainChart, activeView, isCollapsed]);
+  }, [hasData, mainChart, activeView, isCollapsed, latestRef, feedsRef, chartsRef, feedingRef]);
 
   // Status badges & Consensus Calculation
   const isAboveMA50 = (hoverValues.rs ?? 0) >= (hoverValues.ma50 ?? 0);

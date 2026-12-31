@@ -28,6 +28,7 @@ import {
   MCDXPoint,
   MCDXSettings,
 } from '../utils/mcdxIndicator';
+import { useSubChartFeed } from '../hooks/useSubChartFeed';
 
 export interface MCDXCrosshairData {
   x: number | null;
@@ -71,6 +72,10 @@ function formatDate(t: Time | null): string {
   return String(t);
 }
 
+function pointKey(time: Time): string {
+  return typeof time === 'object' ? `${time.year}-${String(time.month).padStart(2, '0')}-${String(time.day).padStart(2, '0')}` : String(time);
+}
+
 export const MCDXSubChart: React.FC<MCDXSubChartProps> = ({
   stockCandles,
   mainChart,
@@ -103,9 +108,19 @@ export const MCDXSubChart: React.FC<MCDXSubChartProps> = ({
   // Active point to display in header (hovered or latest)
   const activePoint = hoveredPoint || dataset.latest;
 
+  // Bảng tra theo nến khi rê chuột
+  const pointMap = useMemo(() => {
+    const map = new Map<string, MCDXPoint>();
+    dataset.points.forEach((p) => map.set(pointKey(p.time), p));
+    return map;
+  }, [dataset]);
+
+  const { latestRef, feedsRef, chartsRef, feedingRef } = useSubChartFeed(mainChart, { dataset, pointMap, onCrosshairChange }, dataset);
+  const hasData = dataset.points.length > 0;
+
   useEffect(() => {
     const container = containerRef.current;
-    if (!container || dataset.points.length === 0 || isCollapsed) return;
+    if (!container || !hasData || isCollapsed) return;
 
     let isDisposed = false;
     let rafId: number | null = null;
@@ -144,6 +159,8 @@ export const MCDXSubChart: React.FC<MCDXSubChartProps> = ({
       timeScale: {
         visible: false, // Hidden to save space and align cleanly under main candle chart
         borderVisible: false,
+        // Khung nhìn theo biểu đồ chính, không tự trượt khi có nến mới
+        shiftVisibleRangeOnNewBar: false,
       },
       rightPriceScale: {
         borderVisible: false,
@@ -212,15 +229,16 @@ export const MCDXSubChart: React.FC<MCDXSubChartProps> = ({
     });
 
     // Populate Data
-    const retailerData = dataset.points.map((p) => ({ time: p.time, value: 20.0 }));
-    const hotMoneyData = dataset.points.map((p) => ({ time: p.time, value: p.hotMoney }));
-    const bankerData = dataset.points.map((p) => ({ time: p.time, value: p.banker }));
-    const bankerMAData = dataset.points.map((p) => ({ time: p.time, value: p.bankerMA }));
-
-    retailerSeries.setData(retailerData);
-    hotMoneySeries.setData(hotMoneyData);
-    bankerSeries.setData(bankerData);
-    bankerMASeries.setData(bankerMAData);
+    const populate = () => {
+      const { points } = latestRef.current.dataset;
+      retailerSeries.setData(points.map((p) => ({ time: p.time, value: 20.0 })));
+      hotMoneySeries.setData(points.map((p) => ({ time: p.time, value: p.hotMoney })));
+      bankerSeries.setData(points.map((p) => ({ time: p.time, value: p.banker })));
+      bankerMASeries.setData(points.map((p) => ({ time: p.time, value: p.bankerMA })));
+    };
+    populate();
+    feedsRef.current = [populate];
+    chartsRef.current = [chart];
 
     // Add Reference Horizontal Lines: 15 (75%), 10 (50%), 5 (25%)
     try {
@@ -250,20 +268,12 @@ export const MCDXSubChart: React.FC<MCDXSubChartProps> = ({
       });
     } catch {}
 
-    // Point lookup map for O(1) crosshair queries
-    const pointMap = new Map<string, MCDXPoint>();
-    dataset.points.forEach((p) => {
-      const key = typeof p.time === 'object' && 'year' in (p.time as any)
-        ? `${(p.time as any).year}-${String((p.time as any).month).padStart(2, '0')}-${String((p.time as any).day).padStart(2, '0')}`
-        : String(p.time);
-      pointMap.set(key, p);
-    });
-
     // ── Synchronization: Bidirectional TimeScale with Main Chart ───────
     let isSyncing = false;
     const syncTimeScale = (sourceChart: IChartApi, targetChart: IChartApi) => {
       const handler = (range: any) => {
         if (isDisposed || isSyncing || !range) return;
+        if (feedingRef.current && sourceChart !== mainChart) return;
         isSyncing = true;
         try {
           targetChart.timeScale().setVisibleLogicalRange(range);
@@ -299,6 +309,7 @@ export const MCDXSubChart: React.FC<MCDXSubChartProps> = ({
 
     // ── Crosshair Hover Sync ───────────────────────────────────────────
     const handleCrosshairMove = (param: any) => {
+      const { pointMap, onCrosshairChange } = latestRef.current;
       if (isDisposed || !containerRef.current) return;
       if (!param || !param.time) {
         setHoveredPoint(null);
@@ -329,10 +340,7 @@ export const MCDXSubChart: React.FC<MCDXSubChartProps> = ({
         return;
       }
 
-      const key = typeof param.time === 'object' && 'year' in (param.time as any)
-        ? `${(param.time as any).year}-${String((param.time as any).month).padStart(2, '0')}-${String((param.time as any).day).padStart(2, '0')}`
-        : String(param.time);
-      const found = pointMap.get(key);
+      const found = pointMap.get(pointKey(param.time));
       if (found) {
         setHoveredPoint(found);
 
@@ -396,6 +404,8 @@ export const MCDXSubChart: React.FC<MCDXSubChartProps> = ({
 
     return () => {
       isDisposed = true;
+      feedsRef.current = [];
+      chartsRef.current = [];
       if (rafId !== null) cancelAnimationFrame(rafId);
       cleanups.forEach((c) => c());
       try {
@@ -403,7 +413,7 @@ export const MCDXSubChart: React.FC<MCDXSubChartProps> = ({
       } catch {}
       chartInstanceRef.current = null;
     };
-  }, [dataset, isCollapsed, mainChart]);
+  }, [hasData, isCollapsed, mainChart, latestRef, feedsRef, chartsRef, feedingRef]);
 
   return (
     <div

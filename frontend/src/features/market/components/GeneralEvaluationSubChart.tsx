@@ -20,6 +20,7 @@ import {
   GeneralEvaluationDataset,
 } from '../utils/generalEvaluationIndicators';
 
+import { useSubChartFeed } from '../hooks/useSubChartFeed';
 import { confluenceTrendSeries, confluenceTrendText, type ConfluenceTrend } from '../utils/confluenceTrend';
 
 export type GeneralEvaluationViewMode = 'all' | 'vortex' | 'macd' | 'ao' | 'rsi';
@@ -237,9 +238,22 @@ export const GeneralEvaluationSubChart: React.FC<GeneralEvaluationSubChartProps>
     }
   }, [initialView]);
 
+  const { latestRef, feedsRef, chartsRef, feedingRef } = useSubChartFeed(
+    mainChart,
+    { stockCandles, dataset: dataset as GeneralEvaluationDataset, lookupMaps, onCrosshairChange },
+    dataset,
+  );
+  const hasData = !!dataset;
+
   // 2. Initialize and Synchronize Sub-Chart Panes
   useEffect(() => {
-    if (!dataset || isCollapsed) return;
+    if (!hasData || isCollapsed) return;
+    const feeds: Array<() => void> = [];
+    /** Nạp ngay và nạp lại mỗi khi có dữ liệu mới */
+    const feed = (fn: () => void) => {
+      fn();
+      feeds.push(fn);
+    };
 
     // Cleanup previous chart instances if any
     [chartVortexRef, chartMacdRef, chartAoRef, chartRsiRef].forEach((ref) => {
@@ -280,6 +294,8 @@ export const GeneralEvaluationSubChart: React.FC<GeneralEvaluationSubChartProps>
       timeScale: {
         visible: false,
         borderColor: 'rgba(255, 255, 255, 0.08)',
+        // Khung nhìn theo biểu đồ chính, không tự trượt khi có nến mới
+        shiftVisibleRangeOnNewBar: false,
       },
       rightPriceScale: {
         borderColor: 'rgba(255, 255, 255, 0.08)',
@@ -299,7 +315,7 @@ export const GeneralEvaluationSubChart: React.FC<GeneralEvaluationSubChartProps>
     const padLineSeries = (points: { time: Time; value: number }[]) => {
       const map = new Map<string, number>();
       points.forEach((p) => map.set(getTimeKey(p.time), p.value));
-      return stockCandles.map((c) => {
+      return latestRef.current.stockCandles.map((c) => {
         const val = map.get(getTimeKey(c.time));
         return val !== undefined ? { time: c.time as Time, value: val } : { time: c.time as Time };
       });
@@ -308,7 +324,7 @@ export const GeneralEvaluationSubChart: React.FC<GeneralEvaluationSubChartProps>
     const padHistogramSeries = (points: { time: Time; value: number; color?: string }[]) => {
       const map = new Map<string, { value: number; color?: string }>();
       points.forEach((p) => map.set(getTimeKey(p.time), { value: p.value, color: p.color }));
-      return stockCandles.map((c) => {
+      return latestRef.current.stockCandles.map((c) => {
         const entry = map.get(getTimeKey(c.time));
         return entry !== undefined
           ? { time: c.time as Time, value: entry.value, color: entry.color }
@@ -317,7 +333,7 @@ export const GeneralEvaluationSubChart: React.FC<GeneralEvaluationSubChartProps>
     };
 
     const padConstantLine = (constantValue: number) =>
-      stockCandles.map((c) => ({ time: c.time as Time, value: constantValue }));
+      latestRef.current.stockCandles.map((c) => ({ time: c.time as Time, value: constantValue }));
 
     // ── PANE 1: VORTEX INDICATOR (VI+, VI-) ────────────────────────────
     if (activeView === 'all' || activeView === 'vortex') {
@@ -345,7 +361,7 @@ export const GeneralEvaluationSubChart: React.FC<GeneralEvaluationSubChartProps>
           priceLineVisible: false,
           lastValueVisible: false,
         });
-        line1.setData(padConstantLine(1.0));
+        feed(() => line1.setData(padConstantLine(1.0)));
 
         // VI- (Rose)
         const viMinusSeries = chart.addSeries(LineSeries, {
@@ -355,7 +371,7 @@ export const GeneralEvaluationSubChart: React.FC<GeneralEvaluationSubChartProps>
           lastValueVisible: true,
           priceFormat: { type: 'custom', formatter: (v: number) => v.toFixed(2) },
         });
-        viMinusSeries.setData(padLineSeries(dataset.viMinusPoints));
+        feed(() => viMinusSeries.setData(padLineSeries(latestRef.current.dataset.viMinusPoints)));
         seriesVortexMinusRef.current = viMinusSeries;
 
         // VI+ (Cyan)
@@ -366,7 +382,7 @@ export const GeneralEvaluationSubChart: React.FC<GeneralEvaluationSubChartProps>
           lastValueVisible: true,
           priceFormat: { type: 'custom', formatter: (v: number) => v.toFixed(2) },
         });
-        viPlusSeries.setData(padLineSeries(dataset.viPlusPoints));
+        feed(() => viPlusSeries.setData(padLineSeries(latestRef.current.dataset.viPlusPoints)));
         seriesVortexPlusRef.current = viPlusSeries;
       }
     }
@@ -397,7 +413,7 @@ export const GeneralEvaluationSubChart: React.FC<GeneralEvaluationSubChartProps>
           priceLineVisible: false,
           lastValueVisible: false,
         });
-        lineZero.setData(padConstantLine(0));
+        feed(() => lineZero.setData(padConstantLine(0)));
 
         // Histogram (4-phase momentum colors)
         const histSeries = chart.addSeries(HistogramSeries, {
@@ -405,7 +421,7 @@ export const GeneralEvaluationSubChart: React.FC<GeneralEvaluationSubChartProps>
           priceLineVisible: false,
           lastValueVisible: false,
         });
-        histSeries.setData(padHistogramSeries(dataset.histPoints));
+        feed(() => histSeries.setData(padHistogramSeries(latestRef.current.dataset.histPoints)));
 
         // Signal Line (Orange)
         const signalSeries = chart.addSeries(LineSeries, {
@@ -415,7 +431,7 @@ export const GeneralEvaluationSubChart: React.FC<GeneralEvaluationSubChartProps>
           lastValueVisible: true,
           priceFormat: { type: 'custom', formatter: (v: number) => v.toFixed(2) },
         });
-        signalSeries.setData(padLineSeries(dataset.signalPoints));
+        feed(() => signalSeries.setData(padLineSeries(latestRef.current.dataset.signalPoints)));
         seriesSignalRef.current = signalSeries;
 
         // MACD Line (Blue)
@@ -426,7 +442,7 @@ export const GeneralEvaluationSubChart: React.FC<GeneralEvaluationSubChartProps>
           lastValueVisible: true,
           priceFormat: { type: 'custom', formatter: (v: number) => v.toFixed(2) },
         });
-        macdSeries.setData(padLineSeries(dataset.macdPoints));
+        feed(() => macdSeries.setData(padLineSeries(latestRef.current.dataset.macdPoints)));
         seriesMacdRef.current = macdSeries;
       }
     }
@@ -457,7 +473,7 @@ export const GeneralEvaluationSubChart: React.FC<GeneralEvaluationSubChartProps>
           priceLineVisible: false,
           lastValueVisible: false,
         });
-        lineZero.setData(padConstantLine(0));
+        feed(() => lineZero.setData(padConstantLine(0)));
 
         // AO Histogram
         const aoSeries = chart.addSeries(HistogramSeries, {
@@ -465,7 +481,7 @@ export const GeneralEvaluationSubChart: React.FC<GeneralEvaluationSubChartProps>
           priceLineVisible: false,
           lastValueVisible: true,
         });
-        aoSeries.setData(padHistogramSeries(dataset.aoPoints));
+        feed(() => aoSeries.setData(padHistogramSeries(latestRef.current.dataset.aoPoints)));
         seriesAoRef.current = aoSeries;
       }
     }
@@ -480,8 +496,8 @@ export const GeneralEvaluationSubChart: React.FC<GeneralEvaluationSubChartProps>
           width,
           height: basePaneHeight + timeAxisHeight,
           timeScale: {
+            ...commonOptions.timeScale,
             visible: true,
-            borderColor: 'rgba(255, 255, 255, 0.08)',
           },
         });
         chartRsiRef.current = chart;
@@ -523,16 +539,18 @@ export const GeneralEvaluationSubChart: React.FC<GeneralEvaluationSubChartProps>
           lastValueVisible: true,
         });
 
-        line70.setData(padConstantLine(70));
-        line50.setData(padConstantLine(50));
-        line30.setData(padConstantLine(30));
-        rsiSeries.setData(padLineSeries(dataset.rsiPoints));
+        feed(() => line70.setData(padConstantLine(70)));
+        feed(() => line50.setData(padConstantLine(50)));
+        feed(() => line30.setData(padConstantLine(30)));
+        feed(() => rsiSeries.setData(padLineSeries(latestRef.current.dataset.rsiPoints)));
 
         seriesRsiRef.current = rsiSeries;
       }
     }
 
     if (subCharts.length === 0) return;
+    feedsRef.current = feeds;
+    chartsRef.current = subCharts;
 
     let isDisposed = false;
     let rafId: number | null = null;
@@ -543,6 +561,7 @@ export const GeneralEvaluationSubChart: React.FC<GeneralEvaluationSubChartProps>
     const syncTimeScale = (sourceChart: IChartApi, targets: (IChartApi | null)[]) => {
       const handler = (range: any) => {
         if (isDisposed || isSyncing || !range) return;
+        if (feedingRef.current && sourceChart !== mainChart) return;
         isSyncing = true;
         targets.forEach((target) => {
           if (target && target !== sourceChart && !isDisposed) {
@@ -585,6 +604,7 @@ export const GeneralEvaluationSubChart: React.FC<GeneralEvaluationSubChartProps>
 
     // ── Synchronization: Crosshair Move with O(1) Coordinate Dots ──────
     const handleCrosshairMove = (param: any) => {
+      const { dataset, lookupMaps, onCrosshairChange } = latestRef.current;
       if (!param || !param.time || !containerWrapperRef.current) {
         setCrosshairPos(null);
         setHoverTrend(undefined);
@@ -795,6 +815,8 @@ export const GeneralEvaluationSubChart: React.FC<GeneralEvaluationSubChartProps>
 
     return () => {
       isDisposed = true;
+      feedsRef.current = [];
+      chartsRef.current = [];
       if (rafId !== null) cancelAnimationFrame(rafId);
       if (resizeObserver) resizeObserver.disconnect();
       cleanups.forEach((cleanup) => cleanup());
@@ -808,7 +830,7 @@ export const GeneralEvaluationSubChart: React.FC<GeneralEvaluationSubChartProps>
       chartAoRef.current = null;
       chartRsiRef.current = null;
     };
-  }, [dataset, lookupMaps, mainChart, activeView, isCollapsed, onCrosshairChange]);
+  }, [hasData, mainChart, activeView, isCollapsed, latestRef, feedsRef, chartsRef, feedingRef]);
 
   const activeConfluence = hoverValues.confluence ?? dataset?.confluence;
   const viBull =
@@ -833,10 +855,10 @@ export const GeneralEvaluationSubChart: React.FC<GeneralEvaluationSubChartProps>
       {/* ── Data-Terminal Unified Confluence Header Bar ───────────────────── */}
       <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 px-3 py-1 bg-[#111113] border-b border-zinc-800/90 text-[11px] font-mono">
         {/* Left: Title + 5-Factor Confluence Verdict + Quick Factor Matrix */}
-        <div className="flex items-center gap-2 flex-wrap min-w-0">
-          <div className="flex items-center gap-1.5 shrink-0">
-            <span className="w-1.5 h-3.5 bg-cyan-400 inline-block" />
-            <span className="font-bold text-zinc-100 tracking-tight text-[11px]">
+        <div className="flex items-center gap-2 flex-wrap lg:flex-nowrap min-w-0">
+          <div className="flex items-center gap-1.5 shrink-0 lg:shrink lg:min-w-0">
+            <span className="w-1.5 h-3.5 bg-cyan-400 inline-block shrink-0" />
+            <span className="font-bold text-zinc-100 tracking-tight text-[11px] lg:truncate">
               {activeView === 'all'
                 ? `HỆ THỐNG ĐÁNH GIÁ KỸ THUẬT${frameLabel ? ` · ${frameLabel}` : ''}`
                 : activeView === 'vortex'
@@ -855,7 +877,7 @@ export const GeneralEvaluationSubChart: React.FC<GeneralEvaluationSubChartProps>
           </div>
 
           {activeConfluence && (
-            <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+            <div className="flex flex-wrap lg:flex-nowrap lg:shrink-0 lg:whitespace-nowrap items-center gap-1.5 min-w-0">
               <span
                 className={`px-2 py-0.5 rounded text-[10px] font-bold border tabular-nums ${badge?.cls ?? 'bg-zinc-800 text-zinc-300 border-zinc-700'}`}
                 title={badge ? `${badge.note} Trạng thái lấy trung bình 3 nến nên không nhảy theo từng phiên.` : activeConfluence.summaryText}
