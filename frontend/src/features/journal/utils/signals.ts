@@ -39,7 +39,12 @@ export interface DailySignal {
   level: SignalLevel;
   headline: string;
   reasons: string[];
+  /** Mốc cần chú ý đang bị "Xu hướng ngày đã gãy" che mất, để bộ báo Telegram vẫn nhắn được */
+  behind?: { headline: string; reasons: string[] };
 }
+
+export const TREND_BROKEN = 'Xu hướng ngày đã gãy';
+export const SIGNAL_STOPPED = 'Điểm mua gần nhất đã chạm dừng';
 
 const k = (v: number) => v.toLocaleString('vi-VN', { maximumFractionDigits: 2 });
 
@@ -56,7 +61,9 @@ export function dailySignal(i: SignalInput): DailySignal {
       : ['Đã thủng cắt lỗ', `Giá ${k(i.price)} ≤ cắt lỗ ${k(i.stopLoss)} bạn đặt`]);
   else if (pnlPct <= -MAX_LOSS_PCT) act.push(['Lỗ vượt giới hạn', `Đang lỗ ${k(-pnlPct)}%, quá mức ${MAX_LOSS_PCT}%`]);
 
-  if (i.stState === 'OUT' || i.stState === 'STOPPED') act.push(['Xu hướng ngày đã gãy', 'SuperTrend ngày không còn xu hướng tăng']);
+  if (i.stState === 'OUT') act.push([TREND_BROKEN, 'SuperTrend ngày không còn xu hướng tăng']);
+  // SuperTrend vẫn có thể đang tăng: chỉ giá từng chạm mốc dừng của điểm mua, không được gọi là gãy xu hướng
+  else if (i.stState === 'STOPPED') act.push([SIGNAL_STOPPED, 'Giá đã chạm mốc dừng của điểm mua SuperTrend gần nhất']);
 
   if (i.target && i.price >= i.target) watch.push(['Đã đạt mục tiêu', `Giá ${k(i.price)} ≥ mục tiêu ${k(i.target)}: xem lại kế hoạch chốt`]);
   if (i.stopLoss && i.price > i.stopLoss && (i.price / i.stopLoss - 1) * 100 <= NEAR_STOP_PCT)
@@ -82,7 +89,10 @@ export function dailySignal(i: SignalInput): DailySignal {
   if (i.market === 'UNFAVORABLE') notes.push('Thị trường bất lợi, không nên mua thêm');
   if (pnlPct < 0) notes.push('Đang lỗ: không mua thêm để bình quân giá');
 
-  if (act.length) return { level: 'ACT', headline: act[0][0], reasons: [...act.map((a) => a[1]), ...notes].slice(0, 2) };
+  if (act.length) {
+    const behind = act[0][0] === TREND_BROKEN && watch.length ? { headline: watch[0][0], reasons: watch.map((w) => w[1]).slice(0, 2) } : undefined;
+    return { level: 'ACT', headline: act[0][0], reasons: [...act.map((a) => a[1]), ...notes].slice(0, 2), behind };
+  }
   if (watch.length) return { level: 'WATCH', headline: watch[0][0], reasons: [...watch.map((a) => a[1]), ...notes].slice(0, 2) };
 
   const canAdd = i.stState === 'BUY_ZONE' && pnlPct >= 0 && i.market !== 'UNFAVORABLE';

@@ -13,7 +13,7 @@ import type { RateEvent } from '../market/utils/depositChanges';
 import { boardMap, findStarBuys, findSurges, liveToday, loadPositions } from './data';
 import { MENU_KEYBOARD, surgeLine } from './menu';
 import {
-  dayMonth, eventItems, freshNews, heldItems, isClosedScan, isPlanKnown, MINERVINI_KEY, minerviniLines, money, pct, PLAN_LEVELS, planMessage, price, rateItems,
+  CLOSE_MINUTE, dayMonth, eventItems, freshNews, heldItems, isClosedScan, isPlanKnown, MINERVINI_KEY, minerviniLines, money, pct, PLAN_LEVELS, planMessage, price, rateItems,
   rateMessage, starBuyMessage, tradeItems, vnDate,
   type AlertItem, type CompanyEvent, type NewsItem,
 } from './rules';
@@ -21,7 +21,6 @@ import { claimKeys, linkChat, openSession, releaseKeys } from './store';
 import { botId, esc, findFirstStart, hasTelegram, sendMessage, setupMenu } from './telegram';
 
 const APP_URL = 'https://yourfin-vn.vercel.app';
-const RECAP_MINUTE = 15 * 60 + 5;
 const SESSION_END = 15 * 60 + 15;
 /** Sau mốc này mới quét lại nếu chưa có bản chốt phiên; mỗi nửa giờ một lần, tối đa 4 lần */
 const SCAN_MINUTE = 15 * 60 + 10;
@@ -98,6 +97,7 @@ export async function runAlerts(secret: string, nowMs = Date.now()): Promise<Run
         'Tôi sẽ nhắn khi:',
         '• Bạn ghi lệnh mới vào nhật ký',
         '• Mã đang giữ chạm cắt lỗ, mục tiêu, nổ vol, chạy mạnh hoặc có sự kiện, tin mới',
+        '• Mã đang giữ bị SuperTrend báo BÁN khi đóng cửa',
         '• Có mã nổ vol và vượt đỉnh 20 phiên',
         '• Sau phiên: danh sách mã đạt đủ 8/8 tiêu chí Minervini, và mã nào trong đó vừa có MUA ★',
         '• Kế hoạch giải ngân đổi mức, hoặc ngân hàng đổi lãi suất huy động',
@@ -187,7 +187,7 @@ export async function runAlerts(secret: string, nowMs = Date.now()): Promise<Run
           }
         }
 
-        const closed = minutes >= RECAP_MINUTE && [...board.values()].some((s) => liveToday(s, today));
+        const closed = minutes >= CLOSE_MINUTE && [...board.values()].some((s) => liveToday(s, today));
         if (closed) {
           const key = `recap:${today}`;
           if ((await claimKeys(secret, [key])).length) {

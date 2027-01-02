@@ -24,6 +24,8 @@ export interface Position {
   signal: DailySignal;
   /** Đường SuperTrend ngày khi đang xu hướng tăng, nghìn đồng */
   stLine: number | null;
+  /** SuperTrend đã đóng cửa đảo xuống và chưa đảo lại; `line` là đường bị thủng, null khi không xác định được */
+  stSell: { date: string; close: number; line: number | null } | null;
   /** Các lần dời cắt lỗ trong vòng đang giữ, cũ trước */
   stopMoves: StopMove[];
 }
@@ -50,11 +52,18 @@ export function buildPositions(open: Cycle[], data: MarketData, plans: SymbolPla
 
       let stState: StPlanState | null = null;
       let stLine: number | null = null;
+      let stSell: Position['stSell'] = null;
       if (bars.length >= 60) {
         const result = calculateSuperTrend(bars as never, DEFAULT_SUPERTREND_SETTINGS);
         if (result) {
           stState = buildStPlan(result, bars, null, isBarStillOpen(bars[bars.length - 1].time, '1D')).state;
           if (result.currentTrend === 1 && result.currentValue > 0) stLine = result.currentValue;
+          const s = result.activeSignal;
+          if (stState === 'OUT' && s?.type === 'SELL') {
+            const { date, close } = bars[s.candleIndex];
+            const line = result.bands[s.candleIndex - 1].stValue;
+            stSell = { date, close, line: close < line ? line : null };
+          }
         }
       }
       const ma50 = bars.length >= 50 ? bars.slice(-50).reduce((s, b) => s + b.close, 0) / 50 : null;
@@ -74,6 +83,7 @@ export function buildPositions(open: Cycle[], data: MarketData, plans: SymbolPla
         stopLoss,
         target,
         stLine,
+        stSell,
         stopMoves: movesOf(moves, cycle.symbol, cycle.openDate),
         signal: dailySignal({
           price,

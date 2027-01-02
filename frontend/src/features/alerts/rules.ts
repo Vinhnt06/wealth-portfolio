@@ -9,6 +9,7 @@
  * Cùng một mẫu vừa chọn vừa đo nên thực tế có thể kém hơn. Đây là độ đúng của "nổ vol", không phải xác suất giá còn tăng.
  */
 import type { Position } from '../journal/utils/positions';
+import { SIGNAL_STOPPED, TREND_BROKEN } from '../journal/utils/signals';
 import type { Trade } from '../journal/types';
 import type { Plan } from '../market/utils/deployPlan';
 import { changeKey, summarizeChanges, type RateChange, type RateEvent } from '../market/utils/depositChanges';
@@ -59,14 +60,45 @@ export const isMarketSurge = (ratio: number | null, changePct: number, avgVol20:
 /** Nhận định kéo dài nhiều ngày, không phải diễn biến mới: để trên web, không nhắn */
 const QUIET = new Set(['Dưới MA50', 'Tỷ trọng lớn']);
 /** Chỉ cần nhắc một lần cho cả vòng giữ */
-const ONCE = new Set(['Đã lãi 1R', 'Đã lãi 2R']);
+const ONCE = new Set(['Đã lãi 1R', 'Đã lãi 2R', SIGNAL_STOPPED]);
+
+/** Từ 15:05 giá đóng cửa mới chắc chắn ở cả ba sàn */
+export const CLOSE_MINUTE = 15 * 60 + 5;
+/** % giá tự tính lệch bảng giá quá mức này là lịch sử chưa điều chỉnh ngày chia tách/cổ tức, dễ báo bán nhầm */
+const MAX_CHANGE_GAP = 3;
+
+/**
+ * SuperTrend đảo xuống khi đã đóng cửa. Mỗi tín hiệu nhắn đúng một lần trong một vòng giữ.
+ * Kiểm chứng 31/12/2026, 1.288 lệnh MUA ★: bán theo cách này +5,5% mỗi lệnh, bán khi hệ 5 chỉ báo yếu đi chỉ +2,2%.
+ */
+export function sellItem(p: Position, live: Live, nowMs: number): AlertItem | null {
+  const s = p.stSell;
+  if (!s) return null;
+  if (s.date === vnDate(nowMs)) {
+    if (vnClock(nowMs).minutes < CLOSE_MINUTE) return null;
+    // Lượt của phiên sau sẽ xét lại bằng lịch sử đã điều chỉnh
+    if (p.dayChangePct !== null && Math.abs(p.dayChangePct - live.changePct) > MAX_CHANGE_GAP) return null;
+  }
+  const whileHeld = s.date >= p.cycle.openDate;
+  return {
+    keys: [`stsell:${p.symbol}:${p.cycle.openDate}:${s.date}`],
+    symbol: p.symbol,
+    icon: '🔴',
+    title: whileHeld ? 'SuperTrend báo BÁN' : 'SuperTrend đang giảm từ trước khi bạn mua',
+    lines: [`Phiên ${dayMonth(s.date)} đóng cửa ${price(s.close)}${s.line === null ? ', đảo sang xu hướng giảm' : `, dưới đường SuperTrend ${price(s.line)}`}`],
+  };
+}
 
 /** Cắt lỗ, mục tiêu, xu hướng (cùng nhận định với nhật ký), nổ vol và biến động mạnh của một mã đang giữ */
 export function heldItems(p: Position, live: Live, avgVol20: number, nowMs: number): AlertItem[] {
   const today = vnDate(nowMs);
-  const items: AlertItem[] = [];
-  const { headline, level, reasons } = p.signal;
-  if (level !== 'HOLD' && !QUIET.has(headline)) {
+  const sell = sellItem(p, live, nowMs);
+  const items: AlertItem[] = sell ? [sell] : [];
+  // Xu hướng gãy đã có tin báo bán riêng; ở đây chỉ nhắn mốc đang bị nó che
+  const hidden = p.signal.headline === TREND_BROKEN;
+  const { headline, reasons } = (hidden ? p.signal.behind : p.signal) ?? { headline: '', reasons: [] };
+  const level = hidden ? 'WATCH' : p.signal.level;
+  if (headline && level !== 'HOLD' && !QUIET.has(headline)) {
     const base = `pos:${p.symbol}:${p.cycle.openDate}:${headline}`;
     items.push({
       keys: [ONCE.has(headline) ? base : `${base}:${today}`],
