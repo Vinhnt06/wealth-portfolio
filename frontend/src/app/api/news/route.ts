@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { isKeyNews } from '../../../features/news/keyNews';
 import { FEEDS, parseFeed, type NewsItem } from '../../../features/news/rss';
 
 /** Tin mới nhất từ RSS của các báo (features/news/rss.ts). CDN giữ 5 phút nên mở trang nhiều lần không tốn thêm lượt gọi. */
@@ -26,7 +27,8 @@ export async function GET() {
   const items: NewsItem[] = results
     .flatMap((r) => (r.status === 'fulfilled' ? r.value : []))
     .sort((a, b) => b.at - a.at)
-    .filter((x) => !seen.has(x.url) && !seen.has(x.title) && seen.add(x.url) && seen.add(x.title));
+    .filter((x) => !seen.has(x.url) && !seen.has(x.title) && seen.add(x.url) && seen.add(x.title))
+    .map((x) => ({ ...x, key: isKeyNews(x.title) }));
   for (const r of results) if (r.status === 'rejected') console.warn('news', String(r.reason));
   if (!items.length) return NextResponse.json({ success: false, error: 'Chưa tải được tin mới.' }, { status: 502, headers: { 'Cache-Control': 'no-store' } });
   return NextResponse.json({ success: true, data: items }, { headers: { 'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=3600' } });

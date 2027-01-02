@@ -21,6 +21,7 @@ export const NewsFeed: React.FC = () => {
   const [failed, setFailed] = useState(false);
   const [loadedAt, setLoadedAt] = useState(0);
   const [selectedSource, setSelectedSource] = useState(ALL);
+  const [keyOnly, setKeyOnly] = useState(true);
   const [shown, setShown] = useState(PAGE);
   const lastTry = useRef(0);
 
@@ -48,7 +49,8 @@ export const NewsFeed: React.FC = () => {
   }, [load]);
 
   const sources = [ALL, ...new Set((items ?? []).map((x) => x.source))];
-  const filtered = (items ?? []).filter((x) => selectedSource === ALL || x.source === selectedSource);
+  const scoped = (items ?? []).filter((x) => !keyOnly || x.key);
+  const filtered = scoped.filter((x) => selectedSource === ALL || x.source === selectedSource);
 
   return (
     <div className="space-y-6">
@@ -61,7 +63,7 @@ export const NewsFeed: React.FC = () => {
           <div>
             <h1 className="font-mono font-black text-xl text-zinc-100 tracking-tight">TIN TỨC CHỨNG KHOÁN & TÀI CHÍNH</h1>
             <p className="text-xs text-zinc-400">
-              {items ? `${items.length} tin mới nhất từ ${sources.slice(1).join(', ')}` : 'Tin mới từ các báo kinh tế, tự cập nhật'}
+              {items ? `${scoped.length} ${keyOnly ? 'tin chính' : 'tin'} từ ${sources.slice(1).join(', ')}` : 'Tin mới từ các báo kinh tế, tự cập nhật'}
             </p>
           </div>
         </div>
@@ -69,6 +71,18 @@ export const NewsFeed: React.FC = () => {
         {/* Source Filter Buttons */}
         {items && (
           <div className="flex items-center gap-1.5 overflow-x-auto max-w-full pb-1">
+            <button
+              onClick={() => {
+                setKeyOnly((v) => !v);
+                setShown(PAGE);
+              }}
+              aria-pressed={keyOnly}
+              className={`mr-2 px-3 py-1.5 text-xs font-mono font-bold rounded-xl transition-all shrink-0 border ${
+                keyOnly ? 'bg-amber-500/15 text-amber-300 border-amber-500/40' : 'bg-zinc-900/80 text-zinc-400 hover:text-zinc-200 border-zinc-800'
+              }`}
+            >
+              Tin chính
+            </button>
             <Funnel className="w-4 h-4 text-zinc-500 mr-1 shrink-0" />
             {sources.map((src) => (
               <button

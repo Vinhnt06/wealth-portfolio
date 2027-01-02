@@ -8,6 +8,8 @@ export interface NewsItem {
   /** Mili giây UTC */
   at: number;
   url: string;
+  /** Tin về vĩ mô, thị trường, doanh nghiệp niêm yết (keyNews.ts) */
+  key?: boolean;
 }
 
 interface Feed {
